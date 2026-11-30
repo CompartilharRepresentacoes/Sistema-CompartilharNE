@@ -14818,6 +14818,7 @@ function _tabPrecoFiltrarProd() {
   if (busca.length < 3) { drop.style.display = 'none'; return; }
   busca = busca.toLowerCase();
   _tabPrecoProdItems = _ordNome(getProdutos()).filter(function(p) {
+    if ((p.ativo||'Sim') === 'Não') return false;   // produto inativo nao aparece
     return (p.nome||'').toLowerCase().includes(busca) || (p.codigo||'').toLowerCase().includes(busca);
   });
   if (!_tabPrecoProdItems.length) { drop.style.display = 'none'; return; }
