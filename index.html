@@ -1510,6 +1510,9 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
       background: #fff !important;
     }
     #pimp-header-modal, #pimp-footer-modal { display: none !important; }
+    /* quadro que esta FECHADO nao pode sair na impressao (o do pedido guarda o ultimo pedido aberto e saia junto) */
+    #modal-ped-impressao[style*="display:none"], #modal-ped-impressao[style*="display: none"],
+    #modal-imprimir-relacao[style*="display:none"], #modal-imprimir-relacao[style*="display: none"] { display: none !important; }
     #pimp-conteudo { overflow: visible !important; border: none !important; padding: 0 !important; }
     #modal-imprimir-relacao {
       position: static !important;
