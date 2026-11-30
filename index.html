@@ -25224,10 +25224,15 @@ function _pinfEanLimpo(v) {
 }
 // Produto cadastrado de um item da NF: primeiro pelo codigo do fornecedor; se nao achar, pelo EAN
 // (a fabrica as vezes usa codigos diferentes para o mesmo produto, ex.: caixa e unidade, com o mesmo EAN)
+// Codigo igual ignorando zeros a esquerda quando e so numero (a NF traz "2", o cadastro tem "0002")
+function _pinfCodSemZeros(c) { c = _cpNorm(c || ''); return /^\d+$/.test(c) ? c.replace(/^0+(?=\d)/, '') : c; }
+function _pinfCodIgual(a, b) { var x = _cpNorm(a || ''), y = _cpNorm(b || ''); if (!x || !y) return false; return x === y || _pinfCodSemZeros(x) === _pinfCodSemZeros(y); }
 function _pinfProdutoDoItemNf(it, produtos) {
   var cod = _cpNorm(it.codigo || '');
   var p = (produtos || []).find(function (x) { return cod && _cpNorm(x.codigo || '') === cod; });
   if (p) return p;
+  // sem codigo exato: aceita o codigo com zeros a esquerda diferentes, se so existir UM produto assim
+  if (cod) { var _lz = (produtos || []).filter(function (x) { return _pinfCodIgual(x.codigo, it.codigo); }); if (_lz.length === 1) return _lz[0]; }
   var ean = _pinfEanLimpo(it.ean);
   if (!ean) return null;
   return (produtos || []).find(function (x) { return _pinfEanLimpo(x.ean) === ean; }) || null;
@@ -25306,7 +25311,7 @@ function _pinfTemProdutoEmComum(p, nfDados) {
   return itensNf.some(function (it) {
     var prod = _pinfProdutoDoItemNf(it, produtos);
     return (p.itens || []).some(function (pi) {
-      if (it.codigo && pi.prodCodigo && _cpNorm(pi.prodCodigo) === _cpNorm(it.codigo)) return true;
+      if (it.codigo && pi.prodCodigo && _pinfCodIgual(pi.prodCodigo, it.codigo)) return true;
       return !!(prod && pi.prodId && String(pi.prodId) === String(prod.id));
     });
   });
@@ -25363,7 +25368,7 @@ function _pimEscolherPedidoCandidato(nfDados, pedidosCandidatos) {
     var itensPed = p.itens || [];
     var acertos = 0;
     itensNf.forEach(function (it) {
-      if (it.codigo && itensPed.some(function (pi) { return pi.prodCodigo && _cpNorm(pi.prodCodigo) === _cpNorm(it.codigo); })) acertos++;
+      if (it.codigo && itensPed.some(function (pi) { return pi.prodCodigo && _pinfCodIgual(pi.prodCodigo, it.codigo); })) acertos++;
     });
     return acertos;
   }
@@ -25502,6 +25507,7 @@ function _pimCalcularDivergenciasItem(itensPedido, itensNfConvertidos, produtos)
 
   (itensPedido || []).forEach(function (itPed) {
     var idx = nfRestantes.findIndex(function (itNf) { return itNf.codigo && _cpNorm(itNf.codigo) === _cpNorm(itPed.prodCodigo || ''); });
+    if (idx === -1) idx = nfRestantes.findIndex(function (itNf) { return itNf.codigo && _pinfCodIgual(itNf.codigo, itPed.prodCodigo); });
     if (idx === -1) {
       if (itPed._jaFaturado) return;
       divergencias.push({ tipo: 'faltando', produtoCodigo: itPed.prodCodigo || '', produtoNome: itPed.prodNome || '', valorPedido: itPed.quantidade, valorFaturado: 0 });
@@ -25519,7 +25525,7 @@ function _pimCalcularDivergenciasItem(itensPedido, itensNfConvertidos, produtos)
   });
 
   nfRestantes.forEach(function (itNf) {
-    var prod = produtos.find(function (p) { return _cpNorm(p.codigo || '') === _cpNorm(itNf.codigo || ''); });
+    var prod = produtos.find(function (p) { return _cpNorm(p.codigo || '') === _cpNorm(itNf.codigo || ''); }) || produtos.find(function (p) { return _pinfCodIgual(p.codigo, itNf.codigo); });
     divergencias.push({
       tipo: 'extra',
       produtoCodigo: prod ? prod.codigo : (itNf.codigo || ''),
@@ -25755,7 +25761,7 @@ function _pinfOpcoesPedido(n) {
   var itensNf = (n.dados && n.dados.itens) || [];
   var pontos = function (p) {
     var a = 0;
-    itensNf.forEach(function (it) { if (it.codigo && (p.itens || []).some(function (pi) { return pi.prodCodigo && _cpNorm(pi.prodCodigo) === _cpNorm(it.codigo); })) a++; });
+    itensNf.forEach(function (it) { if (it.codigo && (p.itens || []).some(function (pi) { return pi.prodCodigo && _pinfCodIgual(pi.prodCodigo, it.codigo); })) a++; });
     return a;
   };
   return { lista: lista.slice().sort(function (a, b) { return pontos(b) - pontos(a) || String(b.data || '').localeCompare(String(a.data || '')); }), doCliente: doCliente.length > 0 };
@@ -25810,7 +25816,7 @@ function _pinfAlternarDetalhe(ri) { var r = _pinfResultados[ri]; if (!r) return;
 function _pinfLinhasDetalhe(r) {
   var itensPed = (r.pedido && r.pedido.itens) || [], nfs = r.itensNf || [], saldo = r.itensSaldo || [], divs = r.divergencias || [];
   var fq = function (q) { return String(_n2(q)); };
-  var achaNf = function (cod) { var c = _cpNorm(cod || ''); return c ? nfs.find(function (x) { return _cpNorm(x.codigo || '') === c; }) : null; };
+  var achaNf = function (cod) { var c = _cpNorm(cod || ''); return c ? (nfs.find(function (x) { return _cpNorm(x.codigo || '') === c; }) || nfs.find(function (x) { return _pinfCodIgual(x.codigo, cod); })) : null; };
   var linhas = [];
   itensPed.forEach(function (it, i) {
     var cod = it.prodCodigo || '', sd = saldo[i], nf = achaNf(cod);
@@ -26819,7 +26825,7 @@ function _pfatCriarFaturaAutoXml(pedidoId, xmlText, nomeArquivo) {
   var produtos = getProdutos();
   var itensFatura = [];
   if (!ehRemessaXml) (pedido.itens || []).forEach(function(it){
-    var match = dados.itens.find(function(x){ return x.codigo && _cpNorm(x.codigo || '') === _cpNorm(it.prodCodigo || ''); });
+    var match = dados.itens.find(function(x){ return x.codigo && _cpNorm(x.codigo || '') === _cpNorm(it.prodCodigo || ''); }) || dados.itens.find(function(x){ return x.codigo && _pinfCodIgual(x.codigo, it.prodCodigo); });
     if (!match) {
       // mesmo produto com outro codigo na NF (mesmo EAN do cadastro)
       var _prodEan = produtos.find(function(p){ return p.id === it.prodId; });
