@@ -17937,7 +17937,8 @@ function dashInit() {
     // filtro Sazonal: devolve a propria linha, uma copia so com a parte pedida (sem/so sazonais) ou null se nao sobra nada
     function _szProdOk(prodId) { const _sp = window._dashSazProd || {}; return state.sazonal === 'com' ? true : (state.sazonal === 'sem' ? !_sp[prodId] : !!_sp[prodId]); }
     function _szAjustaLinha(p) {
-      if (state.sazonal === 'com' || p.length < 16 || !p[15]) return p;
+      if (state.sazonal === 'com' || p.length < 16) return p;
+      if (!p[15]) return state.sazonal === 'so' ? null : p;   // NF sem produtos dentro: nao da pra saber se e sazonal, entao fica fora do "Só Sazonal"
       const nS = p[14], nT = p[15];
       if (state.sazonal === 'sem') {
         if (!nS) return p;
