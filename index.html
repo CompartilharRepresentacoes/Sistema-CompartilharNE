@@ -29919,8 +29919,8 @@ function _prCalcularRankRedes(fornecedorIdOuNull) {
   registros.forEach(function (r) {
     var key = String(r.categoriaId);
     if (!porRede[key]) porRede[key] = { redeId: r.categoriaId, volFechado: 0, faturamento: 0, fatKg: 0, fatRs: 0 };
-    porRede[key].volFechado += Number(r.volFechado) || 0;
-    porRede[key].faturamento += (Number(r.volFechado) || 0) * (Number(r.precoFechado) || 0);
+    porRede[key].volFechado += _prVolFech(r);
+    porRede[key].faturamento += (_prVolFech(r)) * (Number(r.precoFechado) || 0);
 
     // v460: conta lojas com faturamento real (fatTotal>0) nesta rede - dedupe por fornecedor+cliente
     // entre sub-redes/anos diferentes, mesma lógica de _prCalcularEvolucao.
@@ -30032,8 +30032,8 @@ function _prRenderRedes() {
   var qtdFechadas = 0, qtdApresentadas = 0, qtdNegociacao = 0;
   registros.forEach(function (r) {
     somaProjetado += Number(r.volProjetado) || 0;
-    somaFechadoKg += Number(r.volFechado) || 0;
-    somaFaturamento2026 += (Number(r.volFechado) || 0) * (Number(r.precoFechado) || 0);
+    somaFechadoKg += _prVolFech(r);
+    somaFaturamento2026 += (_prVolFech(r)) * (Number(r.precoFechado) || 0);
     if (r.situacao === 'Fechado') qtdFechadas++;
     else if (r.situacao === 'Apresentado') qtdApresentadas++;
     else if (r.situacao === 'Em negociação') qtdNegociacao++;
@@ -30151,8 +30151,8 @@ function _prRenderRedes() {
     }
     var volFech = 0, fat = 0, fatRealKg = 0, fatRealRs = 0;
     subsReg.forEach(function (r) {
-      volFech += Number(r.volFechado) || 0;
-      fat += (Number(r.volFechado) || 0) * (Number(r.precoFechado) || 0);
+      volFech += _prVolFech(r);
+      fat += (_prVolFech(r)) * (Number(r.precoFechado) || 0);
       var real = _prFaturadoRealSubRede(r.categoriaId, r.subcategoriaId, r.precoFechado);
       fatRealKg += real.kg; fatRealRs += real.rs;
     });
@@ -30174,14 +30174,14 @@ function _prRenderRedes() {
       corpoHtml = subsCat.map(function (sub) {
         var r = subsReg.find(function (x) { return String(x.subcategoriaId) === String(sub.id); });
         var subAberta = String(_prSubRedeId) === String(sub.id);
-        var fatSub = r ? (Number(r.volFechado) || 0) * (Number(r.precoFechado) || 0) : 0;
+        var fatSub = r ? (_prVolFech(r)) * (Number(r.precoFechado) || 0) : 0;
         var subReal = _prFaturadoRealSubRede(rede.id, sub.id, r ? r.precoFechado : null);
         var lojaCountTxt = subReal.lojas ? ' <span style="color:#94a3b8;font-weight:500;font-size:12.5px">(' + subReal.lojas + (subReal.lojas === 1 ? ' loja' : ' lojas') + ')</span>' : '';
 
         var subHeader = '<div onclick="_prToggleSubRedeAccordion(\'' + sub.id + '\')" style="display:flex;align-items:center;padding:12px 18px 12px 46px;border-bottom:1px solid #f8fafc;cursor:pointer;background:' + (subAberta ? '#eef1f8' : '#fff') + '">' +
           '<i class="ti ti-chevron-' + (subAberta ? 'down' : 'right') + '" style="font-size:12px;color:' + (subAberta ? '#272A4A' : '#94a3b8') + ';margin-right:10px"></i>' +
           '<span style="flex:1;font-weight:600;color:#334155;font-size:14.5px">' + _prEsc(sub.nome) + lojaCountTxt + '</span>' +
-          _prMetricaPar('Fechado Kg', r && r.volFechado ? _prFmtKg(r.volFechado) + ' kg' : '—', '#1e293b', 90, 13) +
+          _prMetricaPar('Fechado Kg', r && _prVolFech(r) ? _prFmtKg(_prVolFech(r)) + ' kg' : '—', '#1e293b', 90, 13) +
           _prMetricaPar('Faturado Kg', subReal.kg ? _prFmtKg(subReal.kg) + ' kg' : '—', '#3b82f6', 90, 13) +
           _prMetricaPar('Fechado R$', fatSub ? _prFmtMoeda(fatSub) : '—', '#1e293b', 110, 13) +
           _prMetricaPar('Faturado R$', subReal.rs ? _prFmtMoeda(subReal.rs) : '—', '#16a34a', 110, 13) +
@@ -30231,7 +30231,7 @@ function _prRenderSubRedes() {
 
   var linhasHtml = subs.map(function (sub) {
     var r = registros.find(function (x) { return String(x.subcategoriaId) === String(sub.id); });
-    var fat26 = r ? (Number(r.volFechado) || 0) * (Number(r.precoFechado) || 0) : 0;
+    var fat26 = r ? (_prVolFech(r)) * (Number(r.precoFechado) || 0) : 0;
     var percAumento = (r && r.preco2025) ? ((Number(r.preco2025) - Number(r.precoCampanha || 0)) / -Number(r.preco2025) * 100) : null;
     return '<tr style="border-bottom:1px solid #f8fafc">' +
       '<td style="padding:9px 10px;font-weight:700;color:#1e293b;position:sticky;left:0;background:#fff">' + _prEsc(sub.nome) + '</td>' +
@@ -30242,7 +30242,7 @@ function _prRenderSubRedes() {
       '<td style="padding:9px 10px;text-align:right">' + (r && r.ultimoPreco != null ? _prFmtMoeda(r.ultimoPreco) : '<span style="color:#cbd5e1">—</span>') + '</td>' +
       '<td style="padding:9px 10px;text-align:right">' + c(r && r.volProjetado) + '</td>' +
       '<td style="padding:9px 10px;text-align:right">' + c(r && r.volApresentado) + '</td>' +
-      '<td style="padding:9px 10px;text-align:right;font-weight:700">' + c(r && r.volFechado) + '</td>' +
+      '<td style="padding:9px 10px;text-align:right;font-weight:700">' + c(r && _prVolFech(r) ? _prVolFech(r) : undefined) + '</td>' +
       '<td style="padding:9px 10px;text-align:right">' + (r && r.precoTabela2026 != null ? _prFmtMoeda(r.precoTabela2026) : '<span style="color:#cbd5e1">—</span>') + '</td>' +
       '<td style="padding:9px 10px;text-align:right">' + (r && r.precoApresentado != null ? _prFmtMoeda(r.precoApresentado) : '<span style="color:#cbd5e1">—</span>') + '</td>' +
       '<td style="padding:9px 10px;text-align:right">' + (r && r.precoCampanha != null ? _prFmtMoeda(r.precoCampanha) : '<span style="color:#cbd5e1">—</span>') + '</td>' +
@@ -30466,6 +30466,18 @@ function _prCalcLoja(loja, precoFechadoNegociacao) {
 }
 
 function _prSubN(x) { return (x == null || x === 'null' || x === 'undefined') ? '' : String(x); }
+// Volume fechado da Sub Rede = soma do "Fechado (kg)" de cada loja (as lojas da Sub Rede, ja com as incluidas/excluidas).
+// Se nenhuma loja tiver Fechado preenchido ainda, vale o volume digitado na negociacao (como era antes).
+function _prVolFech(r) {
+  if (!r) return 0;
+  var lojas = getPlanejamentoReinoLojas();
+  var soma = 0, algum = false;
+  _prObterClientesLoja(r.fornecedorId, r.categoriaId, r.subcategoriaId, r.ano).forEach(function (cl) {
+    var lj = lojas.find(function (x) { return String(x.fornecedorId) === String(r.fornecedorId) && String(x.clienteId) === String(cl.id) && x.ano === r.ano; });
+    if (lj && lj.fechado2026 != null && lj.fechado2026 !== '') { soma += Number(lj.fechado2026) || 0; algum = true; }
+  });
+  return algum ? Math.round(soma * 1000) / 1000 : (Number(r.volFechado) || 0);
+}
 function _prObterClientesLoja(fornecedorId, redeId, subRedeId, ano) {
   var vinculos = getPlanejamentoReinoVinculos().filter(function (v) {
     return String(v.fornecedorId) === String(fornecedorId) && String(v.categoriaId) === String(redeId) && String(v.subcategoriaId) === String(subRedeId) && v.ano === ano;
@@ -30788,9 +30800,9 @@ function _prExportarExcel() {
 
   subs.forEach(function (sub) {
     var r = registros.find(function (x) { return String(x.subcategoriaId) === String(sub.id); });
-    var fat26 = r ? (Number(r.volFechado) || 0) * (Number(r.precoFechado) || 0) : '';
+    var fat26 = r ? (_prVolFech(r)) * (Number(r.precoFechado) || 0) : '';
     var percAumento = (r && r.preco2025) ? ((Number(r.preco2025) - Number(r.precoCampanha || 0)) / -Number(r.preco2025) * 100) : '';
-    var linha = ws.addRow([sub.nome, r ? r.percContrato : '', r ? r.nomeTabela : '', r ? r.faturado2025 : '', r ? r.preco2025 : '', r ? r.ultimoPreco : '', r ? r.volProjetado : '', r ? r.volApresentado : '', r ? r.volFechado : '', r ? r.precoTabela2026 : '', r ? r.precoApresentado : '', r ? r.precoCampanha : '', r ? r.precoFechado : '', r ? r.investimento : '', fat26, percAumento, r ? r.situacao : '']);
+    var linha = ws.addRow([sub.nome, r ? r.percContrato : '', r ? r.nomeTabela : '', r ? r.faturado2025 : '', r ? r.preco2025 : '', r ? r.ultimoPreco : '', r ? r.volProjetado : '', r ? r.volApresentado : '', r ? _prVolFech(r) : '', r ? r.precoTabela2026 : '', r ? r.precoApresentado : '', r ? r.precoCampanha : '', r ? r.precoFechado : '', r ? r.investimento : '', fat26, percAumento, r ? r.situacao : '']);
     linha.eachCell(function (cell) { cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, right: { style: 'thin' }, bottom: { style: 'thin' } }; cell.font = { color: { argb: 'FF000000' } }; });
   });
 
@@ -38225,7 +38237,7 @@ function _relCalcReinoNegociado(f) {
       kg += k.fatTotal; rs += k.valorTotal; if (k.fatTotal > 0) at++;
       det.push({ nome: (cm[String(c.id)] || c).nome_fantasia || c.nome_fantasia || '', plan: lj ? (Number(lj.planejado) || 0) : 0, kg: k.fatTotal, rs: k.valorTotal });
     });
-    var neg = Number(r.volFechado) || 0, preco = Number(r.precoFechado) || 0;
+    var neg = _prVolFech(r), preco = Number(r.precoFechado) || 0;
     var proj = atual ? kg / dias * totDias : kg;
     _relReinoDet[r.id] = det;
     return { id: r.id, rede: cats[String(r.subcategoriaId)] || cats[String(r.categoriaId)] || '—', redeMae: cats[String(r.categoriaId)] || '', forn: forn[r.fornecedorId] || '', lojas: cl.length, at: at, neg: neg, kg: kg, rs: rs, negRs: neg * preco, proj: proj };
