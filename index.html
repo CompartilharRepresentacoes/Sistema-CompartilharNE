@@ -22662,7 +22662,7 @@ function _pimprelBlocoPedidoHtml(bloco) {
     + '<table style="width:100%;border-collapse:collapse"><thead>' + theadHtml + '</thead><tbody>' + linhasHtml + '</tbody></table>'
     + '</div>';
 }
-function _pimprelMontarDocumentoItemizado(titulo, subtitulo, blocos, totalReais, totalKg, fornecedorFiltro) {
+function _pimprelMontarDocumentoItemizado(titulo, subtitulo, blocos, totalReais, totalKg, fornecedorFiltro, rotReais, rotKg) {
   var corpo = blocos.length
     ? blocos.map(_pimprelBlocoPedidoHtml).join('')
     : '<div style="text-align:center;padding:40px;color:#94a3b8;font-size:13px">Nenhum registro encontrado com esses filtros.</div>';
@@ -22670,8 +22670,8 @@ function _pimprelMontarDocumentoItemizado(titulo, subtitulo, blocos, totalReais,
     + _pimprelHeaderHtml(titulo, subtitulo, fornecedorFiltro)
     + corpo
     + '<div style="display:flex;justify-content:flex-end;gap:28px;border-top:1.5px solid #272A4A;padding-top:10px">'
-      + '<div style="text-align:right"><div style="font-size:9px;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em">Total em R$</div><div style="font-size:15px;font-weight:800;color:#272A4A">' + _pedFmtMoeda(totalReais) + '</div></div>'
-      + '<div style="text-align:right"><div style="font-size:9px;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em">Total em Kg</div><div style="font-size:15px;font-weight:800;color:#272A4A">' + totalKg.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + ' kg</div></div>'
+      + '<div style="text-align:right"><div style="font-size:9px;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em">' + (rotReais || 'Total em R$') + '</div><div style="font-size:15px;font-weight:800;color:#272A4A">' + _pedFmtMoeda(totalReais) + '</div></div>'
+      + '<div style="text-align:right"><div style="font-size:9px;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em">' + (rotKg || 'Total em Kg') + '</div><div style="font-size:15px;font-weight:800;color:#272A4A">' + totalKg.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + ' kg</div></div>'
     + '</div>';
 }
 
@@ -22868,8 +22868,13 @@ function _pimprelDadosCompletasFat() {
   });
   lista = _pedFiltraProdVc(lista, 'vcf-produto');
   lista = lista.slice().sort(function(a,b){ return (b.pedido.data||'').localeCompare(a.pedido.data||''); });
-  var totalReais = lista.reduce(function(acc, r){ return acc + r.valorPedido; }, 0);
-  var totalKg = lista.reduce(function(acc, r){ return acc + r.pesoPedido; }, 0);
+  // peso faturado = qtd faturada x peso unitario; valor faturado = valor das NFs (igual a tela; com filtro de produto, soma so os itens)
+  lista.forEach(function(r){
+    r._pesoFat = r.itens.reduce(function(a, it){ var pu = it.qtdPedida > 0 ? (it.pesoTotal / it.qtdPedida) : 0; return a + pu * it.qtdFaturada; }, 0);
+    r._valorFat = r._prodFiltro ? r.valorFatItens : (Number(r.pedido.valorFaturado) || 0);
+  });
+  var totalReais = lista.reduce(function(acc, r){ return acc + r._valorFat; }, 0);
+  var totalKg = lista.reduce(function(acc, r){ return acc + r._pesoFat; }, 0);
   var colunasItens = _pimprelColItensVc();
   var blocos = lista.map(function(r){
     return {
@@ -22878,13 +22883,13 @@ function _pimprelDadosCompletasFat() {
       cliente: _cpSemColchetes(r.pedido.clienteNome),
       fornecedor: String(r.pedido.fornecedorNome||'').replace(/^\d+\s+/, ''),
       status: r.pedido.status,
-      pesoLabel: 'Peso Total', pesoValor: r.pesoPedido.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + ' kg',
-      valorLabel: 'Valor Total', valorValue: _pedFmtMoeda(r.valorPedido), valorCor: '#15803d',
+      pesoLabel: 'Peso Faturado', pesoValor: r._pesoFat.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + ' kg',
+      valorLabel: 'Valor Faturado', valorValue: _pedFmtMoeda(r._valorFat), valorCor: '#15803d',
       colunas: colunasItens, itens: r.itens
     };
   });
   var fornecedorFiltro = _pimprelFornecedorUnico(lista, function(r){ return r.pedido.fornecedorNome; });
-  return { titulo:'Relação de Pedidos', subtitulo:'Vendas Completas Faturadas' + _pimprelPeriodoTxt(dataDe, dataAte), itemizado:true, blocos:blocos, totalReais:totalReais, totalKg:totalKg, fornecedorFiltro:fornecedorFiltro };
+  return { titulo:'Relação de Pedidos', subtitulo:'Vendas Completas Faturadas' + _pimprelPeriodoTxt(dataDe, dataAte), itemizado:true, blocos:blocos, totalReais:totalReais, totalKg:totalKg, fornecedorFiltro:fornecedorFiltro, rotReais:'Total Faturado em R$', rotKg:'Total Faturado em Kg' };
 }
 function _pimprelDadosSimplesNf() {
   var dataDe  = document.getElementById('psn-data-de') ? _entctrlParseDataBR(document.getElementById('psn-data-de').value) : '';
@@ -23004,7 +23009,7 @@ function _pimprelRender() {
   var dados = _pimprelDadosPorAba(_pimprelAbaAtual);
   if (ref) ref.textContent = dados.subtitulo;
   cont.innerHTML = dados.itemizado
-    ? _pimprelMontarDocumentoItemizado(dados.titulo, dados.subtitulo, dados.blocos, dados.totalReais, dados.totalKg, dados.fornecedorFiltro)
+    ? _pimprelMontarDocumentoItemizado(dados.titulo, dados.subtitulo, dados.blocos, dados.totalReais, dados.totalKg, dados.fornecedorFiltro, dados.rotReais, dados.rotKg)
     : _pimprelMontarDocumento(dados.titulo, dados.subtitulo, dados.colunas, dados.linhas, dados.totalReais, dados.totalKg, dados.fornecedorFiltro);
 }
 function pedImprimirRelacaoPopup() {
@@ -23143,8 +23148,8 @@ function pedGerarPdfRelacao() {
       doc.setDrawColor(AZUL[0], AZUL[1], AZUL[2]); doc.setLineWidth(.5); doc.line(M, y, W - M, y);
       doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(AZUL[0], AZUL[1], AZUL[2]);
       var kg = dados.totalKg.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + ' kg';
-      doc.text('Total em Kg: ' + kg, W - M, y + 6, { align: 'right' });
-      doc.text('Total em R$: ' + _pimprelTextoPdf(_pedFmtMoeda(dados.totalReais)), W - M - doc.getTextWidth('Total em Kg: ' + kg) - 10, y + 6, { align: 'right' });
+      doc.text((dados.rotKg || 'Total em Kg') + ': ' + kg, W - M, y + 6, { align: 'right' });
+      doc.text((dados.rotReais || 'Total em R$') + ': ' + _pimprelTextoPdf(_pedFmtMoeda(dados.totalReais)), W - M - doc.getTextWidth((dados.rotKg || 'Total em Kg') + ': ' + kg) - 10, y + 6, { align: 'right' });
       var n = doc.getNumberOfPages();
       for (var k = 1; k <= n; k++) {
         doc.setPage(k); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(148, 163, 184);
