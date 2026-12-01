@@ -29855,7 +29855,7 @@ function _prStatsEvolucaoHtml(p, pAnt) {
   var ticket = (p.lojas ? p.rs / p.lojas : null);
   var ticketAnt = (pAnt && pAnt.lojas ? pAnt.rs / pAnt.lojas : null);
   function bloco(rotulo, valor, tendenciaHtml) {
-    return '<div style="background:#20234a;padding:14px 16px"><div style="font-size:9.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">' + rotulo + '</div><div style="display:flex;align-items:baseline;gap:7px;flex-wrap:wrap"><div style="font-size:18px;font-weight:800;color:#fff">' + valor + '</div>' + (tendenciaHtml || '') + '</div></div>';
+    return '<div style="background:#20234a;padding:14px 16px"><div style="font-size:11.5px;color:#fff;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">' + rotulo + '</div><div style="display:flex;align-items:baseline;gap:7px;flex-wrap:wrap"><div style="font-size:18px;font-weight:800;color:#fff">' + valor + '</div>' + (tendenciaHtml || '') + '</div></div>';
   }
   return bloco('Total em Kg', _prFmtKg(p.kg) + ' kg', _prSetaTendencia(p.kg, pAnt ? pAnt.kg : null)) +
     bloco('Total em R$', _prFmtMoeda(p.rs), _prSetaTendencia(p.rs, pAnt ? pAnt.rs : null)) +
