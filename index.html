@@ -22917,15 +22917,15 @@ function _pimprelDadosSimplesNf() {
   });
   linhas = _pedFiltraProdPsn(linhas, 'psn-produto');
   linhas = linhas.slice().sort(function(a,b){ return (b.fatura.data||'').localeCompare(a.fatura.data||''); });
-  var totalReais = linhas.reduce(function(acc, r){ return acc + (Number(r.fatura.valor) || 0); }, 0);
-  var totalKg = linhas.reduce(function(acc, r){ return acc + r.pesoFat; }, 0);
+  var totalReais = linhas.reduce(function(acc, r){ return acc + (r.tipo ? 0 : (Number(r.fatura.valor) || 0)); }, 0);
+  var totalKg = linhas.reduce(function(acc, r){ return acc + (r.tipo ? 0 : r.pesoFat); }, 0);
   var colunas = [
     { header:'Data Fat.', get:function(r){ return r.fatura.data ? r.fatura.data.split('-').reverse().join('/') : '—'; } },
     { header:'Pedido', get:function(r){ return r.pedido.numPedidoCliente || '—'; } },
     { header:'Cliente', get:function(r){ return _cpSemColchetes(r.pedido.clienteNome); } },
     { header:'Fornecedor', get:function(r){ return String(r.pedido.fornecedorNome||'').replace(/^\d+\s+/, ''); } },
     { header:'Transportadora', get:function(r){ return r.fatura.transportadoraNome || '—'; } },
-    { header:'NF', get:function(r){ return r.fatura.numDuplicata || '—'; } },
+    { header:'NF', get:function(r){ return (r.fatura.numDuplicata || '—') + (r.tipo ? ' (' + _psnTipoTxt(r) + ')' : ''); } },
     { header:'Peso (kg)', align:'right', get:function(r){ return r.pesoFat.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 }); } },
     { header:'Valor', align:'right', destaque:true, get:function(r){ return _pedFmtMoeda(r.fatura.valor); } },
   ];
@@ -26901,19 +26901,20 @@ function _psnLinhas() {
   var produtosMap = {}; getProdutos().forEach(function(pr){ produtosMap[pr.id] = pr; });
   var linhas = [];
   pedidos.forEach(function(p){
-    if (p.status === 'Bonificado') return;   // NF de pedido Bonificado nao entra nos totais de faturamento
     (p.faturas || []).forEach(function(f){
-      if (f.status === 'Cancelado' || _nfRemessa(f)) return;
+      if (f.status === 'Cancelado') return;
       var pesoFat = (f.itens || []).reduce(function(acc, it){
         var prod = produtosMap[it.prodId];
         var pesoUnit = prod ? (parseFloat(String(prod.peso).replace(',', '.')) || 0) : 0;
         return acc + pesoUnit * (Number(it.qtd) || 0);
       }, 0);
-      linhas.push({ pedido: p, fatura: f, pesoFat: pesoFat });
+      // NF de Bonificacao ou Remessa aparece na lista, mas NAO entra nos totais do topo (tipo marca qual e)
+      linhas.push({ pedido: p, fatura: f, pesoFat: pesoFat, tipo: p.status === 'Bonificado' ? 'bonif' : (_nfRemessa(f) ? 'remessa' : '') });
     });
   });
   return linhas;
 }
+function _psnTipoTxt(r) { return r.tipo === 'bonif' ? 'Bonificação' : (r.tipo === 'remessa' ? 'Remessa' : ''); }
 function renderVendasSimplesNfs(manterPag) {
   var tbody = document.getElementById('psn-tbody');
   if (!tbody) return;
@@ -26946,7 +26947,7 @@ function renderVendasSimplesNfs(manterPag) {
   linhas = _pedFiltraProdPsn(linhas, 'psn-produto');
   linhas = linhas.slice().sort(function(a,b){ return (b.fatura.data||'').localeCompare(a.fatura.data||''); });
 
-  var kpi = document.getElementById('psn-kpi-total'); if (kpi) kpi.textContent = linhas.length;
+  var kpi = document.getElementById('psn-kpi-total'); if (kpi) kpi.textContent = linhas.filter(function(r){ return !r.tipo; }).length;
 
   if (!linhas.length) {
     _pagLimpar('psn');
@@ -26967,16 +26968,16 @@ function renderVendasSimplesNfs(manterPag) {
         + '<div class="mc-meta ped-r-vend" style="font-size:12px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + _pedEsc(p.vendedorNome || '—') + '</div>'
         + '<div class="mc-meta ped-r-forn" style="font-size:12px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + _pedEsc(fornNomeSo) + '">' + _pedEsc(fornNomeSo) + '</div>'
         + '<div class="mc-meta ped-r-transp" style="font-size:12px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + _pedEsc(transportadoraNome || '—') + '</div>'
-        + '<div class="mc-meta ped-r-duplicata" style="font-size:12px;font-weight:700;color:#1e293b">' + _pedEsc(f.numDuplicata || '—') + '</div>'
+        + '<div class="mc-meta ped-r-duplicata" style="font-size:12px;font-weight:700;color:#1e293b">' + _pedEsc(f.numDuplicata || '—') + (r.tipo ? ' <span style="font-size:9.5px;font-weight:700;padding:1px 7px;border-radius:10px;background:' + (r.tipo === 'bonif' ? '#ede9fe;color:#6d28d9' : '#ffedd5;color:#c2410c') + ';white-space:nowrap" title="Aparece só para informação: não entra nos totais">' + _psnTipoTxt(r) + '</span>' : '') + '</div>'
         + '<div class="mc-meta ped-r-datafat" style="font-size:12px;color:#64748b">' + dataFmt + '</div>'
         + '<div class="mc-meta ped-r-peso" style="font-size:12px;color:#64748b;text-align:center">' + r.pesoFat.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + '</div>'
-        + '<div class="mc-meta ped-r-valor" style="font-size:12.5px;font-weight:700;color:#15803d;text-align:right">' + _pedFmtMoeda(f.valor) + '</div>'
+        + '<div class="mc-meta ped-r-valor" style="font-size:12.5px;font-weight:700;color:' + (r.tipo ? '#64748b' : '#15803d') + ';text-align:right">' + _pedFmtMoeda(f.valor) + '</div>'
         + '</div>';
     });
   }
 
-  var totalQtd = linhas.reduce(function(acc, r){ return acc + r.pesoFat; }, 0);
-  var totalValor = linhas.reduce(function(acc, r){ return acc + (Number(r.fatura.valor) || 0); }, 0);
+  var totalQtd = linhas.reduce(function(acc, r){ return acc + (r.tipo ? 0 : r.pesoFat); }, 0);
+  var totalValor = linhas.reduce(function(acc, r){ return acc + (r.tipo ? 0 : (Number(r.fatura.valor) || 0)); }, 0);
   var elQtd = document.getElementById('psn-total-qtd'); if (elQtd) elQtd.textContent = totalQtd.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
   var elValor = document.getElementById('psn-total-valor'); if (elValor) elValor.textContent = _pedFmtMoeda(totalValor);
   var psnKV = document.getElementById('psn-kpi-valor'); if (psnKV) psnKV.textContent = _pedFmtMoeda(totalValor);
