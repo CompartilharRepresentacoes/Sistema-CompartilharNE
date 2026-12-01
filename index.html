@@ -30506,102 +30506,176 @@ function _prObterClientesLoja(fornecedorId, redeId, subRedeId, ano) {
     .sort(function (a, b) { return (a.nome_fantasia || a.razao_social || '').localeCompare(b.nome_fantasia || b.razao_social || '', 'pt-BR'); });
 }
 
+// ── Painel Lojas (Planejamento Reino): linha resumida + detalhes que abrem + situacao + filtros ──
+var PR_MAX_PED = 6;
+var _prLojaAbertas = {};   // 'subRede|cliente' -> true (linha aberta)
+var _prLojaFiltroSit = {}; // subRede -> 'todas' | 'saldo' | 'sem' | 'ok'
+var _prLojaBusca = {};     // subRede -> texto digitado no filtro
+
+// Situacao da loja: sem faturamento = Sem pedido; 99% ou mais do fechado faturado = Concluida; resto = Em andamento
+function _prSituacaoLoja(fatTotal, fechado) {
+  if (!fatTotal) return { k: 'sem', t: 'Sem pedido', bg: '#f1f5f9', c: '#64748b' };
+  if (fechado > 0 && fatTotal / fechado >= 0.99) return { k: 'ok', t: 'Concluída', bg: '#dcfce7', c: '#15803d' };
+  return { k: 'an', t: 'Em andamento', bg: '#fef3c7', c: '#92400e' };
+}
+function _prLojaPassa(sitK, nomeLower, filtro, busca) {
+  if (busca && nomeLower.indexOf(String(busca).toLowerCase()) < 0) return false;
+  if (filtro === 'saldo') return sitK !== 'ok';
+  if (filtro === 'sem') return sitK === 'sem';
+  if (filtro === 'ok') return sitK === 'ok';
+  return true;
+}
+
 function _prConstruirTabelaLojasHtml(fornecedorId, redeId, subRedeId) {
   var clientes = _prObterClientesLoja(fornecedorId, redeId, subRedeId, _prAnoSel);
   var lojasData = getPlanejamentoReinoLojas();
   var registroNeg = getPlanejamentoReinoRedes().find(function (r) { return String(r.fornecedorId) === String(fornecedorId) && String(r.categoriaId) === String(redeId) && String(r.subcategoriaId) === String(subRedeId) && r.ano === _prAnoSel; });
   var precoFechadoNeg = registroNeg ? registroNeg.precoFechado : null;
-  var totFatTotal = 0, totValorTotal = 0, totPlanejado = 0, totFechado = 0, totSaldo = 0;
-  var totPed = [0, 0, 0, 0], totFat = [0, 0, 0, 0];
-
-  // v456: só mostra as colunas de Pedido/Faturado que já têm algum lançamento em alguma loja desta sub-rede
-  var pedAtivo = [false, false, false, false];
-  clientes.forEach(function (cl) {
-    var lojaChk = lojasData.find(function (x) { return String(x.fornecedorId) === String(fornecedorId) && String(x.clienteId) === String(cl.id) && x.ano === _prAnoSel; });
-    var pedidosChk = (lojaChk && lojaChk.pedidos) || [];
-    for (var k = 0; k < 4; k++) {
-      var pChk = pedidosChk[k];
-      if (pChk && (pChk.qtd != null || pChk.faturado != null || pChk.saldoQtd != null || pChk.saldoFaturado != null)) pedAtivo[k] = true;
-    }
-  });
-  var pedIdx = [0, 1, 2, 3].filter(function (i) { return pedAtivo[i]; });
+  var sid = String(subRedeId);
+  var filtro = _prLojaFiltroSit[sid] || 'todas';
+  var busca = _prLojaBusca[sid] || '';
+  var cont = { todas: 0, saldo: 0, sem: 0, ok: 0 };
+  var tot = { n: 0, fe: 0, ft: 0, sd: 0, vt: 0 };
+  var tracoVazio = '<span style="color:#cbd5e1">—</span>';
+  var td = 'padding:9px 10px;text-align:right';
 
   var linhas = clientes.map(function (cl) {
     var loja = lojasData.find(function (x) { return String(x.fornecedorId) === String(fornecedorId) && String(x.clienteId) === String(cl.id) && x.ano === _prAnoSel; });
     var calc = _prCalcLoja(loja, precoFechadoNeg);
-    totFatTotal += calc.fatTotal;
-    totValorTotal += calc.valorTotal;
-    totPlanejado += Number(loja && loja.planejado) || 0;
-    totFechado += Number(loja && loja.fechado2026) || 0;
-    if (loja) totSaldo += calc.saldo;
+    var fechado = Number(loja && loja.fechado2026) || 0;
+    var sit = _prSituacaoLoja(calc.fatTotal, fechado);
+    var nome = cl.nome_fantasia || cl.razao_social || '—';
+    var nomeLower = nome.toLowerCase();
+    var chave = sid + '|' + cl.id;
+    var aberta = !!_prLojaAbertas[chave];
+    var sd = loja ? calc.saldo : 0;
+    cont.todas++; if (sit.k !== 'ok') cont.saldo++; if (sit.k === 'sem') cont.sem++; if (sit.k === 'ok') cont.ok++;
+    var passa = _prLojaPassa(sit.k, nomeLower, filtro, busca);
+    if (passa) { tot.n++; tot.fe += fechado; tot.ft += calc.fatTotal; tot.sd += sd; tot.vt += calc.valorTotal; }
+
+    // detalhes (linha que abre)
     var pedidos = (loja && loja.pedidos) || [];
-    var pedidosCells = pedIdx.map(function (i) {
-      var p = pedidos[i];
-      if (p && p.qtd != null) totPed[i] += Number(p.qtd) || 0;
-      if (p && p.faturado != null) totFat[i] += Number(p.faturado) || 0;
-      return '<td style="padding:8px 9px;text-align:right">' + (p && (p.qtd != null || p.faturado != null) ? ((p.qtd != null ? p.qtd : '—') + ' / ' + (p.faturado != null ? p.faturado : '—')) : '<span style="color:#cbd5e1">—</span>') + '</td>';
-    }).join('');
-    return '<tr class="pr-loja-linha" data-loja-nome="' + (cl.nome_fantasia || cl.razao_social || '').toLowerCase() + '" style="border-bottom:1px solid #f8fafc">' +
-      '<td style="padding:8px 9px;font-weight:600">' + _prEsc(cl.nome_fantasia || cl.razao_social || '—') + '</td>' +
-      '<td style="padding:8px 9px;text-align:right">' + (loja && loja.venda2024 != null ? loja.venda2024 : '<span style="color:#cbd5e1">—</span>') + '</td>' +
-      '<td style="padding:8px 9px;text-align:right">' + (function () { var pa = (loja && loja.precoAnoAnterior != null) ? loja.precoAnoAnterior : (registroNeg && registroNeg.preco2025 != null ? registroNeg.preco2025 : null); return pa != null ? Number(pa).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '<span style="color:#cbd5e1">—</span>'; })() + '</td>' +
-      '<td style="padding:8px 9px;text-align:right">' + (loja && loja.planejado != null ? loja.planejado : '<span style="color:#cbd5e1">—</span>') + '</td>' +
-      '<td style="padding:8px 9px;text-align:right;font-weight:700">' + (loja && loja.fechado2026 != null ? loja.fechado2026 : '<span style="color:#cbd5e1">—</span>') + '</td>' +
-      pedidosCells +
-      '<td style="padding:8px 9px;text-align:right;font-weight:800">' + (calc.fatTotal ? _prFmtKg(calc.fatTotal) : '<span style="color:#cbd5e1">—</span>') + '</td>' +
-      '<td style="padding:8px 9px;text-align:right;color:' + (calc.saldo < 0 ? '#dc2626' : '#15803d') + '">' + (loja ? _prFmtKg(calc.saldo) : '<span style="color:#cbd5e1">—</span>') + '</td>' +
-      '<td style="padding:8px 9px;text-align:right">' + (precoFechadoNeg != null ? Number(precoFechadoNeg).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '<span style="color:#cbd5e1">—</span>') + '</td>' +
-      '<td style="padding:8px 9px;text-align:right;color:#16a34a;font-weight:700">' + (calc.valorTotal ? _prFmtMoeda(calc.valorTotal) : '<span style="color:#cbd5e1">—</span>') + '</td>' +
-      '<td style="padding:8px 9px;text-align:center"><i class="ti ti-edit" title="Editar" style="font-size:13px;color:#64748b;cursor:pointer;margin-right:12px" onclick="_prAbrirModalEdicaoLoja(\'' + cl.id + '\')"></i><i class="ti ti-trash" title="Remover loja" style="font-size:13px;color:#dc2626;cursor:pointer" onclick="_prConfirmarExcluirLoja(\'' + cl.id + '\',\'' + _prEsc(cl.nome_fantasia || cl.razao_social || '') + '\')"></i></td>' +
-      '</tr>';
+    var cel = function (rot, val) { return '<div><span style="display:block;font-size:10.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">' + rot + '</span><b style="font-size:13px;color:#1e293b">' + val + '</b></div>'; };
+    var precoAnt = (loja && loja.precoAnoAnterior != null) ? loja.precoAnoAnterior : (registroNeg && registroNeg.preco2025 != null ? registroNeg.preco2025 : null);
+    var basicos =
+      cel('Faturamento ' + (_prAnoSel - 1), (loja && loja.venda2024 != null ? loja.venda2024 : tracoVazio)) +
+      cel('Preço ' + (_prAnoSel - 1), (precoAnt != null ? Number(precoAnt).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : tracoVazio)) +
+      cel('Planejado', (loja && loja.planejado != null ? loja.planejado : tracoVazio)) +
+      cel('Vlr. unit.', (precoFechadoNeg != null ? Number(precoFechadoNeg).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : tracoVazio));
+    var pedCards = '';
+    for (var k = 0; k < PR_MAX_PED; k++) {
+      var p = pedidos[k];
+      if (!p || (p.qtd == null && p.faturado == null && p.saldoQtd == null && p.saldoFaturado == null)) continue;
+      pedCards += '<div style="border:1px solid #e2e8f0;border-radius:6px;padding:7px 10px;background:#fff">' +
+        '<div style="font-size:10.5px;color:#94a3b8;margin-bottom:2px">' + (k + 1) + 'º Ped./Fat.</div>' +
+        '<b style="font-size:13px;color:#1e293b">' + (p.qtd != null ? p.qtd : '—') + ' / ' + (p.faturado != null ? p.faturado : '—') + '</b>' +
+        ((p.saldoQtd != null || p.saldoFaturado != null) ? '<div style="font-size:11px;color:#92400e;margin-top:2px">Saldo: ' + (p.saldoQtd != null ? p.saldoQtd : '—') + ' / ' + (p.saldoFaturado != null ? p.saldoFaturado : '—') + '</div>' : '') +
+        '</div>';
+    }
+    var detalhe = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px 16px;margin-bottom:' + (pedCards ? '12px' : '0') + '">' + basicos + '</div>' +
+      (pedCards ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px">' + pedCards + '</div>' : '<div style="font-size:12px;color:#94a3b8">Nenhum pedido lançado.</div>');
+
+    return '<tr class="pr-loja-linha" data-sub="' + _prEsc(sid) + '" data-chave="' + _prEsc(chave) + '" data-nome="' + _prEsc(nomeLower) + '" data-sit="' + sit.k + '" data-fe="' + fechado + '" data-ft="' + calc.fatTotal + '" data-sd="' + sd + '" data-vt="' + calc.valorTotal + '" style="border-bottom:1px solid #f1f5f9;' + (passa ? '' : 'display:none') + '">' +
+      '<td style="padding:9px 10px;font-weight:600"><span class="pr-set" onclick="_prLojaToggle(\'' + _prEsc(sid) + '\',\'' + _prEsc(String(cl.id)) + '\')" style="cursor:pointer;display:inline-block;width:18px;color:#64748b;transition:transform .15s;transform:rotate(' + (aberta ? 90 : 0) + 'deg)">▸</span>' + _prEsc(nome) + '</td>' +
+      '<td style="padding:9px 10px;text-align:center"><span style="display:inline-block;border-radius:20px;padding:2px 10px;font-size:11px;font-weight:700;background:' + sit.bg + ';color:' + sit.c + '">' + sit.t + '</span></td>' +
+      '<td style="' + td + ';font-weight:700">' + (loja && loja.fechado2026 != null ? loja.fechado2026 : tracoVazio) + '</td>' +
+      '<td style="' + td + ';font-weight:800">' + (calc.fatTotal ? _prFmtKg(calc.fatTotal) : tracoVazio) + '</td>' +
+      '<td style="' + td + ';color:' + (calc.saldo < 0 ? '#dc2626' : '#15803d') + '">' + (loja ? _prFmtKg(calc.saldo) : tracoVazio) + '</td>' +
+      '<td style="' + td + ';color:#16a34a;font-weight:700">' + (calc.valorTotal ? _prFmtMoeda(calc.valorTotal) : tracoVazio) + '</td>' +
+      '<td style="padding:9px 10px;text-align:center;white-space:nowrap"><i class="ti ti-edit" title="Editar" style="font-size:13px;color:#64748b;cursor:pointer;margin-right:12px" onclick="_prAbrirModalEdicaoLoja(\'' + cl.id + '\')"></i><i class="ti ti-trash" title="Remover loja" style="font-size:13px;color:#dc2626;cursor:pointer" onclick="_prConfirmarExcluirLoja(\'' + cl.id + '\',\'' + _prEsc(cl.nome_fantasia || cl.razao_social || '') + '\')"></i></td>' +
+      '</tr>' +
+      '<tr class="pr-loja-det" data-sub="' + _prEsc(sid) + '" data-chave="' + _prEsc(chave) + '" style="display:' + (passa && aberta ? '' : 'none') + '"><td colspan="7" style="padding:0;background:#f8fafc;border-bottom:1px solid #e2e8f0"><div style="padding:12px 16px 14px 38px">' + detalhe + '</div></td></tr>';
   }).join('');
 
-  var numCols = 9 + pedIdx.length;
-  var pedHeaderCells = pedIdx.map(function (i) { return '<th style="padding:7px 9px;text-align:right">' + (i + 1) + 'º Ped./Fat.</th>'; }).join('');
-  var pedFooterCells = pedIdx.map(function (i) { return '<td style="padding:8px 9px;text-align:right">' + ((totPed[i] || totFat[i]) ? (_prFmtKg(totPed[i]) + ' / ' + _prFmtKg(totFat[i])) : '—') + '</td>'; }).join('');
+  var chip = function (k, rot, n) {
+    var on = filtro === k;
+    return '<button class="pr-chip" data-sub="' + _prEsc(sid) + '" data-k="' + k + '" onclick="_prLojaFiltroSet(\'' + _prEsc(sid) + '\',\'' + k + '\')" style="border:1px solid ' + (on ? '#272A4A' : '#cbd5e1') + ';border-radius:20px;padding:4px 12px;cursor:pointer;background:' + (on ? '#272A4A' : '#fff') + ';color:' + (on ? '#fff' : '#334155') + ';font-size:12px">' + rot + ' (' + n + ')</button>';
+  };
+  var todasAbertas = tot.n > 0 && clientes.every(function (cl) {
+    var lj = lojasData.find(function (x) { return String(x.fornecedorId) === String(fornecedorId) && String(x.clienteId) === String(cl.id) && x.ano === _prAnoSel; });
+    var c = _prCalcLoja(lj, precoFechadoNeg);
+    var s = _prSituacaoLoja(c.fatTotal, Number(lj && lj.fechado2026) || 0);
+    var nm = (cl.nome_fantasia || cl.razao_social || '—').toLowerCase();
+    return !_prLojaPassa(s.k, nm, filtro, busca) || !!_prLojaAbertas[sid + '|' + cl.id];
+  });
 
   return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(39,42,74,.07);overflow:hidden">' +
     '<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px 10px;flex-wrap:wrap;gap:10px">' +
     '<div style="font-size:15px;font-weight:700;color:#1e293b">Lojas <span style="font-weight:400;color:#94a3b8;font-size:12.5px">(' + clientes.length + ' lojas)</span></div>' +
-    '<div style="display:flex;gap:8px;align-items:center">' +
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
     '<div style="position:relative"><i class="ti ti-search" style="position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:13px;color:#94a3b8"></i>' +
-    '<input type="text" placeholder="Filtrar loja..." oninput="_prFiltrarLojas(this.value)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 10px 6px 28px;font-size:13.5px;width:180px"></div>' +
+    '<input type="text" placeholder="Filtrar loja..." value="' + _prEsc(busca) + '" oninput="_prLojaBuscaSet(\'' + _prEsc(sid) + '\',this.value)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 10px 6px 28px;font-size:13.5px;width:180px"></div>' +
+    '<button id="pr-btn-todas-' + _prEsc(sid) + '" onclick="_prLojaTodas(\'' + _prEsc(sid) + '\')" style="background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:7px;padding:7px 13px;font-size:13px;cursor:pointer;white-space:nowrap">' + (todasAbertas ? 'Recolher todas' : 'Expandir todas') + '</button>' +
     '<button onclick="_prAbrirIncluirLoja()" style="background:#272A4A;color:#fff;border:none;border-radius:7px;padding:7px 13px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap"><i class="ti ti-plus" style="font-size:14px;vertical-align:-2px;margin-right:4px"></i>Incluir Loja</button>' +
     '</div></div>' +
-    '<div style="overflow-x:auto"><table style="width:auto;min-width:1080px;border-collapse:collapse;font-size:13px">' +
+    '<div style="display:flex;gap:6px;padding:0 18px 10px;flex-wrap:wrap">' +
+    chip('todas', 'Todas', cont.todas) + chip('saldo', 'Com saldo a faturar', cont.saldo) + chip('sem', 'Sem pedido', cont.sem) + chip('ok', 'Concluídas', cont.ok) +
+    '</div>' +
+    '<div style="overflow-x:auto"><table style="width:100%;min-width:760px;border-collapse:collapse;font-size:13px">' +
     '<thead><tr style="background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:10.5px;font-weight:700;color:#94a3b8;text-transform:uppercase">' +
-    '<th style="padding:7px 9px;text-align:left">Loja (Cliente)</th>' +
-    '<th style="padding:7px 9px;text-align:right">Faturamento ' + (_prAnoSel - 1) + '</th>' +
-    '<th style="padding:7px 9px;text-align:right">Preço ' + (_prAnoSel - 1) + '</th>' +
-    '<th style="padding:7px 9px;text-align:right">Planejado</th>' +
-    '<th style="padding:7px 9px;text-align:right">Fechado ' + _prAnoSel + '</th>' +
-    pedHeaderCells +
-    '<th style="padding:7px 9px;text-align:right">Fat. Total</th>' +
-    '<th style="padding:7px 9px;text-align:right">Saldo</th>' +
-    '<th style="padding:7px 9px;text-align:right">Vlr. Unit.</th>' +
-    '<th style="padding:7px 9px;text-align:right">Valor Total</th>' +
-    '<th style="padding:7px 9px;text-align:center">Ação</th>' +
+    '<th style="padding:8px 10px;text-align:left">Loja (Cliente)</th>' +
+    '<th style="padding:8px 10px;text-align:center">Situação</th>' +
+    '<th style="padding:8px 10px;text-align:right">Fechado ' + _prAnoSel + '</th>' +
+    '<th style="padding:8px 10px;text-align:right">Fat. Total</th>' +
+    '<th style="padding:8px 10px;text-align:right">Saldo</th>' +
+    '<th style="padding:8px 10px;text-align:right">Valor Total</th>' +
+    '<th style="padding:8px 10px;text-align:center">Ação</th>' +
     '</tr></thead><tbody>' +
-    (linhas || '<tr><td colspan="' + numCols + '" style="padding:20px;text-align:center;color:#94a3b8">Nenhuma loja vinculada a essa Sub Rede ainda. Use "Incluir Loja" acima.</td></tr>') +
+    (linhas || '<tr><td colspan="7" style="padding:20px;text-align:center;color:#94a3b8">Nenhuma loja vinculada a essa Sub Rede ainda. Use "Incluir Loja" acima.</td></tr>') +
     '</tbody><tfoot><tr style="background:#1e293b;color:#fff;font-weight:700">' +
-    '<td style="padding:8px 9px" colspan="3">TOTAL (' + clientes.length + ' lojas)</td>' +
-    '<td style="padding:8px 9px;text-align:right">' + (totPlanejado ? _prFmtKg(totPlanejado) : '—') + '</td>' +
-    '<td style="padding:8px 9px;text-align:right">' + (totFechado ? _prFmtKg(totFechado) : '—') + '</td>' +
-    pedFooterCells +
-    '<td style="padding:8px 9px;text-align:right">' + _prFmtKg(totFatTotal) + '</td>' +
-    '<td style="padding:8px 9px;text-align:right;color:' + (totSaldo < 0 ? '#f87171' : '#a7f3d0') + '">' + (totFatTotal || totFechado ? _prFmtKg(totSaldo) : '—') + '</td>' +
+    '<td style="padding:9px 10px" colspan="2" id="pr-tf-n-' + _prEsc(sid) + '">TOTAL (' + tot.n + ' lojas)</td>' +
+    '<td style="' + td + '" id="pr-tf-fe-' + _prEsc(sid) + '">' + (tot.fe ? _prFmtKg(tot.fe) : '—') + '</td>' +
+    '<td style="' + td + '" id="pr-tf-ft-' + _prEsc(sid) + '">' + _prFmtKg(tot.ft) + '</td>' +
+    '<td style="' + td + ';color:' + (tot.sd < 0 ? '#f87171' : '#a7f3d0') + '" id="pr-tf-sd-' + _prEsc(sid) + '">' + (tot.ft || tot.fe ? _prFmtKg(tot.sd) : '—') + '</td>' +
+    '<td style="' + td + ';color:#86efac" id="pr-tf-vt-' + _prEsc(sid) + '">' + _prFmtMoeda(tot.vt) + '</td>' +
     '<td></td>' +
-    '<td style="padding:8px 9px;text-align:right;color:#86efac">' + _prFmtMoeda(totValorTotal) + '</td>' +
     '</tr></tfoot></table></div></div>';
 }
 
-function _prFiltrarLojas(valor) {
-  var termo = (valor || '').toLowerCase();
-  var linhas = document.querySelectorAll('.pr-loja-linha');
-  linhas.forEach(function (tr) {
-    var nome = (tr.getAttribute('data-loja-nome') || '');
-    tr.style.display = nome.indexOf(termo) >= 0 ? '' : 'none';
+// Reaplica filtro (situacao + texto) e abertura das linhas, e recalcula o TOTAL so das lojas visiveis
+function _prLojaAplicar(sid) {
+  var filtro = _prLojaFiltroSit[sid] || 'todas', busca = _prLojaBusca[sid] || '';
+  var tot = { n: 0, fe: 0, ft: 0, sd: 0, vt: 0 };
+  document.querySelectorAll('tr.pr-loja-linha').forEach(function (tr) {
+    if (tr.getAttribute('data-sub') !== sid) return;
+    var passa = _prLojaPassa(tr.getAttribute('data-sit'), tr.getAttribute('data-nome') || '', filtro, busca);
+    tr.style.display = passa ? '' : 'none';
+    var chave = tr.getAttribute('data-chave');
+    var seta = tr.querySelector('.pr-set'); if (seta) seta.style.transform = 'rotate(' + (_prLojaAbertas[chave] ? 90 : 0) + 'deg)';
+    document.querySelectorAll('tr.pr-loja-det').forEach(function (d) { if (d.getAttribute('data-chave') === chave) d.style.display = (passa && _prLojaAbertas[chave]) ? '' : 'none'; });
+    if (passa) { tot.n++; tot.fe += Number(tr.getAttribute('data-fe')) || 0; tot.ft += Number(tr.getAttribute('data-ft')) || 0; tot.sd += Number(tr.getAttribute('data-sd')) || 0; tot.vt += Number(tr.getAttribute('data-vt')) || 0; }
   });
+  var set = function (id, html, cor) { var el = document.getElementById(id + sid); if (el) { el.innerHTML = html; if (cor) el.style.color = cor; } };
+  set('pr-tf-n-', 'TOTAL (' + tot.n + ' lojas)');
+  set('pr-tf-fe-', tot.fe ? _prFmtKg(tot.fe) : '—');
+  set('pr-tf-ft-', _prFmtKg(tot.ft));
+  set('pr-tf-sd-', (tot.ft || tot.fe) ? _prFmtKg(tot.sd) : '—', tot.sd < 0 ? '#f87171' : '#a7f3d0');
+  set('pr-tf-vt-', _prFmtMoeda(tot.vt));
+  document.querySelectorAll('button.pr-chip').forEach(function (b) {
+    if (b.getAttribute('data-sub') !== sid) return;
+    var on = b.getAttribute('data-k') === filtro;
+    b.style.background = on ? '#272A4A' : '#fff'; b.style.color = on ? '#fff' : '#334155'; b.style.borderColor = on ? '#272A4A' : '#cbd5e1';
+  });
+  var btn = document.getElementById('pr-btn-todas-' + sid);
+  if (btn) {
+    var vis = [], todasAb = true;
+    document.querySelectorAll('tr.pr-loja-linha').forEach(function (tr) { if (tr.getAttribute('data-sub') === sid && tr.style.display !== 'none') { vis.push(tr); if (!_prLojaAbertas[tr.getAttribute('data-chave')]) todasAb = false; } });
+    btn.textContent = (vis.length && todasAb) ? 'Recolher todas' : 'Expandir todas';
+  }
+}
+function _prLojaFiltroSet(sid, k) { _prLojaFiltroSit[sid] = k; _prLojaAplicar(sid); }
+function _prLojaBuscaSet(sid, v) { _prLojaBusca[sid] = v || ''; _prLojaAplicar(sid); }
+function _prLojaToggle(sid, clienteId) {
+  var chave = sid + '|' + clienteId;
+  if (_prLojaAbertas[chave]) delete _prLojaAbertas[chave]; else _prLojaAbertas[chave] = true;
+  _prLojaAplicar(sid);
+}
+function _prLojaTodas(sid) {
+  var vis = [];
+  document.querySelectorAll('tr.pr-loja-linha').forEach(function (tr) { if (tr.getAttribute('data-sub') === sid && tr.style.display !== 'none') vis.push(tr.getAttribute('data-chave')); });
+  var abrir = vis.some(function (c) { return !_prLojaAbertas[c]; });
+  vis.forEach(function (c) { if (abrir) _prLojaAbertas[c] = true; else delete _prLojaAbertas[c]; });
+  _prLojaAplicar(sid);
 }
 
 function _prAbrirIncluirLoja() {
@@ -30701,7 +30775,7 @@ function _prAbrirModalEdicaoLoja(clienteId) {
     return '<div><label style="font-size:11px;font-weight:600;color:#475569;display:block;margin-bottom:4px">' + label + '</label><input type="text" inputmode="decimal" class="form-input" id="' + id + '" value="' + (val != null ? _pedNumParaMascara(val) : '') + '" oninput="_pedMaskPreco(this)" placeholder="0,00" style="width:100%"></div>';
   };
   var pedidosHtml = '';
-  for (var i = 0; i < 4; i++) {
+  for (var i = 0; i < PR_MAX_PED; i++) {
     var p = pedidos[i] || {};
     var temSaldo = (p.saldoQtd != null || p.saldoFaturado != null);
     var _retr = i > 0;
@@ -30742,7 +30816,7 @@ function _prAbrirModalEdicaoLoja(clienteId) {
     campoNum('pr-lje-fechado2026', 'Fechado (kg)', loja ? loja.fechado2026 : '') +
     '</div></div>' +
     '<div style="border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-bottom:14px">' +
-    '<div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:8px">Pedidos e Faturamentos (até 4)</div>' +
+    '<div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:8px">Pedidos e Faturamentos (até 6)</div>' +
     pedidosHtml +
     '</div>' +
     '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">' +
@@ -30756,7 +30830,7 @@ function _prSalvarLoja() {
   var num = function (id) { var v = document.getElementById(id).value; return v === '' ? null : Number(v); };
   var moedaLje = function (id) { var v = document.getElementById(id).value; return v === '' ? null : _pedParseMoeda(v); };
   var pedidos = [];
-  for (var i = 0; i < 4; i++) {
+  for (var i = 0; i < PR_MAX_PED; i++) {
     var qtd = num('pr-lje-ped' + i + '-qtd'), fat = num('pr-lje-ped' + i + '-fat');
     var temSaldoEl = document.getElementById('pr-lje-ped' + i + '-temsaldo');
     var temSaldo = !!(temSaldoEl && temSaldoEl.checked);
