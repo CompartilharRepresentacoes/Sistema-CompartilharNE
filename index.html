@@ -26489,6 +26489,22 @@ function _pfatSetTipo(t) {
   var wrap = document.getElementById('pfat-itens-wrap'); if (wrap) wrap.style.display = rem ? 'none' : '';
   var nEl = document.getElementById('pfat-num-duplicata'); if (nEl && rem && nEl.value.trim() && !_nfRemessa({ numDuplicata: nEl.value })) nEl.value = _nfNumComR(nEl.value);
 }
+// Pr. Fat: vazio se o item nao esta sendo faturado; verde se igual ao Pr. Ped, vermelho se diferente
+function _pfatAtualizarPreco(tr) {
+  if (!tr) return;
+  var qEl = tr.querySelector('.pfat-item-qtd'), pEl = tr.querySelector('.pfat-item-preco');
+  if (!qEl || !pEl) return;
+  var qtd = parseFloat(qEl.value) || 0;
+  var precoPed = Number(tr.getAttribute('data-precoped')) || 0;
+  var travado = pEl.hasAttribute('readonly');
+  if (travado) pEl.value = qtd > 0 ? _pedNumParaMascara(precoPed) : '';
+  var cor = '', borda = '#e2e8f0', fundo = '';
+  if (qtd > 0 && pEl.value.trim() !== '') {
+    var ok = Math.abs(_pedParseMoeda(pEl.value) - precoPed) < 0.005;
+    cor = ok ? '#15803d' : '#dc2626'; borda = ok ? '#15803d' : '#dc2626'; fundo = ok ? '#f0fdf4' : '#fef2f2';
+  }
+  pEl.style.color = cor; pEl.style.borderColor = borda; pEl.style.background = fundo; pEl.style.fontWeight = cor ? '700' : '';
+}
 function _pfatRender() {
   var pedido = _pfatPedidoAtual();
   if (!pedido) return;
@@ -26539,15 +26555,15 @@ function _pfatRender() {
         var restante = _n2(Math.max(0, (Number(it.quantidade) || 0) - qtdFat));
         var tabItem = pedResolverPrecoCliente(pedido.fornecedorId, it.prodId, pedido.clienteId);
         var precoTab = tabItem ? Number(tabItem.valor) : null;
-        return '<tr data-prodid="' + _pedEsc(it.prodId) + '" data-prodcodigo="' + _pedEsc(it.prodCodigo) + '" style="border-bottom:1px solid #f8fafc">'
+        return '<tr data-prodid="' + _pedEsc(it.prodId) + '" data-prodcodigo="' + _pedEsc(it.prodCodigo) + '" data-precoped="' + (Number(it.precoUnit) || 0) + '" style="border-bottom:1px solid #f8fafc">'
           + '<td style="padding:6px 8px;font-size:11px;color:#64748b">' + _pedEsc(it.prodCodigo || '—') + '</td>'
           + '<td style="padding:6px 8px;font-size:11px;color:#1e293b;font-weight:600">' + _pedEsc(it.prodNome || '') + '</td>'
           + '<td style="padding:6px 8px;font-size:11px;text-align:center">' + _n2(it.quantidade) + '</td>'
           + '<td style="padding:6px 8px;font-size:11px;text-align:center;font-weight:700;color:' + (qtdFat > 0 ? '#15803d' : '#cbd5e1') + '">' + qtdFat + '</td>'
-          + '<td style="padding:6px 8px"><input type="number" min="0" max="' + restante + '" step="any" class="pfat-item-qtd" placeholder="' + (restante > 0 ? restante : 0) + '" value="" ' + (restante <= 0 ? 'disabled' : '') + ' style="width:64px;border:1px solid #e2e8f0;border-radius:5px;padding:4px 6px;font-size:11px"></td>'
+          + '<td style="padding:6px 8px"><input type="number" min="0" max="' + restante + '" step="any" class="pfat-item-qtd" oninput="_pfatAtualizarPreco(this.parentNode.parentNode)" placeholder="' + (restante > 0 ? restante : 0) + '" value="" ' + (restante <= 0 ? 'disabled' : '') + ' style="width:64px;border:1px solid #e2e8f0;border-radius:5px;padding:4px 6px;font-size:11px"></td>'
           + '<td style="padding:6px 8px;font-size:11px;text-align:right;color:#64748b">' + (precoTab != null ? _pedFmtMoeda(precoTab) : '—') + '</td>'
           + '<td style="padding:6px 8px;font-size:11px;text-align:right;color:#64748b">' + _pedFmtMoeda(it.precoUnit) + '</td>'
-          + '<td style="padding:6px 8px"><input type="text" inputmode="decimal" class="pfat-item-preco" oninput="_pedMaskPreco(this)" placeholder="' + _pedNumParaMascara(it.precoUnit) + '" value="' + (_appPodeExtra('ped_alterar_preco') ? '' : _pedNumParaMascara(it.precoUnit)) + '" ' + (restante <= 0 ? 'disabled' : '') + (_appPodeExtra('ped_alterar_preco') ? '' : ' readonly') + ' style="width:78px;border:1px solid #e2e8f0;border-radius:5px;padding:4px 6px;font-size:11px"></td>'
+          + '<td style="padding:6px 8px"><input type="text" inputmode="decimal" class="pfat-item-preco" oninput="_pedMaskPreco(this);_pfatAtualizarPreco(this.parentNode.parentNode)" placeholder="" value="" ' + (restante <= 0 ? 'disabled' : '') + (_appPodeExtra('ped_alterar_preco') ? '' : ' readonly') + ' style="width:78px;border:1px solid #e2e8f0;border-radius:5px;padding:4px 6px;font-size:11px"></td>'
           + '</tr>';
       }).join('');
     }
