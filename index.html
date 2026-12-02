@@ -26510,6 +26510,65 @@ function _pfatSetTipo(t) {
   var nEl = document.getElementById('pfat-num-duplicata'); if (nEl && rem && nEl.value.trim() && !_nfRemessa({ numDuplicata: nEl.value })) nEl.value = _nfNumComR(nEl.value);
 }
 // Pr. Fat: vazio se o item nao esta sendo faturado; verde se igual ao Pr. Ped, vermelho se diferente
+// ---- Editar a quantidade e o preco ja faturados clicando em "Qtd Faturado" (so Diretoria, Assistentes e administrador) ----
+function _pfatPodeEditar() { return !!(_appEhAdmin || (typeof _appGrupoTotal === 'function' && _appGrupoTotal())); }
+function _pfatMesmoProd(it, prodId, prodCodigo) { return (prodId && it.prodId === prodId) || (!prodId && prodCodigo && it.prodCodigo === prodCodigo); }
+// NFs ativas (nao canceladas) em que o produto aparece, mesmo com quantidade 0 (NF importada incompleta)
+function _pfatItensDoProduto(pedido, prodId, prodCodigo) {
+  var lista = [];
+  (pedido.faturas || []).forEach(function (f) {
+    if (f.status === 'Cancelado') return;
+    (f.itens || []).forEach(function (it) { if (_pfatMesmoProd(it, prodId, prodCodigo)) lista.push({ fatura: f, item: it }); });
+  });
+  return lista;
+}
+function _pfatAbrirEditorQtd(td) {
+  if (!_pfatPodeEditar() || !td || td.getAttribute('data-editando') === '1') return;
+  var tr = td.parentNode, pedido = _pfatPedidoAtual(); if (!pedido || !tr) return;
+  var prodId = tr.getAttribute('data-prodid'), prodCodigo = tr.getAttribute('data-prodcodigo');
+  var lista = _pfatItensDoProduto(pedido, prodId, prodCodigo); if (!lista.length) return;
+  var inp = 'width:70px;border:1px solid #cbd5e1;border-radius:5px;padding:3px 5px;font-size:11px;text-align:right';
+  var html = '<div style="min-width:210px;text-align:left;font-weight:400;cursor:default" onclick="event.stopPropagation()">';
+  lista.forEach(function (x) {
+    html += '<div class="pfat-ed-linha" data-fid="' + _pedEsc(x.fatura.id) + '" style="display:flex;align-items:center;gap:5px;margin-bottom:4px;white-space:nowrap"><span style="font-size:10px;color:#64748b;width:62px;overflow:hidden;text-overflow:ellipsis" title="NF ' + _pedEsc(x.fatura.numDuplicata || '') + '">NF ' + _pedEsc(x.fatura.numDuplicata || '—') + '</span>'
+      + '<input type="number" min="0" step="any" class="pfat-ed-q" value="' + (Number(x.item.qtd) || 0) + '" style="' + inp + '" title="Quantidade faturada nesta NF">'
+      + '<span style="font-size:10px;color:#94a3b8">×</span>'
+      + '<input type="text" inputmode="decimal" class="pfat-ed-p" oninput="_pedMaskPreco(this)" value="' + _pedNumParaMascara(Number(x.item.precoFat) || 0) + '" style="' + inp + '" title="Preço faturado nesta NF"></div>';
+  });
+  html += '<div style="display:flex;gap:6px;margin-top:6px"><button type="button" onclick="_pfatSalvarEditorQtd(this)" style="background:#272A4A;color:#fff;border:none;border-radius:6px;padding:4px 12px;font-size:11px;font-weight:700;cursor:pointer">Salvar</button><button type="button" onclick="_pfatRender()" style="background:#fff;color:#475569;border:1px solid #cbd5e1;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer">Cancelar</button></div>'
+    + '<div class="pfat-ed-msg" style="font-size:10px;color:#dc2626;margin-top:3px"></div></div>';
+  td.setAttribute('data-editando', '1'); td.style.textDecoration = 'none'; td.innerHTML = html;
+}
+function _pfatSalvarEditorQtd(btn) {
+  if (!_pfatPodeEditar()) return;
+  var td = btn.parentNode.parentNode.parentNode, tr = td.parentNode, pedido = _pfatPedidoAtual(); if (!pedido || !tr) return;
+  var msg = td.querySelector('.pfat-ed-msg');
+  var prodId = tr.getAttribute('data-prodid'), prodCodigo = tr.getAttribute('data-prodcodigo');
+  var novos = [], erro = '';
+  td.querySelectorAll('.pfat-ed-linha').forEach(function (ln) {
+    var q = _n2(parseFloat(ln.querySelector('.pfat-ed-q').value) || 0), p = _pedParseMoeda(ln.querySelector('.pfat-ed-p').value);
+    if (q > 0 && p <= 0) erro = 'Informe o preço faturado.';
+    novos.push({ fid: ln.getAttribute('data-fid'), q: q, p: p });
+  });
+  if (erro) { if (msg) msg.textContent = erro; return; }
+  var data = getPedidos(), idx = data.findIndex(function (x) { return x.id === pedido.id; }); if (idx < 0) return;
+  data[idx] = JSON.parse(JSON.stringify(data[idx]));
+  var mudou = false;
+  novos.forEach(function (n) {
+    var fat = (data[idx].faturas || []).find(function (f) { return f.id === n.fid; }); if (!fat) return;
+    var pos = (fat.itens || []).findIndex(function (it) { return _pfatMesmoProd(it, prodId, prodCodigo); }); if (pos < 0) return;
+    var it = fat.itens[pos], qAnt = Number(it.qtd) || 0, pAnt = Number(it.precoFat) || 0;
+    if (Math.abs(qAnt - n.q) < 0.0005 && (n.q === 0 || Math.abs(pAnt - n.p) < 0.00005)) return;
+    // o valor da NF muda so pela diferenca (mantem frete e impostos que ja estavam na NF)
+    fat.valor = Math.max(0, Math.round(((Number(fat.valor) || 0) + (n.q * n.p - qAnt * pAnt)) * 100) / 100);
+    if (n.q <= 0) fat.itens.splice(pos, 1); else { it.qtd = n.q; it.precoFat = n.p; }
+    mudou = true;
+  });
+  if (!mudou) { _pfatRender(); return; }
+  _pfatAtualizarStatusPedido(data[idx]);
+  setPedidos(data);
+  _pfatRender();
+}
 function _pfatAtualizarPreco(tr) {
   if (!tr) return;
   var qEl = tr.querySelector('.pfat-item-qtd'), pEl = tr.querySelector('.pfat-item-preco');
@@ -26573,17 +26632,24 @@ function _pfatRender() {
     } else {
       tbody.innerHTML = itens.map(function(it){
         var qtdFat = _pfatQtdFaturadaItem(pedido, it.prodId, it.prodCodigo);
-        var restante = _n2(Math.max(0, (Number(it.quantidade) || 0) - qtdFat));
+        // Pedido em CAIXA e NF em PECA (ex.: 20 cx a R$ 151,26 x NF 200 pc a R$ 15,126): acha as pecas por caixa pela relacao dos precos
+        var _prJa = _pfatPrecoJaFaturado(pedido, it.prodId, it.prodCodigo), fatorCx = 1;
+        if (String(it.medida || '').toUpperCase() === 'CX' && _prJa > 0 && (Number(it.precoUnit) || 0) > 0) { var _rr = Number(it.precoUnit) / _prJa; if (_rr > 1.5 && Math.abs(_rr - Math.round(_rr)) < 0.03 * _rr) fatorCx = Math.round(_rr); }
+        var precoPedUn = fatorCx > 1 ? Math.round((Number(it.precoUnit) || 0) / fatorCx * 10000) / 10000 : (Number(it.precoUnit) || 0);
+        var restanteCx = Math.max(0, (Number(it.quantidade) || 0) - qtdFat / fatorCx);
+        var restante = _n2(restanteCx * fatorCx);
+        var _temNf = _pfatItensDoProduto(pedido, it.prodId, it.prodCodigo).length > 0;
+        var _podeEd = _pfatPodeEditar() && _temNf;
         var tabItem = pedResolverPrecoCliente(pedido.fornecedorId, it.prodId, pedido.clienteId);
         var precoTab = tabItem ? Number(tabItem.valor) : null;
-        return '<tr data-prodid="' + _pedEsc(it.prodId) + '" data-prodcodigo="' + _pedEsc(it.prodCodigo) + '" data-precoped="' + (Number(it.precoUnit) || 0) + '" data-prjafat="' + _pfatPrecoJaFaturado(pedido, it.prodId, it.prodCodigo) + '" style="border-bottom:1px solid #f8fafc">'
+        return '<tr data-prodid="' + _pedEsc(it.prodId) + '" data-prodcodigo="' + _pedEsc(it.prodCodigo) + '" data-precoped="' + precoPedUn + '" data-prjafat="' + _pfatPrecoJaFaturado(pedido, it.prodId, it.prodCodigo) + '" style="border-bottom:1px solid #f8fafc">'
           + '<td style="padding:6px 8px;font-size:11px;color:#64748b">' + _pedEsc(it.prodCodigo || '—') + '</td>'
           + '<td style="padding:6px 8px;font-size:11px;color:#1e293b;font-weight:600">' + _pedEsc(it.prodNome || '') + '</td>'
-          + '<td style="padding:6px 8px;font-size:11px;text-align:center">' + _n2(it.quantidade) + '</td>'
-          + '<td style="padding:6px 8px;font-size:11px;text-align:center;font-weight:700;color:' + (qtdFat > 0 ? '#15803d' : '#cbd5e1') + '">' + qtdFat + '</td>'
+          + '<td style="padding:6px 8px;font-size:11px;text-align:center">' + _n2(it.quantidade) + (fatorCx > 1 ? ' cx' : '') + '</td>'
+          + '<td' + (_podeEd ? ' onclick="_pfatAbrirEditorQtd(this)" title="Clique para editar a quantidade e o preço faturados (Diretoria e Assistentes)" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;' : ' style="') + 'padding:6px 8px;font-size:11px;text-align:center;font-weight:700;color:' + (qtdFat > 0 ? '#15803d' : '#cbd5e1') + '">' + qtdFat + (fatorCx > 1 ? ' pc<div style="font-size:9.5px;font-weight:600;color:#64748b">(' + _n2(qtdFat / fatorCx) + ' cx)</div>' : '') + '</td>'
           + '<td style="padding:6px 8px"><input type="number" min="0" max="' + restante + '" step="any" class="pfat-item-qtd" oninput="_pfatAtualizarPreco(this.parentNode.parentNode)" placeholder="' + (restante > 0 ? restante : 0) + '" value="" ' + (restante <= 0 ? 'disabled' : '') + ' style="width:64px;border:1px solid #e2e8f0;border-radius:5px;padding:4px 6px;font-size:11px"></td>'
           + '<td style="padding:6px 8px;font-size:11px;text-align:right;color:#64748b">' + (precoTab != null ? _pedFmtMoeda(precoTab) : '—') + '</td>'
-          + '<td style="padding:6px 8px;font-size:11px;text-align:right;color:#64748b">' + _pedFmtMoeda(it.precoUnit) + '</td>'
+          + '<td style="padding:6px 8px;font-size:11px;text-align:right;color:#64748b">' + _pedFmtMoeda(it.precoUnit) + (fatorCx > 1 ? '<div style="font-size:9.5px">' + _pedFmtMoeda(precoPedUn) + '/pc</div>' : '') + '</td>'
           + '<td style="padding:6px 8px"><input type="text" inputmode="decimal" class="pfat-item-preco" oninput="_pedMaskPreco(this);_pfatAtualizarPreco(this.parentNode.parentNode)" placeholder="" value="' + (_pfatPrecoJaFaturado(pedido, it.prodId, it.prodCodigo) > 0 ? _pedNumParaMascara(_pfatPrecoJaFaturado(pedido, it.prodId, it.prodCodigo)) : '') + '" ' + (restante <= 0 ? 'disabled' : '') + (_appPodeExtra('ped_alterar_preco') ? '' : ' readonly') + ' style="width:78px;border:1px solid #e2e8f0;border-radius:5px;padding:4px 6px;font-size:11px"></td>'
           + '</tr>';
       }).join('');
