@@ -10026,7 +10026,9 @@ function _appPode(chave, acao) {
 function _appPodeExtra(chave) {
   if (_appEhAdmin || _appGrupoTotal()) return true;
   if (Object.prototype.hasOwnProperty.call(_appPermExtra, chave)) return !!_appPermExtra[chave];
-  return !_appEhVendedor();   // padrao: Vendedor nao tem, os demais tem
+  if (!_appEhVendedor()) return true;   // padrao: os demais tem
+  var def = (typeof _PERM_EXTRAS !== 'undefined') ? _PERM_EXTRAS.find(function (x) { return x.chave === chave; }) : null;
+  return !!(def && def.padraoVendedor === true);   // Vendedor: so o que estiver marcado como padrao (relatorios, menos os de comissao)
 }
 var _relTodosOriginal = null;
 function _appAplicarPerfilVendedor() {
@@ -10047,9 +10049,8 @@ function _appAplicarPerfilVendedor() {
   try {
     if (typeof RELATORIOS !== 'undefined') {
       if (!_relTodosOriginal) _relTodosOriginal = RELATORIOS.slice();
-      var ocultos = { 'comissoes-mes': 1, 'inadimplencia-comissao': 1 };
       RELATORIOS.length = 0;
-      _relTodosOriginal.forEach(function (r) { if (!(v && ocultos[r.id])) RELATORIOS.push(r); });
+      _relTodosOriginal.forEach(function (r) { if (_appPodeExtra('rel_' + r.id)) RELATORIOS.push(r); });
     }
   } catch (e2) { console.warn('Perfil vendedor (relatorios):', e2); }
 }
@@ -34551,22 +34552,30 @@ var _PERM_EXTRAS = [
 ];
 var _permExtraOrig = '', _permExtraTodos = {}, _permExtraOk = true, _permExtraCarregando = false;
 function _permExtraVals(usuario) {
-  var padrao = !/vendedor/i.test((usuario && usuario.grupoNome) || '');
+  var ehVend = /vendedor/i.test((usuario && usuario.grupoNome) || '');
   var mine = (usuario && _permExtraTodos[usuario.id]) || {};
   var v = {};
-  _PERM_EXTRAS.forEach(function (x) { v[x.chave] = Object.prototype.hasOwnProperty.call(mine, x.chave) ? !!mine[x.chave] : padrao; });
+  _PERM_EXTRAS.forEach(function (x) { v[x.chave] = Object.prototype.hasOwnProperty.call(mine, x.chave) ? !!mine[x.chave] : (ehVend ? x.padraoVendedor === true : true); });
   return v;
 }
 function _permRenderExtras(vals) {
   var box = document.getElementById('perm-extras'); if (!box) return;
   var html = '<div style="padding:8px 12px;background:#f8fafc;border:1px solid #eef2f7;border-radius:10px 10px 0 0;font-size:10px;font-weight:700;color:#272A4A;text-transform:uppercase;letter-spacing:.05em">Permissões detalhadas</div>'
     + '<div style="border:1px solid #eef2f7;border-top:0;border-radius:0 0 10px 10px">';
+  var _relCab = false;
   _PERM_EXTRAS.forEach(function (x) {
+    if (/^rel_/.test(x.chave) && !_relCab) {
+      _relCab = true;
+      html += '<div style="padding:8px 12px;background:#f8fafc;border-bottom:1px solid #eef2f7;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:10px;font-weight:700;color:#272A4A;text-transform:uppercase;letter-spacing:.05em">Relatórios que este usuário pode abrir</span><button type="button" onclick="_permMarcarRelatorios(true)" style="background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:3px 9px;font-size:10.5px;font-weight:600;cursor:pointer;color:#272A4A">Marcar todos</button><button type="button" onclick="_permMarcarRelatorios(false)" style="background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:3px 9px;font-size:10.5px;font-weight:600;cursor:pointer;color:#272A4A">Desmarcar todos</button></div>';
+    }
     html += '<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid #f1f5f9;cursor:pointer">'
       + '<input type="checkbox" id="permx_' + x.chave + '" ' + (vals[x.chave] ? 'checked' : '') + ' style="margin-top:2px">'
       + '<span style="font-size:12px;color:#334155"><b>' + x.secao + ' — ' + x.nome + '</b><div style="font-size:10.5px;color:#94a3b8;margin-top:2px;line-height:1.35">' + x.desc + '</div></span></label>';
   });
   box.innerHTML = html + '</div>';
+}
+function _permMarcarRelatorios(marcar) {
+  _PERM_EXTRAS.forEach(function (x) { if (/^rel_/.test(x.chave)) { var el = document.getElementById('permx_' + x.chave); if (el) el.checked = !!marcar; } });
 }
 function _permCarregarExtras(cb) {
   if (typeof SB === 'undefined') { if (cb) cb(); return; }
@@ -35314,6 +35323,10 @@ var REL_NIVEL_COR = { operacional:{bg:'#fff7ed',cor:'#c2410c'}, analitico:{bg:'#
 var REL_NIVEL_LABEL = { operacional:'Operacional', analitico:'Analítico', gerencial:'Gerencial' };
 var _relAtual = null;
 var _relTipoAtual = null;
+// Cada relatorio vira uma caixinha em Permissoes > Permissoes detalhadas (chave rel_<id>). Vendedor: liberados, menos os de comissao.
+RELATORIOS.forEach(function (r) {
+  _PERM_EXTRAS.push({ chave: 'rel_' + r.id, secao: 'Relatório', nome: r.titulo, desc: r.desc || '', padraoVendedor: !(r.id === 'comissoes-mes' || r.id === 'inadimplencia-comissao') });
+});
 var RELATORIOS_TIPOS = [
   { id:'operacional', icon:'ti-settings', label:'Operacional', desc:'Acompanhamento do dia a dia: pedidos, entregas, vencimentos e devoluções.' },
   { id:'analitico', icon:'ti-chart-pie', label:'Analítico', desc:'Cruzamentos e análises: clientes, vendas por região, vendedores e prazos.' },
