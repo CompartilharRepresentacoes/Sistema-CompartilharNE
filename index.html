@@ -9437,7 +9437,19 @@ function _sbGravarPedidos(arrayNovo) {
     var seq = Promise.resolve();
     lotes.forEach(function (lote, n) {
       seq = seq.then(function () {
-        return SB.rpc('gravar_pedidos', { p_docs: JSON.parse(JSON.stringify(lote)), p_apagar: n === 0 ? apagar : [] }).then(function (r) {
+        // Se dois usuarios gravam pedido novo no mesmo instante, o banco pode recusar o numero de lancamento repetido.
+        // Nesse caso tenta de novo (ate 3 vezes) sem o numero: o banco escolhe o proximo livre. A gravacao recusada e desfeita por inteiro.
+        var _tent = 0;
+        function _gravarLote(docs) {
+          return SB.rpc('gravar_pedidos', { p_docs: JSON.parse(JSON.stringify(docs)), p_apagar: n === 0 ? apagar : [] }).then(function (r) {
+            if (r.error && /pedidos_lancamento_key/.test(String(r.error.message || '')) && _tent < 3) {
+              _tent++;
+              return _gravarLote(docs.map(function (o) { return mapAntigo[o.id] ? o : Object.assign({}, o, { lancamento: '' }); }));
+            }
+            return r;
+          });
+        }
+        return _gravarLote(lote).then(function (r) {
           if (r.error) throw new Error(r.error.message);
           (r.data || []).forEach(function (x) {
             var ob = _fsCache['pedidos'].find(function (o) { return o && o.id === x.id; });
