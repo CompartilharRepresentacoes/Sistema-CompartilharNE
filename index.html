@@ -334,7 +334,7 @@
     body.perfil-vendedor .so-comissao { display:none !important; }
     /* respeita as caixinhas da tela Permissoes (Incluir/Alterar/Excluir) em Devolucoes e Alterar em Controle de Entrega */
     body.sem-dev-incluir .dev-btn-novo { display:none !important; }
-    /* botao ligado a uma caixinha da tela Permissoes (data-perm="chave:acao"): esconde quando o usuario nao tem a permissao */
+    /* botao ligado a uma caixinha da tela Permissoes (data-btn="chave"): esconde quando o usuario nao tem a permissao */
     .perm-oculto { display:none !important; }
     body.sem-dev-alterar .dev-btn-edit { display:none !important; }
     body.sem-dev-excluir .dev-btn-del { display:none !important; }
@@ -2362,7 +2362,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
         </div>
       </div>
       <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-bottom:12px">
-        <button data-perm="meta:incluir" onclick="showPage('page-meta-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">➕ Cadastrar</button>
+        <button data-btn="btn_meta_cadastrar" onclick="showPage('page-meta-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">➕ Cadastrar</button>
       </div>
       <div class="cad-filtros-bar">
         <div class="cad-filtros-topo">
@@ -2480,7 +2480,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
     <label>Rede</label><select id="mv-f-rede" onchange="_mvRender()"></select>
     <button class="mv-btn l" onclick="_mvLimpar()">Limpar</button>
     <span style="flex:1"></span>
-    <button data-perm="meta_vendedores:incluir" class="mv-btn" onclick="_mvAbrirModal('')">+ Adicionar meta</button>
+    <button data-btn="btn_meta_vendedores_cadastrar" class="mv-btn" onclick="_mvAbrirModal('')">+ Adicionar meta</button>
   </div>
   <div class="mv-card">
     <div class="mv-grid mv-th"><span>Rede</span><span>Fábrica</span><span>Ano passado</span><span>Média 3 meses</span><span>Meta do mês</span><span>Realizado</span><span>% meta</span><span></span></div>
@@ -2502,7 +2502,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
         </div>
       </div>
       <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-bottom:12px">
-        <button data-perm="cat_cliente:incluir" onclick="showPage('page-cat-cliente-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">➕ Cadastrar</button>
+        <button data-btn="btn_cat_cliente_cadastrar" onclick="showPage('page-cat-cliente-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">➕ Cadastrar</button>
       </div>
       <div class="cad-filtros-bar">
         <div class="cad-filtros-topo">
@@ -2630,7 +2630,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
         </div>
       </div>
       <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-bottom:12px">
-        <button data-perm="cat_produto:incluir" onclick="showPage('page-cat-produto-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">➕ Cadastrar</button>
+        <button data-btn="btn_cat_produto_cadastrar" onclick="showPage('page-cat-produto-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">➕ Cadastrar</button>
       </div>
       <div class="cad-filtros-bar">
         <div class="cad-filtros-topo">
@@ -2736,7 +2736,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
         </div>
       </div>
       <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-bottom:12px">
-        <button data-perm="fornecedores:incluir" onclick="showPage('page-fornecedor-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">➕ Cadastrar</button>
+        <button data-btn="btn_fornecedores_cadastrar" onclick="showPage('page-fornecedor-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">➕ Cadastrar</button>
       </div>
       <div class="cad-filtros-bar">
         <div class="cad-filtros-topo">
@@ -3098,7 +3098,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
         </div>
       </div>
       <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-bottom:12px">
-        <button data-perm="transportadoras:incluir" onclick="showPage('page-transp-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">➕ Cadastrar</button>
+        <button data-btn="btn_transportadoras_cadastrar" onclick="showPage('page-transp-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">➕ Cadastrar</button>
       </div>
       <div class="cad-filtros-bar">
         <div class="cad-filtros-topo">
@@ -3644,7 +3644,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
         <button onclick="_cliExportarExcel()" title="Exportar clientes em Excel" style="background:#f8fafc;color:#272A4A;border:1px solid #e2e8f0;border-radius:7px;padding:6px 13px;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px"><i class="ti ti-file-spreadsheet" style="font-size:10px"></i> Exportar</button>
         <button onclick="document.getElementById('cli-import-file').click()" title="Importar clientes de Excel" style="background:#15803d;color:#fff;border:none;border-radius:7px;padding:6px 13px;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-icon="importar" style="font-size:10px"><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15M12 15V4M7.5 8.5 12 4l4.5 4.5"/></svg> Importar</button>
         <input type="file" id="cli-import-file" accept=".xlsx,.xls" style="display:none" onchange="_cliImportarExcel(this)">
-        <button data-perm="clientes:incluir" onclick="showPage('page-cliente-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">➕ Cadastrar</button>
+        <button data-btn="btn_clientes_cadastrar" onclick="showPage('page-cliente-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">➕ Cadastrar</button>
       </div>
       <div class="cad-filtros-bar">
         <div class="cad-filtros-topo">
@@ -4212,7 +4212,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
         <button onclick="_prodExportarExcel()" title="Exportar produtos em Excel" style="background:#f8fafc;color:#272A4A;border:1px solid #e2e8f0;border-radius:7px;padding:6px 13px;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px"><i class="ti ti-file-spreadsheet" style="font-size:10px"></i> Exportar</button>
         <button onclick="document.getElementById('prod-import-file').click()" title="Importar produtos de Excel" style="background:#15803d;color:#fff;border:none;border-radius:7px;padding:6px 13px;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-icon="importar" style="font-size:10px"><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15M12 15V4M7.5 8.5 12 4l4.5 4.5"/></svg> Importar</button>
         <input type="file" id="prod-import-file" accept=".xlsx,.xls" style="display:none" onchange="_prodImportarExcel(this)">
-        <button data-perm="produtos:incluir" onclick="showPage('page-produto-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">➕ Cadastrar</button>
+        <button data-btn="btn_produtos_cadastrar" onclick="showPage('page-produto-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">➕ Cadastrar</button>
       </div>
       <div class="cad-filtros-bar">
         <div class="cad-filtros-topo">
@@ -4565,7 +4565,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
         <div class="tp-fg">
           <div class="b"><label>Buscar tabela</label><input id="tabpreco-busca" oninput="renderTabPrecoList()" placeholder="Digite o nome da tabela..."></div>
           <div class="x"><button onclick="tabPrecoLimparFiltros()" style="background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer;color:#272A4A">Limpar</button></div>
-          <div class="x"><button data-perm="tabela_preco:incluir" onclick="showPage('page-tabpreco-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:9px 16px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">➕ Cadastrar</button></div>
+          <div class="x"><button data-btn="btn_tabela_preco_cadastrar" onclick="showPage('page-tabpreco-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:9px 16px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">➕ Cadastrar</button></div>
         </div>
       </div>
       <div style="background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(39,42,74,.07);overflow:hidden">
@@ -4798,7 +4798,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
           <div><label>Alvo</label><select id="negpreco-f-alvo" onchange="renderNegPrecoList()"><option value="">Todos</option><option value="rede">Rede</option><option value="cliente">Cliente</option></select></div>
           <div><label>Vencimento</label><select id="negpreco-f-venc" onchange="renderNegPrecoList()"><option value="">Qualquer</option><option value="7">Vence em 7 dias</option><option value="30">Vence em 30 dias</option></select></div>
           <div class="x"><button onclick="negPrecoLimparFiltros()" style="background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer;color:#272A4A">Limpar</button></div>
-          <div class="x"><button data-perm="negociacao_preco:incluir" onclick="showPage('page-negpreco-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:9px 16px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">➕ Cadastrar</button></div>
+          <div class="x"><button data-btn="btn_negociacao_preco_cadastrar" onclick="showPage('page-negpreco-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:9px 16px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">➕ Cadastrar</button></div>
         </div>
       </div>
       <div style="background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(39,42,74,.07);overflow:hidden">
@@ -5072,7 +5072,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
       </div>
       <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-bottom:12px">
         <button onclick="skuImpAbrir()" title="Importar SKUs de uma planilha" style="background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer"><i class="ti ti-upload" style="font-size:13px;vertical-align:-2px;margin-right:5px"></i>Importar planilha</button>
-        <button data-perm="sku_clientes:incluir" onclick="showPage('page-sku-clientes-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">➕ Novo SKU</button>
+        <button data-btn="btn_sku_clientes_cadastrar" onclick="showPage('page-sku-clientes-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer">➕ Novo SKU</button>
       </div>
       <div class="cad-filtros-bar">
         <div class="cad-filtros-topo">
@@ -5354,7 +5354,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
         </div>
         <div style="display:flex;gap:7px;align-items:center;flex-shrink:0;margin-bottom:6px">
           <button onclick="pedAbrirEscolhaImportar()" style="background:#f8fafc;color:#272A4A;border:1px solid #e2e8f0;border-radius:7px;padding:6px 13px;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-icon="importar" style="font-size:10px"><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15M12 15V4M7.5 8.5 12 4l4.5 4.5"/></svg> Importar</button>
-          <button data-perm="pedidos:incluir" onclick="showPage('page-pedido-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">➕ Cadastrar</button>
+          <button data-btn="btn_pedidos_cadastrar" onclick="showPage('page-pedido-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">➕ Cadastrar</button>
         </div>
       </div>
       <!-- Abas (mobile): so a aba atual + Importar/Cadastrar (so icone) + botao de 3 pontos, tudo fixo no mesmo canto -->
@@ -5914,7 +5914,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
           <span style="color:#94a3b8;font-size:13px">→</span>
           <input type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" id="entctrl-data-ate" oninput="_entctrlMaskData(this);renderEntregaControle()" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;width:90px">
           </div>
-          <button class="ped-ok-btn" data-pre="entrega" title="Buscar no banco os pedidos do período (outros usuários podem ter lançado ou dado baixa)" onclick="_btnOkAtualizar('entrega')" style="background:#DE7926;color:#fff;border:none;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;padding:6px 16px">OK</button><button data-perm="controle_entrega:alterar" onclick="abrirModalImportEntrega()" style="margin-left:auto;background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:7px;padding:6px 12px;font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap">&#11014; Importar</button>
+          <button class="ped-ok-btn" data-pre="entrega" title="Buscar no banco os pedidos do período (outros usuários podem ter lançado ou dado baixa)" onclick="_btnOkAtualizar('entrega')" style="background:#DE7926;color:#fff;border:none;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;padding:6px 16px">OK</button><button data-btn="btn_controle_entrega_importar" onclick="abrirModalImportEntrega()" style="margin-left:auto;background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:7px;padding:6px 12px;font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap">&#11014; Importar</button>
           <div style="position:relative">
             <button id="entctrl-arq-btn" onclick="entctrlToggleMenuArquivo(event)" style="background:#272A4A;color:#fff;border:none;border-radius:7px;padding:6px 12px;font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap"><i class="ti ti-download" style="font-size:12px"></i> Gerar arquivo <i class="ti ti-chevron-down" style="font-size:11px"></i></button>
             <div id="entctrl-arq-menu" style="display:none;position:absolute;right:0;top:calc(100% + 4px);background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 8px 24px rgba(39,42,74,.18);overflow:hidden;z-index:999;min-width:190px">
@@ -5975,8 +5975,8 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
         @media(max-width:767px){#page-devolucao-list{overflow-x:hidden}#dev-graficos>div,#dev-graficos div{max-width:100%;box-sizing:border-box}}
       </style>
         <div class="dev-mobile-actions" style="display:none;margin-bottom:10px">
-          <button class="dev-btn-novo" onclick="showPage('page-devolucao-form',{})" style="width:100%;background:#DE7926;color:#fff;border:none;border-radius:8px;padding:9px 0;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">➕ Cadastrar</button>
-          <button class="dev-btn-novo" onclick="emlMenu(this)" style="width:100%;margin-top:8px;background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:8px;padding:9px 0;font-size:11px;font-weight:700;cursor:pointer">Importar</button>
+          <button data-btn="btn_devolucoes_cadastrar" onclick="showPage('page-devolucao-form',{})" style="width:100%;background:#DE7926;color:#fff;border:none;border-radius:8px;padding:9px 0;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">➕ Cadastrar</button>
+          <button data-btn="btn_devolucoes_importar" onclick="emlMenu(this)" style="width:100%;margin-top:8px;background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:8px;padding:9px 0;font-size:11px;font-weight:700;cursor:pointer">Importar</button>
         </div>
       <div id="dev-status-chips"></div>
       <div id="dev-kpis"></div>
@@ -5988,7 +5988,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
           <div><label>Motivo</label><select id="dev-f-motivo" onchange="_devAoTrocarMotivo()"><option value="">Todos</option></select></div>
           <div><label>UF</label><select id="dev-f-uf" onchange="renderDevolucaoList()"><option value="">Todas</option></select></div>
           <div><label>Vendedor</label><select id="dev-f-vend" onchange="renderDevolucaoList()"><option value="">Todos</option></select></div>
-          <div style="display:flex;gap:8px"><button class="ped-ok-btn" data-pre="devolucoes" title="Buscar no banco as devoluções lançadas por outros usuários" onclick="_btnOkAtualizar('devolucoes')" style="background:#DE7926;color:#fff;border:none;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;padding:7px 16px">OK</button><button onclick="_devLimparFiltros()" style="background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:7px 12px;font-size:11.5px;font-weight:600;cursor:pointer;color:#272A4A">Limpar</button><button class="dev-hdr-mobile-hide dev-btn-novo" onclick="emlMenu(this)" style="background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:7px;padding:7px 12px;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap">Importar</button><button class="dev-hdr-mobile-hide dev-btn-novo" onclick="showPage('page-devolucao-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap">➕ Cadastrar</button></div>
+          <div style="display:flex;gap:8px"><button class="ped-ok-btn" data-pre="devolucoes" title="Buscar no banco as devoluções lançadas por outros usuários" onclick="_btnOkAtualizar('devolucoes')" style="background:#DE7926;color:#fff;border:none;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;padding:7px 16px">OK</button><button onclick="_devLimparFiltros()" style="background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:7px 12px;font-size:11.5px;font-weight:600;cursor:pointer;color:#272A4A">Limpar</button><button class="dev-hdr-mobile-hide" data-btn="btn_devolucoes_importar" onclick="emlMenu(this)" style="background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:7px;padding:7px 12px;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap">Importar</button><button class="dev-hdr-mobile-hide" data-btn="btn_devolucoes_cadastrar" onclick="showPage('page-devolucao-form',{})" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap">➕ Cadastrar</button></div>
         </div>
       </div>
       <div id="dev-graficos"></div>
@@ -6739,7 +6739,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
             <div><div style="font-size:10.5px;font-weight:600;color:#64748b;margin-bottom:4px">UF</div><select id="rq-f-uf" onchange="renderBloqueios()" style="border:1px solid #e2e8f0;border-radius:7px;padding:7px 8px;font-size:12px;background:#f8fafc;width:100%"><option value="">Todas</option></select></div>
             <div><div style="font-size:10.5px;font-weight:600;color:#64748b;margin-bottom:4px">Situação</div><select id="rq-f-sit" onchange="renderBloqueios()" style="border:1px solid #e2e8f0;border-radius:7px;padding:7px 8px;font-size:12px;background:#f8fafc;width:100%"><option value="ativas">Ativas</option><option value="pausadas">Pausadas</option><option value="vencidas">Vencidas / futuras</option><option value="todas">Todas</option></select></div>
             <button onclick="_rqLimparFiltros()" style="background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:7px 12px;font-size:11.5px;font-weight:600;cursor:pointer;color:#272A4A">Limpar</button>
-            <button data-perm="bloqueios_pedidos:incluir" onclick="_rqAlternarForm()" id="bloq-btn-novo" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:8px 16px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap">➕ Nova restrição</button>
+            <button data-btn="btn_bloqueios_pedidos_cadastrar" onclick="_rqAlternarForm()" id="bloq-btn-novo" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:8px 16px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap">➕ Nova restrição</button>
           </div>
         </div>
 
@@ -7510,8 +7510,8 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
                 <span style="font-size:10.5px;color:#94a3b8">Só preenche as caixinhas; confira e clique em Salvar.</span>
               </div>
               <div style="border:1px solid #eef2f7;border-radius:10px;overflow:hidden;max-height:420px;overflow-y:auto">
-                <div style="display:grid;grid-template-columns:1fr 64px 64px 64px 64px 64px;padding:8px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:9.5px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.07em;position:sticky;top:0">
-                  <span>Página</span><span style="text-align:center">Ver</span><span style="text-align:center">Incluir</span><span style="text-align:center">Alterar</span><span style="text-align:center">Excluir</span><span style="text-align:center" title="Olho: esconde este item do menu para o usuário (a permissão Ver continua valendo)">Menu</span>
+                <div style="display:grid;grid-template-columns:1fr 64px 64px 64px 64px 78px 78px 64px;padding:8px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:9.5px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.07em;position:sticky;top:0">
+                  <span>Página</span><span style="text-align:center">Ver</span><span style="text-align:center">Incluir</span><span style="text-align:center">Alterar</span><span style="text-align:center">Excluir</span><span style="text-align:center;color:#3d5aa8;line-height:1.2" title="Mostra ou esconde o botão Cadastrar desta aba">Botão<br>Cadastrar</span><span style="text-align:center;color:#3d5aa8;line-height:1.2" title="Mostra ou esconde o botão Importar desta aba">Botão<br>Importar</span><span style="text-align:center" title="Olho: esconde este item do menu para o usuário (a permissão Ver continua valendo)">Menu</span>
                 </div>
                 <div id="perm-matriz-tbody"></div>
               </div>
@@ -10026,8 +10026,9 @@ function _appPode(chave, acao) {
 function _appPodeExtra(chave) {
   if (_appEhAdmin || _appGrupoTotal()) return true;
   if (Object.prototype.hasOwnProperty.call(_appPermExtra, chave)) return !!_appPermExtra[chave];
-  if (!_appEhVendedor()) return true;   // padrao: os demais tem
   var def = (typeof _PERM_EXTRAS !== 'undefined') ? _PERM_EXTRAS.find(function (x) { return x.chave === chave; }) : null;
+  if (def && def.segueAcao) return _appPode(def.segueAcao[0], def.segueAcao[1]);   // botao de aba: sem escolha gravada, segue Incluir/Alterar da aba
+  if (!_appEhVendedor()) return true;   // padrao: os demais tem
   return !!(def && def.padraoVendedor === true);   // Vendedor: so o que estiver marcado como padrao (relatorios, menos os de comissao)
 }
 var _relTodosOriginal = null;
@@ -10039,7 +10040,7 @@ function _appAplicarPerfilVendedor() {
     document.body.classList.toggle('sem-dev-alterar', !_appPode('devolucoes', 'alterar'));
     document.body.classList.toggle('sem-dev-excluir', !_appPode('devolucoes', 'excluir'));
     document.body.classList.toggle('sem-ent-alterar', !_appPode('controle_entrega', 'alterar'));
-    document.querySelectorAll('[data-perm]').forEach(function (el) { var p = el.getAttribute('data-perm').split(':'); el.classList.toggle('perm-oculto', !_appPode(p[0], p[1])); });
+    document.querySelectorAll('[data-btn]').forEach(function (el) { el.classList.toggle('perm-oculto', !_appPodeExtra(el.getAttribute('data-btn'))); });
   } catch (e1b) {}
   var _semPreco = !_appPodeExtra('ped_alterar_preco');
   ['ped-item-preco', 'ped-edit-item-preco'].forEach(function (id) {
@@ -34550,32 +34551,69 @@ function _permDescHtml(key) {
 var _PERM_EXTRAS = [
   { chave: 'ped_alterar_preco', secao: 'Pedidos', nome: 'Alterar o preço do item', desc: 'Digitar ou mudar o preço ao lançar, ao editar o item e ao faturar (Pr. Fat.). Desmarcado: o preço fica travado (vale o da tabela / o já gravado). O desconto % continua liberado.' }
 ];
+// Botoes de cada aba (colunas "Botao Cadastrar" / "Botao Importar" da tabela de Permissoes). Sem escolha gravada, seguem Incluir (Alterar no Controle de Entrega).
+var _PERM_BOTOES = [['pedidos','cadastrar'],['bloqueios_pedidos','cadastrar'],['negociacao_preco','cadastrar'],['tabela_preco','cadastrar'],['devolucoes','cadastrar'],['devolucoes','importar'],['meta_vendedores','cadastrar'],['controle_entrega','importar'],['cat_cliente','cadastrar'],['clientes','cadastrar'],['sku_clientes','cadastrar'],['cat_produto','cadastrar'],['produtos','cadastrar'],['fornecedores','cadastrar'],['meta','cadastrar'],['transportadoras','cadastrar']];
+_PERM_BOTOES.forEach(function (b) {
+  var pg = PAGINAS_SISTEMA.find(function (p) { return p.key === b[0]; });
+  _PERM_EXTRAS.push({ chave: 'btn_' + b[0] + '_' + b[1], secao: 'Botão', nome: (pg ? pg.nome : b[0]) + ': ' + (b[1] === 'importar' ? 'Importar' : 'Cadastrar'), desc: '', segueAcao: [b[0], b[0] === 'controle_entrega' ? 'alterar' : 'incluir'] });
+});
+function _permTemBotao(pagina, acao) { return _PERM_BOTOES.some(function (b) { return b[0] === pagina && b[1] === acao; }); }
+function _permDefBotao(x) { var el = document.getElementById('permu_' + x.segueAcao[0] + '_' + x.segueAcao[1]); return !!(el && el.checked); }
 var _permExtraOrig = '', _permExtraTodos = {}, _permExtraOk = true, _permExtraCarregando = false;
 function _permExtraVals(usuario) {
   var ehVend = /vendedor/i.test((usuario && usuario.grupoNome) || '');
   var mine = (usuario && _permExtraTodos[usuario.id]) || {};
   var v = {};
-  _PERM_EXTRAS.forEach(function (x) { v[x.chave] = Object.prototype.hasOwnProperty.call(mine, x.chave) ? !!mine[x.chave] : (ehVend ? x.padraoVendedor === true : true); });
+  _PERM_EXTRAS.forEach(function (x) { v[x.chave] = Object.prototype.hasOwnProperty.call(mine, x.chave) ? !!mine[x.chave] : (x.segueAcao ? _permDefBotao(x) : (ehVend ? x.padraoVendedor === true : true)); });
   return v;
 }
 function _permRenderExtras(vals) {
   var box = document.getElementById('perm-extras'); if (!box) return;
   var html = '<div style="padding:8px 12px;background:#f8fafc;border:1px solid #eef2f7;border-radius:10px 10px 0 0;font-size:10px;font-weight:700;color:#272A4A;text-transform:uppercase;letter-spacing:.05em">Permissões detalhadas</div>'
     + '<div style="border:1px solid #eef2f7;border-top:0;border-radius:0 0 10px 10px">';
-  var _relCab = false;
   _PERM_EXTRAS.forEach(function (x) {
-    if (/^rel_/.test(x.chave) && !_relCab) {
-      _relCab = true;
-      html += '<div style="padding:8px 12px;background:#f8fafc;border-bottom:1px solid #eef2f7;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:10px;font-weight:700;color:#272A4A;text-transform:uppercase;letter-spacing:.05em">Relatórios que este usuário pode abrir</span><button type="button" onclick="_permMarcarRelatorios(true)" style="background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:3px 9px;font-size:10.5px;font-weight:600;cursor:pointer;color:#272A4A">Marcar todos</button><button type="button" onclick="_permMarcarRelatorios(false)" style="background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:3px 9px;font-size:10.5px;font-weight:600;cursor:pointer;color:#272A4A">Desmarcar todos</button></div>';
-    }
+    if (/^rel_|^btn_/.test(x.chave)) return;
     html += '<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid #f1f5f9;cursor:pointer">'
       + '<input type="checkbox" id="permx_' + x.chave + '" ' + (vals[x.chave] ? 'checked' : '') + ' style="margin-top:2px">'
       + '<span style="font-size:12px;color:#334155"><b>' + x.secao + ' — ' + x.nome + '</b><div style="font-size:10.5px;color:#94a3b8;margin-top:2px;line-height:1.35">' + x.desc + '</div></span></label>';
   });
+  var rels = _PERM_EXTRAS.filter(function (x) { return /^rel_/.test(x.chave); });
+  if (rels.length) {
+    var bt = 'background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:3px 9px;font-size:10.5px;font-weight:600;cursor:pointer;color:#272A4A';
+    html += '<div onclick="_permRelAbrir()" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;cursor:pointer;background:#f8fafc">'
+      + '<span id="perm-rel-seta" style="color:#64748b;width:10px">▸</span>'
+      + '<b style="font-size:12px;color:#272A4A">Relatórios que este usuário pode abrir</b>'
+      + '<span id="perm-rel-cont" style="padding:2px 9px;border-radius:10px;font-size:10.5px;font-weight:700;background:#e0e7ff;color:#3730a3"></span>'
+      + '<span style="margin-left:auto;display:flex;gap:6px"><button type="button" onclick="event.stopPropagation();_permMarcarRelatorios(true)" style="' + bt + '">Marcar todos</button><button type="button" onclick="event.stopPropagation();_permMarcarRelatorios(false)" style="' + bt + '">Desmarcar todos</button></span></div>'
+      + '<div id="perm-rel-corpo" style="display:none;padding:4px 12px 12px">';
+    [['operacional', 'Operacionais'], ['analitico', 'Analíticos'], ['gerencial', 'Gerenciais']].forEach(function (g) {
+      var lista = rels.filter(function (x) { return x.nivel === g[0]; });
+      if (!lista.length) return;
+      html += '<div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em;margin:10px 0 4px">' + g[1] + ' (' + lista.length + ')</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 18px">';
+      lista.forEach(function (x) {
+        html += '<label title="' + String(x.desc || '').replace(/"/g, '&quot;') + '" style="display:flex;gap:8px;align-items:center;padding:4px 0;font-size:12px;color:#334155;cursor:pointer"><input type="checkbox" id="permx_' + x.chave + '" ' + (vals[x.chave] ? 'checked' : '') + ' onchange="_permRelContar()">' + x.nome + '</label>';
+      });
+      html += '</div>';
+    });
+    html += '</div>';
+  }
   box.innerHTML = html + '</div>';
+  // caixinhas dos botoes (ficam na tabela de cima): marca conforme a escolha gravada ou, sem escolha, conforme Incluir/Alterar
+  _PERM_EXTRAS.forEach(function (x) { if (/^btn_/.test(x.chave)) { var el = document.getElementById('permx_' + x.chave); if (el) el.checked = !!vals[x.chave]; } });
+  _permRelContar();
+}
+function _permRelAbrir() {
+  var c = document.getElementById('perm-rel-corpo'), s = document.getElementById('perm-rel-seta'); if (!c) return;
+  var abrir = c.style.display === 'none'; c.style.display = abrir ? 'block' : 'none'; if (s) s.textContent = abrir ? '▾' : '▸';
+}
+function _permRelContar() {
+  var tot = 0, ok = 0;
+  _PERM_EXTRAS.forEach(function (x) { if (/^rel_/.test(x.chave)) { tot++; var el = document.getElementById('permx_' + x.chave); if (el && el.checked) ok++; } });
+  var c = document.getElementById('perm-rel-cont'); if (c) c.textContent = ok + ' de ' + tot + ' liberados';
 }
 function _permMarcarRelatorios(marcar) {
   _PERM_EXTRAS.forEach(function (x) { if (/^rel_/.test(x.chave)) { var el = document.getElementById('permx_' + x.chave); if (el) el.checked = !!marcar; } });
+  _permRelContar();
 }
 function _permCarregarExtras(cb) {
   if (typeof SB === 'undefined') { if (cb) cb(); return; }
@@ -34603,6 +34641,10 @@ function _permGravarExtras(id, msgEl) {
     msgEl.style.color = '#dc2626'; msgEl.textContent = 'Permissões salvas, mas não foi possível gravar as permissões detalhadas: ' + (e && e.message ? e.message : e);
   });
 }
+function _permCelulaBotao(pagina, acao) {
+  if (!_permTemBotao(pagina, acao)) return '<span style="text-align:center;color:#cbd5e1">—</span>';
+  return '<span style="text-align:center"><input type="checkbox" id="permx_btn_' + pagina + '_' + acao + '" title="Mostra o botão ' + (acao === 'importar' ? 'Importar' : 'Cadastrar') + ' nesta aba"></span>';
+}
 function _permRenderMatriz(permissoesAtuais) {
   permissoesAtuais = permissoesAtuais || {};
   var secoes = [];
@@ -34612,12 +34654,13 @@ function _permRenderMatriz(permissoesAtuais) {
     html += '<div style="padding:7px 12px;background:#f8fafc;font-size:10px;font-weight:700;color:#272A4A;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid #e2e8f0;display:grid;grid-template-columns:1fr 64px;align-items:center"><span>' + secao + '</span><span style="text-align:center"><button type="button" class="perm-olho" data-secao="' + secao + '" onclick="permAlternarOcultoSecao(this.getAttribute(\'data-secao\'))" title="Esconder / mostrar o menu ' + secao + ' inteiro para este usuário" style="background:none;border:none;cursor:pointer;font-size:15px;padding:0;color:#272A4A"><i class="ti ti-eye"></i></button></span></div>';
     PAGINAS_SISTEMA.filter(function(p){ return p.secao === secao; }).forEach(function(p){
       var perm = permissoesAtuais[p.key] || {};
-      html += '<div style="display:grid;grid-template-columns:1fr 64px 64px 64px 64px 64px;padding:7px 12px;border-bottom:1px solid #f1f5f9;align-items:center;font-size:12px">'
+      html += '<div style="display:grid;grid-template-columns:1fr 64px 64px 64px 64px 78px 78px 64px;padding:7px 12px;border-bottom:1px solid #f1f5f9;align-items:center;font-size:12px">'
         + '<span style="color:#334155">' + p.nome + _permDescHtml(p.key) + '</span>'
         + '<span style="text-align:center"><input type="checkbox" id="permu_' + p.key + '_ver" ' + (perm.ver?'checked':'') + '></span>'
         + '<span style="text-align:center"><input type="checkbox" id="permu_' + p.key + '_incluir" ' + (perm.incluir?'checked':'') + '></span>'
         + '<span style="text-align:center"><input type="checkbox" id="permu_' + p.key + '_alterar" ' + (perm.alterar?'checked':'') + '></span>'
         + '<span style="text-align:center"><input type="checkbox" id="permu_' + p.key + '_excluir" ' + (perm.excluir?'checked':'') + '></span>'
+        + _permCelulaBotao(p.key, 'cadastrar') + _permCelulaBotao(p.key, 'importar')
         + '<span style="text-align:center"><button type="button" class="perm-olho" data-key="' + p.key + '" onclick="permAlternarOculto(this.getAttribute(\'data-key\'))" title="Esconder / mostrar no menu" style="background:none;border:none;cursor:pointer;font-size:15px;padding:0;color:#272A4A"><i class="ti ti-eye"></i></button></span>'
         + '</div>';
     });
@@ -35325,7 +35368,7 @@ var _relAtual = null;
 var _relTipoAtual = null;
 // Cada relatorio vira uma caixinha em Permissoes > Permissoes detalhadas (chave rel_<id>). Vendedor: liberados, menos os de comissao.
 RELATORIOS.forEach(function (r) {
-  _PERM_EXTRAS.push({ chave: 'rel_' + r.id, secao: 'Relatório', nome: r.titulo, desc: r.desc || '', padraoVendedor: !(r.id === 'comissoes-mes' || r.id === 'inadimplencia-comissao') });
+  _PERM_EXTRAS.push({ chave: 'rel_' + r.id, secao: 'Relatório', nome: r.titulo, desc: r.desc || '', padraoVendedor: !(r.id === 'comissoes-mes' || r.id === 'inadimplencia-comissao'), nivel: r.nivel });
 });
 var RELATORIOS_TIPOS = [
   { id:'operacional', icon:'ti-settings', label:'Operacional', desc:'Acompanhamento do dia a dia: pedidos, entregas, vencimentos e devoluções.' },
