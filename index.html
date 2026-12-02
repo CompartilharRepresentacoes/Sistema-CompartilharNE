@@ -9414,6 +9414,9 @@ function _sbGravarPedidos(arrayNovo) {
   });
   antigo.forEach(function (o) { if (o && o.id && !idsNovo[o.id]) apagar.push(o.id); });
   if (!alterados.length && !apagar.length) return;
+  // ultima trava: pedido NOVO de fornecedor inativado nao grava (vale para qualquer caminho: tela, importacao, duplicar)
+  var _novosBloq = alterados.filter(function (o) { return !mapAntigo[o.id] && _fornBloqueado(o.fornecedorId); });
+  if (_novosBloq.length) { alert('Não é possível lançar pedido novo de fornecedor inativado' + (_novosBloq[0].fornecedorNome ? ' (' + _novosBloq[0].fornecedorNome + ')' : '') + '. Nada foi salvo.'); return; }
   if (apagar.length > 20) {
     alert('Por segurança, a exclusão de ' + apagar.length + ' pedidos de uma vez foi bloqueada. Nada foi apagado.');
     return;
@@ -10016,6 +10019,12 @@ function _appEhVendedor() {
 // Caixinhas da tela Permissoes (Ver/Incluir/Alterar/Excluir) do usuario logado: {chave:{ver,incluir,alterar,excluir}}. null = ainda nao carregou.
 // Administrador, Diretor e Assistente podem tudo. A barreira real continua sendo o banco; isto faz a TELA respeitar as caixinhas.
 var _appPermAcao = null;
+// ---- Fornecedor inativado pela lista "o que fazer" (tabela fornecedor_encerramentos; so quem foi inativado pela tela entra aqui) ----
+var _fornEncerrados = {};   // {idDoFornecedor: {opcoes, encId, criadoEm, criadoPor}}
+function _fornFlag(id, k) { var e = _fornEncerrados[id]; return !!(e && e.opcoes && e.opcoes[k]); }
+function _fornBloqueado(id) { return _fornFlag(id, 'bloquear_pedidos'); }   // nao aceita pedido novo
+function _fornOculto(id) { return _fornFlag(id, 'ocultar_listas'); }       // some das listas e filtros (o historico continua nos totais)
+function getFornecedoresVisiveis() { return getFornecedores().filter(function (f) { return !_fornOculto(f.id); }); }
 var _appPermExtra = {};   // permissoes detalhadas do usuario logado {chave:true/false}; sem linha = padrao do grupo
 function _appPode(chave, acao) {
   if (_appEhAdmin || _appGrupoTotal()) return true;
@@ -10102,7 +10111,7 @@ function _appPermCacheLer() {
   try { var t = localStorage.getItem(_appPermCacheChave()); var o = t ? JSON.parse(t) : null; return (o && o.ver) ? o : null; } catch (e) { return null; }
 }
 function _appPermCacheGravar() {
-  try { localStorage.setItem(_appPermCacheChave(), JSON.stringify({ admin: _appEhAdmin, ver: _appPermVer || {}, oculto: _appMenuOculto || {}, acao: _appPermAcao, extra: _appPermExtra || {} })); } catch (e) {}
+  try { localStorage.setItem(_appPermCacheChave(), JSON.stringify({ admin: _appEhAdmin, ver: _appPermVer || {}, oculto: _appMenuOculto || {}, acao: _appPermAcao, extra: _appPermExtra || {}, encerrados: _fornEncerrados || {} })); } catch (e) {}
 }
 function _appPermFimCarga() { try { document.body.classList.remove('perm-carregando'); } catch (e) {} }
 function _appCarregarPermissoes() {
@@ -10112,7 +10121,8 @@ function _appCarregarPermissoes() {
       SB.rpc('app_admin'),
       SB.from('usuario_permissoes').select('pagina_chave,pode_ver,pode_incluir,pode_alterar,pode_excluir'),
       SB.from('usuario_menu_oculto').select('usuario_id_legado,pagina_chave').then(function (x) { return x; }, function () { return { error: true }; }),
-      SB.from('usuario_permissoes_extra').select('usuario_id_legado,chave,permitido').then(function (x) { return x; }, function () { return { error: true }; })
+      SB.from('usuario_permissoes_extra').select('usuario_id_legado,chave,permitido').then(function (x) { return x; }, function () { return { error: true }; }),
+      SB.rpc('fornecedores_encerrados').then(function (x) { return x; }, function () { return { error: true }; })
     ]).then(function (r) {
       if (r[0].error || r[1].error) { console.warn('Permissões não carregadas:', r[0].error || r[1].error); _appPermFimCarga(); return; }
       _appEhAdmin = r[0].data === true;
@@ -10133,6 +10143,11 @@ function _appCarregarPermissoes() {
       if (r[2] && !r[2].error) {
         var meuId = _appMeuIdLegado();
         (r[2].data || []).forEach(function (x) { if (meuId && String(x.usuario_id_legado) === String(meuId)) _appMenuOculto[x.pagina_chave] = true; });
+      }
+      if (r[4] && !r[4].error && Array.isArray(r[4].data)) {
+        var _encNovo = {};
+        r[4].data.forEach(function (x) { _encNovo[x.fornecedor_ref] = { opcoes: x.opcoes || {}, encId: x.encerramento_id, criadoEm: x.criado_em, criadoPor: x.criado_por }; });
+        _fornEncerrados = _encNovo;
       }
       _appPermCacheGravar();
       _appAplicarMenuPermissoes();
@@ -10196,7 +10211,7 @@ function entrarNoApp(user) {
   dashInit();
   _appPermVer = null; _appEhAdmin = false; _appMenuOculto = {};
   var _pc = _appPermCacheLer();
-  if (_pc) { _appPermVer = _pc.ver || {}; _appEhAdmin = !!_pc.admin; _appMenuOculto = _pc.oculto || {}; _appPermAcao = _pc.acao || null; _appPermExtra = _pc.extra || {}; }
+  if (_pc) { _appPermVer = _pc.ver || {}; _appEhAdmin = !!_pc.admin; _appMenuOculto = _pc.oculto || {}; _appPermAcao = _pc.acao || null; _appPermExtra = _pc.extra || {}; _fornEncerrados = _pc.encerrados || {}; }
   else { try { document.body.classList.add('perm-carregando'); setTimeout(_appPermFimCarga, 8000); } catch (e0) {} }
   _appAplicarMenuPermissoes();
   _appCarregarPermissoes();
@@ -11316,6 +11331,7 @@ function openFornecedorForm(params) {
   setV('forn-complemento', r.complemento||'');
   setV('forn-pais',        r.pais||'BRASIL');
   setV('forn-ativo',       r.ativo||'Sim');
+  try { _fornMostrarRestaurar(isEdit ? r : null); } catch (eRest) { console.warn('[fornecedor] restaurar:', eRest); }
   setV('forn-reino',       r.reino||'Não');
   setV('forn-reino-destaque', r.reino_destaque||'rs');
   setV('forn-comissao-forma', r.comissaoFormaPagamento||'fechamento_mes');
@@ -11419,6 +11435,11 @@ function salvarFornecedor() {
   };
 
   const _fornAntigo = _fornEditId ? data0.find(x => x.id === _fornEditId) : null;
+  // Inativar (Sim -> Nao): antes de salvar, abre a lista do que fazer (so Diretor, Assistente e administrador)
+  if (_fornAntigo && String(_fornAntigo.ativo || 'Sim') !== 'Não' && obj.ativo === 'Não' && !window._fornInativarConfirmado && _fornPodeEncerrar()) {
+    _fornAbrirModalInativar(_fornAntigo, function () { window._fornInativarConfirmado = true; try { salvarFornecedor(); } finally { window._fornInativarConfirmado = false; } });
+    return;
+  }
   Object.assign(obj, _appMontarAutoria(_fornAntigo, _fornAntigo ? _appDiffGenerico(_fornAntigo, obj) : []));
 
   const data = getFornecedores();
@@ -11435,6 +11456,135 @@ function salvarFornecedor() {
   setTimeout(() => { msg.textContent=''; showPage('page-fornecedor-list'); }, 1200);
 }
 
+// ---- Inativar fornecedor com lista do que fazer + copia de tudo + restaurar ----
+var _FORN_PROCESSOS = [
+  { k: 'bloquear_pedidos', rev: true, padrao: true, t: 'Bloquear a digitação de pedidos novos', d: function () { return 'O fornecedor não aparece mais ao lançar pedido. Pedidos antigos continuam editáveis (faturar, NF).'; } },
+  { k: 'ocultar_listas', rev: true, padrao: true, t: 'Tirar das listas e filtros', d: function () { return 'Menu Inicial (aba Fábricas), relatórios e filtros. O histórico continua somando nos totais. Em Comissões e Devoluções ele continua disponível.'; } },
+  { k: 'inativar_produtos', rev: true, padrao: true, t: 'Inativar os produtos dele', d: function (p) { return p && p.produtos_ativos != null ? '<b>' + p.produtos_ativos + ' produtos ativos</b> passam a inativos (os que já estavam inativos não mudam).' : 'Os produtos ativos dele passam a inativos.'; } },
+  { k: 'apagar_tabelas', rev: false, padrao: false, t: 'Apagar os itens dele das tabelas de preço dos clientes', d: function (p) { return p && p.itens_tabela != null ? '<b>' + p.itens_tabela + ' itens em ' + p.tabelas + ' tabelas.</b> Itens de outras fábricas ficam. Nos pedidos antigos, o Pr. Tab passa a mostrar R$ 0,00.' : 'Apaga os itens desta fábrica das tabelas de preço.'; } },
+  { k: 'apagar_sku', rev: false, padrao: false, t: 'Apagar os SKUs por cliente', d: function (p) { return p && p.sku != null ? '<b>' + p.sku + ' SKUs</b> desta fábrica.' : 'Apaga os SKUs desta fábrica.'; } },
+  { k: 'apagar_prazos', rev: false, padrao: false, t: 'Apagar prazo, vendedor e código por cliente', d: function (p) { return p && p.prazos != null ? '<b>' + p.prazos + ' cadastros</b> (prazo de pagamento, vendedor e código do cliente nesta fábrica).' : 'Apaga prazo, vendedor e código por cliente.'; } },
+  { k: 'catalogo_fotos', rev: false, padrao: false, t: 'Tirar do catálogo e das fotos dos produtos', d: function (p) { return p && p.catalogos != null ? 'Sai da lista de Catálogos (<b>' + p.catalogos + '</b>) e <b>' + p.fotos + '</b> foto(s) de produto são removidas. O arquivo PDF no GitHub não é apagado.' : 'Sai da lista de Catálogos e as fotos dos produtos são removidas.'; } }
+];
+var _fornInatSel = {}, _fornInatPrev = null, _fornInatForn = null, _fornInatCb = null;
+function _fornPodeEncerrar() { return !!(_appEhAdmin || (typeof _appGrupoTotal === 'function' && _appGrupoTotal())); }
+function _fornBaixarJson(obj, nome) {
+  var blob = new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'copia_fornecedor_' + String(nome || '').replace(/[^a-z0-9]+/gi, '_') + '_' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) {} }, 1500);
+}
+function _fornAbrirModalInativar(forn, aoConfirmar) {
+  var velho = document.getElementById('forn-inat-ov'); if (velho) velho.remove();
+  _fornInatForn = forn; _fornInatCb = aoConfirmar; _fornInatPrev = null; _fornInatSel = {};
+  _FORN_PROCESSOS.forEach(function (p) { _fornInatSel[p.k] = !!p.padrao; });
+  var ov = document.createElement('div'); ov.id = 'forn-inat-ov';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto';
+  ov.innerHTML = '<div style="background:#fff;border-radius:14px;width:100%;max-width:780px;box-shadow:0 12px 40px rgba(0,0,0,.3);overflow:hidden">'
+    + '<div style="background:linear-gradient(135deg,#272A4A,#3d4180);color:#fff;padding:14px 20px"><div style="font-size:15px;font-weight:700">O que fazer ao inativar: ' + _pedEsc(forn.nome_fantasia || '') + '</div><div style="font-size:11.5px;opacity:.8;margin-top:2px">Escolha cada processo. Antes de executar, o sistema guarda uma cópia de tudo que existe hoje.</div></div>'
+    + '<div id="forn-inat-lista" style="padding:4px 20px"></div>'
+    + '<div style="margin:6px 20px 0;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:10px 14px;font-size:12px;color:#0c4a6e;line-height:1.55"><b>Isto nunca é mexido:</b> os pedidos antigos, o faturamento e os resultados, as comissões a receber e as devoluções.</div>'
+    + '<div style="margin:12px 20px 0;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px 14px"><b style="color:#b91c1c">Confirme para não inativar o fornecedor errado</b><div style="font-size:11.5px;color:#7f1d1d;margin-top:3px">Digite o nome do fornecedor: <b>' + _pedEsc(forn.nome_fantasia || '') + '</b></div><input id="forn-inat-nome" oninput="_fornInatChk()" placeholder="Digite aqui..." style="border:1px solid #fca5a5;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;margin-top:6px"></div>'
+    + '<div id="forn-inat-msg" style="margin:8px 20px 0;font-size:12px;color:#dc2626;min-height:16px"></div>'
+    + '<div style="padding:12px 20px;background:#f8fafc;border-top:1px solid #e2e8f0;margin-top:8px;display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap"><div style="font-size:11px;color:#475569;margin-right:auto;max-width:430px;line-height:1.45">Ao salvar, é criada uma <b>cópia de tudo que existia antes</b>: guardada no banco e também um arquivo que baixa no seu computador, para poder restaurar no futuro.</div>'
+    + '<button type="button" onclick="_fornInatFechar()" style="background:#fff;border:1px solid #cbd5e1;color:#475569;border-radius:8px;padding:9px 18px;font-weight:700;font-size:12px;cursor:pointer">Cancelar</button>'
+    + '<button type="button" id="forn-inat-ok" onclick="_fornInatConfirmar()" disabled style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:9px 20px;font-weight:700;font-size:12px;cursor:pointer;opacity:.4">Salvar e inativar</button></div></div>';
+  document.body.appendChild(ov);
+  _fornInatRender();
+  if (typeof SB !== 'undefined') {
+    SB.rpc('previa_encerrar_fornecedor', { p_fornecedor: forn.id }).then(function (r) { if (!r.error && r.data) { _fornInatPrev = r.data; _fornInatRender(); } }, function () {});
+  }
+}
+function _fornInatFechar() { var ov = document.getElementById('forn-inat-ov'); if (ov) ov.remove(); }
+function _fornInatSet(k, v) { _fornInatSel[k] = !!v; _fornInatRender(); }
+function _fornInatRender() {
+  var box = document.getElementById('forn-inat-lista'); if (!box) return;
+  box.innerHTML = _FORN_PROCESSOS.map(function (p) {
+    var on = !!_fornInatSel[p.k];
+    var seg = 'display:inline-flex;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden';
+    var b = 'padding:6px 16px;font-weight:700;font-size:12px;cursor:pointer;border:none;';
+    return '<div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #f1f5f9"><div><div style="font-weight:600;color:#1e293b">' + p.t
+      + ' <span style="display:inline-block;font-size:10px;font-weight:700;padding:1px 8px;border-radius:10px;margin-left:6px;vertical-align:middle;' + (p.rev ? 'background:#dcfce7;color:#15803d">reversível' : 'background:#fee2e2;color:#b91c1c">apaga') + '</span></div>'
+      + '<div style="font-size:11px;color:#64748b;margin-top:2px;line-height:1.4">' + p.d(_fornInatPrev) + '</div></div>'
+      + '<div style="' + seg + '"><button type="button" onclick="_fornInatSet(\'' + p.k + '\', true)" style="' + b + (on ? 'background:#15803d;color:#fff' : 'background:#fff;color:#64748b') + '">Sim</button>'
+      + '<button type="button" onclick="_fornInatSet(\'' + p.k + '\', false)" style="' + b + (!on ? 'background:#64748b;color:#fff' : 'background:#fff;color:#64748b') + '">Não</button></div></div>';
+  }).join('');
+}
+function _fornInatChk() {
+  var el = document.getElementById('forn-inat-nome'), ok = document.getElementById('forn-inat-ok'); if (!el || !ok || !_fornInatForn) return;
+  var certo = _cpNorm(el.value.trim()) === _cpNorm(_fornInatForn.nome_fantasia || '') && el.value.trim() !== '';
+  ok.disabled = !certo; ok.style.opacity = certo ? '1' : '.4';
+}
+function _fornInatConfirmar() {
+  var forn = _fornInatForn, ok = document.getElementById('forn-inat-ok'), msg = document.getElementById('forn-inat-msg');
+  if (!forn || typeof SB === 'undefined') return;
+  ok.disabled = true; ok.textContent = 'Salvando...'; msg.style.color = '#475569'; msg.textContent = 'Guardando a cópia e executando o que foi marcado...';
+  var usuario = (_appUsuarioAtual && _appUsuarioAtual.nome) || '';
+  SB.rpc('encerrar_fornecedor', { p_fornecedor: forn.id, p_opcoes: _fornInatSel, p_usuario: usuario }).then(function (r) {
+    if (r.error) {
+      var m = String(r.error.message || r.error);
+      ok.textContent = 'Salvar e inativar'; ok.disabled = false;
+      msg.style.color = '#dc2626';
+      if (r.error.code === 'PGRST202' || /Could not find the function|schema cache/i.test(m)) {
+        msg.innerHTML = 'A função de inativação ainda não foi instalada no banco (peça ao Marcos para rodar o SQL). Nada foi alterado. <button type="button" onclick="_fornInatSoMarcar()" style="margin-left:6px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:3px 9px;font-size:11px;cursor:pointer">Só marcar como inativo, sem executar nada</button>';
+      } else { msg.textContent = 'Não foi possível inativar: ' + m + ' Nada foi alterado.'; }
+      return;
+    }
+    var res = r.data || {};
+    SB.rpc('fornecedor_encerramento_copia', { p_id: res.encerramento_id }).then(function (c) {
+      if (!c.error && c.data) _fornBaixarJson(c.data, forn.nome_fantasia);
+    }, function () {});
+    _fornInatFechar();
+    var cb = _fornInatCb; _fornInatCb = null;
+    if (cb) cb();
+    setTimeout(function () { location.reload(); }, 3000);   // recarrega para todas as listas refletirem o que mudou
+  }, function (e) { ok.textContent = 'Salvar e inativar'; ok.disabled = false; msg.style.color = '#dc2626'; msg.textContent = 'Não foi possível inativar: ' + (e && e.message ? e.message : e) + ' Nada foi alterado.'; });
+}
+function _fornInatSoMarcar() { var cb = _fornInatCb; _fornInatCb = null; _fornInatFechar(); if (cb) cb(); }
+// Fornecedor inativado pela lista: ao abri-lo, aparece o aviso com o que da para restaurar
+function _fornMostrarRestaurar(r) {
+  var velho = document.getElementById('forn-restaurar-box'); if (velho) velho.remove();
+  if (!r || !r.id || String(r.ativo) !== 'Não' || !_fornPodeEncerrar()) return;
+  var e = _fornEncerrados[r.id]; if (!e || !e.encId) return;
+  var tit = document.getElementById('forn-header-title'); var cab = tit && tit.parentNode && tit.parentNode.parentNode; if (!cab || !cab.parentNode) return;
+  var box = document.createElement('div'); box.id = 'forn-restaurar-box'; box.style.cssText = 'margin:14px 20px 0;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px 14px';
+  var quando = e.criadoEm ? new Date(e.criadoEm).toLocaleDateString('pt-BR') : '';
+  var lb = 'display:flex;gap:8px;align-items:center;padding:4px 0;font-size:12px;cursor:pointer';
+  box.innerHTML = '<b style="color:#92400e">Esta fábrica foi inativada em ' + quando + (e.criadoPor ? ' por ' + _pedEsc(e.criadoPor) : '') + '.</b> A cópia do que existia antes está guardada.'
+    + '<div style="margin-top:8px"><label style="' + lb + '"><input type="checkbox" id="forn-rest-produtos" checked> Reativar os produtos que estavam ativos</label>'
+    + '<label style="' + lb + '"><input type="checkbox" id="forn-rest-tabelas" checked> Restaurar os itens das tabelas de preço</label>'
+    + '<label style="' + lb + '"><input type="checkbox" id="forn-rest-skuprazo"> Restaurar SKUs e prazo/vendedor por cliente</label>'
+    + '<label style="' + lb + '"><input type="checkbox" id="forn-rest-catfoto"> Voltar o catálogo e as fotos</label></div>'
+    + '<div id="forn-rest-msg" style="font-size:11.5px;color:#475569;min-height:15px;margin-top:4px"></div>'
+    + '<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="_fornRestaurar(' + e.encId + ')" style="background:#272A4A;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-weight:700;font-size:12px;cursor:pointer">Restaurar o que marquei e reativar</button>'
+    + '<button type="button" onclick="_fornBaixarCopiaId(' + e.encId + ')" style="background:#fff;border:1px solid #cbd5e1;color:#475569;border-radius:8px;padding:8px 14px;font-weight:600;font-size:12px;cursor:pointer">Baixar o arquivo da cópia</button></div>';
+  cab.parentNode.insertBefore(box, cab.nextSibling);
+}
+function _fornBaixarCopiaId(id) {
+  SB.rpc('fornecedor_encerramento_copia', { p_id: id }).then(function (c) {
+    var m = document.getElementById('forn-rest-msg');
+    if (c.error || !c.data) { if (m) m.textContent = 'Não foi possível baixar a cópia.'; return; }
+    _fornBaixarJson(c.data, c.data.fornecedor);
+  });
+}
+function _fornRestaurar(id) {
+  var v = function (i) { var el = document.getElementById(i); return !!(el && el.checked); };
+  var op = { produtos: v('forn-rest-produtos'), tabelas: v('forn-rest-tabelas'), sku: v('forn-rest-skuprazo'), prazos: v('forn-rest-skuprazo'), catalogo_fotos: v('forn-rest-catfoto') };
+  var m = document.getElementById('forn-rest-msg'); if (m) { m.style.color = '#475569'; m.textContent = 'Restaurando...'; }
+  SB.rpc('restaurar_fornecedor', { p_encerramento_id: id, p_opcoes: op, p_usuario: (_appUsuarioAtual && _appUsuarioAtual.nome) || '' }).then(function (r) {
+    if (r.error) { if (m) { m.style.color = '#dc2626'; m.textContent = 'Não foi possível restaurar: ' + r.error.message + ' Nada foi alterado.'; } return; }
+    var x = r.data || {};
+    var partes = [];
+    if (x.produtos_reativados != null) partes.push(x.produtos_reativados + ' produtos reativados');
+    if (x.itens_tabela_restaurados != null) partes.push(x.itens_tabela_restaurados + ' itens de tabela restaurados');
+    if (x.sku_restaurados != null) partes.push(x.sku_restaurados + ' SKUs');
+    if (x.prazos_restaurados != null) partes.push(x.prazos_restaurados + ' prazos/vendedores');
+    alert('Fornecedor reativado.' + (partes.length ? '\n' + partes.join('\n') : '') + '\n\nA tela vai recarregar.');
+    location.reload();
+  }, function (e) { if (m) { m.style.color = '#dc2626'; m.textContent = 'Não foi possível restaurar: ' + (e && e.message ? e.message : e); } });
+}
 function editFornecedor(id) {
   showPage('page-fornecedor-form', { id });
 }
@@ -13527,7 +13677,7 @@ function filtrarFornCliVendForn() {
   document.getElementById('cli-vendforn-forn-sel').value = '';
   if (!q) { drop.style.display='none'; return; }
   var n = _cpNorm(q);
-  _cliVendFornItems = _ordNome(getFornecedores()).filter(function(f){
+  _cliVendFornItems = _ordNome(getFornecedoresVisiveis()).filter(function(f){
     return _cpNorm(f.nome_fantasia||f.razao_social||'').includes(n) || _cpNorm(f.codigo||'').includes(n);
   }).slice(0,15);
   if (!_cliVendFornItems.length) { drop.style.display='none'; return; }
@@ -13639,7 +13789,7 @@ function filtrarFornCliPrazo() {
   document.getElementById('cli-prazo-forn-sel').value = '';
   if (!q) { drop.style.display='none'; return; }
   var n = _cpNorm(q);
-  _cliPrazoFornItems = _ordNome(getFornecedores()).filter(function(f){
+  _cliPrazoFornItems = _ordNome(getFornecedoresVisiveis()).filter(function(f){
     return _cpNorm(f.nome_fantasia||f.razao_social||'').includes(n) || _cpNorm(f.codigo||'').includes(n);
   }).slice(0,15);
   if (!_cliPrazoFornItems.length) { drop.style.display='none'; return; }
@@ -13672,7 +13822,7 @@ function filtrarFornCliTabela() {
   document.getElementById('cli-tabela-forn-sel').value = '';
   if (!q) { drop.style.display='none'; return; }
   var n = _cpNorm(q);
-  _cliTabelaFornItems = _ordNome(getFornecedores()).filter(function(f){
+  _cliTabelaFornItems = _ordNome(getFornecedoresVisiveis()).filter(function(f){
     return _cpNorm(f.nome_fantasia||f.razao_social||'').includes(n) || _cpNorm(f.codigo||'').includes(n);
   }).slice(0,15);
   if (!_cliTabelaFornItems.length) { drop.style.display='none'; return; }
@@ -15510,7 +15660,7 @@ function _tpMontarMensagemResumo(resumo, fornNome) {
 // So os produtos da fabrica escolhida sao importados (evita atualizar produto de outra fabrica com o mesmo codigo).
 function tpAbrirImportar() {
   var velho = document.getElementById('tp-import-fab'); if (velho) velho.parentNode.removeChild(velho);
-  var forns = getFornecedores().slice().sort(function (a, b) { return (a.nome_fantasia || a.razao_social || '').localeCompare(b.nome_fantasia || b.razao_social || '', 'pt-BR'); });
+  var forns = getFornecedoresVisiveis().slice().sort(function (a, b) { return (a.nome_fantasia || a.razao_social || '').localeCompare(b.nome_fantasia || b.razao_social || '', 'pt-BR'); });
   // se a tabela aberta ja tem produtos de uma fabrica so, ja vem marcada
   var idsTab = {}; (_tpItens || []).forEach(function (it) { if (it.fornId !== undefined && it.fornId !== '') idsTab[String(it.fornId)] = 1; });
   var unico = Object.keys(idsTab).length === 1 ? Object.keys(idsTab)[0] : '';
@@ -16187,7 +16337,7 @@ function setProdFiltro(val) {
 function _prodListPopularFiltrosSeVazio() {
   const selForn = document.getElementById('produto-filtro-fornecedor');
   if (selForn && selForn.options.length <= 1) {
-    const forns = getFornecedores().slice().sort((a,b) => (a.nome_fantasia||a.razao_social||'').localeCompare((b.nome_fantasia||b.razao_social||''),'pt-BR'));
+    const forns = getFornecedoresVisiveis().slice().sort((a,b) => (a.nome_fantasia||a.razao_social||'').localeCompare((b.nome_fantasia||b.razao_social||''),'pt-BR'));
     selForn.innerHTML = '<option value="">Todos</option>' + forns.map(f => '<option value="' + f.id + '">' + _pedEsc(f.nome_fantasia||f.razao_social||'') + '</option>').join('');
   }
   const selCat = document.getElementById('produto-filtro-categoria');
@@ -16644,7 +16794,7 @@ function abrirModalCodCliForn(clienteId) {
 function filtrarFornMccf() {
   const busca = document.getElementById('mccf-forn-busca').value.toLowerCase();
   const drop  = document.getElementById('mccf-forn-drop');
-  const forns = getFornecedores();
+  const forns = getFornecedoresVisiveis();
   const filtrados = forns.filter(f =>
     (f.nome_fantasia||'').toLowerCase().includes(busca) ||
     (f.codigo||'').toLowerCase().includes(busca)
@@ -18331,7 +18481,7 @@ function dashInit() {
       const SVGNS = 'http://www.w3.org/2000/svg';
       const r = 70, cx = 90, cy = 90, gap = 8;
       const C = 2 * Math.PI * r;
-      const ranking = FAB.map((nome,i) => ({ i, nome, v: porFab[i] })).sort((a,b) => b.v - a.v);
+      const ranking = FAB.map((nome,i) => ({ i, nome, v: porFab[i] })).filter(x => x.v || !_fornOculto(FAB_ID[x.i])).sort((a,b) => b.v - a.v);
       const totalGap = gap * ranking.length;
       const avail = Math.max(0, C - totalGap);
       const selecionadas = state.fabricas;
@@ -20200,7 +20350,7 @@ function dashInit() {
           <span class="text-[13px] flex-1 truncate">${escapeHtml(v)}</span>
           <input type="number" min="0" step="1000" class="meta-v w-40 text-right text-[13px]" data-k="${escapeHtml(v)}" value="${metas.vendedor && metas.vendedor[v] ? metas.vendedor[v] : ''}" placeholder="—" />
         </div>`).join('');
-      document.getElementById('metasFabrica').innerHTML = FAB.map(f=>`
+      document.getElementById('metasFabrica').innerHTML = FAB.filter((f, ix) => !_fornOculto(FAB_ID[ix])).map(f=>`
         <div class="flex items-center gap-2 mb-1.5">
           <span class="text-[13px] flex-1 truncate">${escapeHtml(f)}</span>
           <input type="number" min="0" step="1000" class="meta-f w-40 text-right text-[13px]" data-k="${escapeHtml(f)}" value="${metas.fabrica && metas.fabrica[f] ? metas.fabrica[f] : ''}" placeholder="—" />
@@ -20326,7 +20476,7 @@ function dashInit() {
 
     // =============== BUILD FILTROS ===============
     function buildFiltros() {
-      buildMultiselect('msFabricas','Fábricas', FAB, state.fabricas);
+      buildMultiselect('msFabricas','Fábricas', FAB, state.fabricas, FAB_ID.map(function (id) { return _fornOculto(id); }));
       buildMultiselect('msVendedores','Vendedores', VEND, state.vendedores);
       buildMultiselect('msUf','UF', UF_LIST, state.uf);
       buildMultiselect('msClientes','Clientes', CLI, state.clientes, CLI_INATIVO);   // so clientes ativos no filtro
@@ -20423,7 +20573,7 @@ var _skuPerPage = 20;
 function initSkuClientesList() {
   var fEl = document.getElementById('sku-filtro-forn');
   if (fEl) {
-    var forns = getFornecedores();
+    var forns = getFornecedoresVisiveis();
     fEl.innerHTML = '<option value="">Todos</option>' + _ordNome(forns).map(function(f){
       var nm = f.nome_fantasia||f.razao_social||'';
       return '<option value="'+f.id+'">'+_skuEsc(nm)+'</option>';
@@ -20848,7 +20998,7 @@ function _skuFornFiltrar() {
   if (!drop) return;
   if (!q) { drop.style.display='none'; return; }
   var n = _cpNorm(q);
-  _skuFornItems = _ordNome(getFornecedores()).filter(function(f) {
+  _skuFornItems = _ordNome(getFornecedoresVisiveis()).filter(function(f) {
     return _cpNorm(f.nome_fantasia||f.razao_social||'').includes(n)
         || _cpNorm(f.codigo||'').includes(n);
   }).slice(0,15);
@@ -21622,7 +21772,7 @@ var _sbAbaOk = {};
 function _sbInicio(pre) {
   var sel = document.getElementById(pre + '-fornecedor');
   if (sel && !sel.dataset.populado) {
-    var fs = (typeof getFornecedores === 'function' ? getFornecedores() : []).slice().sort(function (a, b) { return String(a.nome_fantasia || a.razao_social || '').localeCompare(String(b.nome_fantasia || b.razao_social || ''), 'pt-BR'); });
+    var fs = (typeof getFornecedores === 'function' ? getFornecedoresVisiveis() : []).slice().sort(function (a, b) { return String(a.nome_fantasia || a.razao_social || '').localeCompare(String(b.nome_fantasia || b.razao_social || ''), 'pt-BR'); });
     sel.innerHTML = '<option value="">Todas</option>' + fs.map(function (f) { return '<option value="' + _pedEsc(f.id) + '">' + _pedEsc(f.nome_fantasia || f.razao_social || f.codigo || '') + '</option>'; }).join('');
     sel.dataset.populado = '1';
   }
@@ -21860,7 +22010,7 @@ document.addEventListener('click', function (e) { if (!e.target.closest || e.tar
 function _pedPopularFornGeral() {
   var sel = document.getElementById('ped-fornecedor');
   if (!sel || sel.dataset.populado) return;
-  var fs = (typeof getFornecedores === 'function' ? getFornecedores() : []).slice().sort(function (a, b) { return String(a.nome_fantasia || a.razao_social || '').localeCompare(String(b.nome_fantasia || b.razao_social || ''), 'pt-BR'); });
+  var fs = (typeof getFornecedores === 'function' ? getFornecedoresVisiveis() : []).slice().sort(function (a, b) { return String(a.nome_fantasia || a.razao_social || '').localeCompare(String(b.nome_fantasia || b.razao_social || ''), 'pt-BR'); });
   if (!fs.length) return;
   sel.innerHTML = '<option value="">Todos</option>' + fs.map(function (f) { return '<option value="' + _pedEsc(f.id) + '">' + _pedEsc(f.nome_fantasia || f.razao_social || f.codigo || '') + '</option>'; }).join('');
   sel.dataset.populado = '1';
@@ -21972,7 +22122,7 @@ function _pssPopularFiltros() {
   }
   var fornSel = document.getElementById('pss-fornecedor');
   if (fornSel && !fornSel.dataset.populado) {
-    var forns = getFornecedores();
+    var forns = getFornecedoresVisiveis();
     fornSel.innerHTML = '<option value="">Todos</option>' + _ordNome(forns).map(function(f){ return '<option value="'+f.id+'">'+_pedEsc(f.nome_fantasia||f.razao_social||'')+'</option>'; }).join('');
     fornSel.dataset.populado = '1';
   }
@@ -25036,7 +25186,7 @@ function _pinfAbrirFiltro() {
   var msg = document.getElementById('pinf-filtro-msg'); if (msg) msg.textContent = '';
   var fSel = document.getElementById('pinf-fornecedor');
   if (fSel) {
-    var fornecedores = getFornecedores().slice().sort(function (a, b) {
+    var fornecedores = getFornecedoresVisiveis().slice().sort(function (a, b) {
       return (a.nome_fantasia || a.razao_social || '').localeCompare(b.nome_fantasia || b.razao_social || '');
     });
     fSel.innerHTML = '<option value="">-- Selecione --</option>' + fornecedores.map(function (f) {
@@ -27151,7 +27301,7 @@ function _entMsVals(k) { return _entMs[k].map(function (o) { return o.v; }); }
 function _entMsOpcoes(k) {
   var ops = [];
   if (k === 'forn') {
-    ops = _ordNome(getFornecedores()).map(function (f) { return { v: String(f.id), t: (f.codigo ? f.codigo + ' ' : '') + (f.nome_fantasia || f.razao_social || '') }; });
+    ops = _ordNome(getFornecedoresVisiveis()).map(function (f) { return { v: String(f.id), t: (f.codigo ? f.codigo + ' ' : '') + (f.nome_fantasia || f.razao_social || '') }; });
   } else if (k === 'rede') {
     ops = _ordNome(getCatClientes().filter(function (c) { return !c.pai; })).map(function (c) { return { v: String(c.id), t: c.nome || '' }; });
   } else if (k === 'sub') {
@@ -27265,7 +27415,7 @@ function _entctrlFornFiltrar() {
       drop.style.display = 'none';
     } else {
       var n = _cpNorm(q);
-      _entctrlFornItems = _ordNome(getFornecedores()).filter(function (f) {
+      _entctrlFornItems = _ordNome(getFornecedoresVisiveis()).filter(function (f) {
         return _cpNorm(f.nome_fantasia || f.razao_social || '').indexOf(n) !== -1 || _cpNorm(f.codigo || '').indexOf(n) !== -1;
       }).slice(0, 15);
       if (!_entctrlFornItems.length) {
@@ -28736,7 +28886,7 @@ function _pedFornFiltrar() {
   document.getElementById('ped-forn-id').value = '';
   if (q.length < 3) { drop.style.display='none'; return; }
   var n = _cpNorm(q);
-  _pedFornItems = _ordNome(getFornecedores()).filter(function(f){
+  _pedFornItems = _ordNome(getFornecedoresVisiveis()).filter(function(f){ if (_fornBloqueado(f.id)) return false;
     return _cpNorm(f.nome_fantasia||f.razao_social||'').includes(n) || _cpNorm(f.codigo||'').includes(n);
   }).slice(0,15);
   if (!_pedFornItems.length) { drop.style.display='none'; return; }
@@ -29044,7 +29194,7 @@ function _rqGravarNoBanco(docs, apagar) {
 }
 
 function _bloqPopularFiltros() {
-  var forns = getFornecedores();
+  var forns = getFornecedoresVisiveis();
   var opts = _ordNome(forns).map(function (f) { return '<option value="' + f.id + '">' + _pedEsc(_cpSemColchetes(f.nome_fantasia || f.razao_social || '')) + '</option>'; }).join('');
   var sel = document.getElementById('bloq-fornecedor');
   if (sel && !sel.dataset.populado) { sel.innerHTML = '<option value="">Selecione...</option>' + opts; sel.dataset.populado = '1'; }
@@ -29433,7 +29583,7 @@ function filtrarFornMeta() {
   document.getElementById('meta-fabrica-sel').value = '';
   if (!q) { drop.style.display = 'none'; _metaFornItems = []; return; }
   var n = _cpNorm(q);
-  _metaFornItems = _ordNome(getFornecedores()).filter(function(f){
+  _metaFornItems = _ordNome(getFornecedoresVisiveis()).filter(function(f){
     return _cpNorm(f.nome_fantasia||f.razao_social||'').includes(n) || _cpNorm(f.codigo||'').includes(n);
   }).slice(0, 15);
   if (!_metaFornItems.length) { drop.innerHTML = '<div style="padding:10px 12px;font-size:12px;color:#94a3b8">Nenhum fornecedor encontrado.</div>'; drop.style.display = 'block'; return; }
@@ -31567,6 +31717,7 @@ function salvarPedido() {
 
   var valorTotal = _pedItens.reduce(function(acc, it){ return acc + (Number(it.valorTotal)||0); }, 0);
   var editId = document.getElementById('ped-edit-id').value;
+  if (!editId && _fornBloqueado(fornId)) { msg.textContent = 'Este fornecedor foi inativado: não é possível lançar pedido novo para ele.'; return; }
 
   var lancamento = document.getElementById('ped-lancamento').value || pedProximoLancamento();
 
@@ -33645,7 +33796,7 @@ function _revFornFiltrar() {
   document.getElementById('rev-forn-id').value = '';
   if (q.length < 3) { drop.style.display='none'; return; }
   var n = _cpNorm(q);
-  _revFornItems = _ordNome(getFornecedores()).filter(function(f){
+  _revFornItems = _ordNome(getFornecedoresVisiveis()).filter(function(f){
     return _cpNorm(f.nome_fantasia||f.razao_social||'').includes(n) || _cpNorm(f.codigo||'').includes(n);
   }).slice(0,15);
   if (!_revFornItems.length) { drop.style.display='none'; return; }
@@ -35664,7 +35815,7 @@ function _relFornLista() {
   var nz = function (x) { return String(x == null ? '' : x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
   var esc = function (x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
   var q = nz(inp.value.trim()), qc = q.replace(/^0+/, '');
-  var itens = (getFornecedores() || []).map(function (x) {
+  var itens = (getFornecedoresVisiveis() || []).map(function (x) {
     return { cod: String(x.codigo || '').trim(), nome: String(x.nome_fantasia || x.razao_social || '').trim() };
   }).filter(function (x) { return x.nome; }).filter(function (x) {
     return !q || nz(x.nome).indexOf(q) >= 0 || nz(x.cod).indexOf(q) >= 0 || (qc && x.cod.replace(/^0+/, '') === qc);
@@ -38525,7 +38676,7 @@ function _apresPopularFiltros() {
   }
   var fornSel = document.getElementById('apres-fornecedor');
   if (fornSel && !fornSel.dataset.populado) {
-    var fornecedores = getFornecedores();
+    var fornecedores = getFornecedoresVisiveis();
     fornSel.innerHTML = '<option value="">Selecione...</option>' + _ordNome(fornecedores).map(function(f){ return '<option value="' + f.id + '">' + _pedEsc(_cpSemColchetes(f.nome_fantasia || f.razao_social || '')) + '</option>'; }).join('');
     fornSel.dataset.populado = '1';
   }
@@ -39752,7 +39903,7 @@ function _sugResetar() {
 function _sugPopularFiltros() {
   var fornSel = document.getElementById('sug-fornecedor');
   if (fornSel && !fornSel.dataset.populado) {
-    var fornecedores = getFornecedores();
+    var fornecedores = getFornecedoresVisiveis();
     fornSel.innerHTML = '<option value="">Selecione...</option>' + _ordNome(fornecedores).map(function(f){ return '<option value="' + f.id + '">' + _pedEsc(_cpSemColchetes(f.nome_fantasia || f.razao_social || '')) + '</option>'; }).join('');
     fornSel.dataset.populado = '1';
   }
@@ -41241,7 +41392,7 @@ if (!window._drClickForaRegistrado) {
 function _drRenderMsFornDrop() {
   var drop = document.getElementById('dr-forn-ms-drop');
   if (!drop) return;
-  _drOpcoesForn = getFornecedores().slice().sort(function (a, b) { return _cpSemColchetes(a.nome_fantasia || a.razao_social || '').localeCompare(_cpSemColchetes(b.nome_fantasia || b.razao_social || ''), 'pt-BR', { sensitivity: 'base' }); }); // ordem alfabetica
+  _drOpcoesForn = getFornecedoresVisiveis().slice().sort(function (a, b) { return _cpSemColchetes(a.nome_fantasia || a.razao_social || '').localeCompare(_cpSemColchetes(b.nome_fantasia || b.razao_social || ''), 'pt-BR', { sensitivity: 'base' }); }); // ordem alfabetica
   drop.innerHTML = _drOpcoesForn.map(function (f, i) {
     var nome = _cpSemColchetes(f.nome_fantasia || f.razao_social || '');
     var marcado = _drFornecedoresSelecionados.indexOf(String(f.id)) !== -1;
@@ -42979,7 +43130,7 @@ function _comPopularFiltros() {
   var sel = document.getElementById('com-fornecedor');
   if (sel) {
     var atual = sel.value;
-    sel.innerHTML = '<option value="">Todas</option>' + _ordNome(getFornecedores()).filter(function(f){ return (f.ativo||'Sim')==='Sim'; }).map(function(f){ return '<option value="'+f.id+'">'+(f.nome_fantasia||'')+'</option>'; }).join('');
+    sel.innerHTML = '<option value="">Todas</option>' + _ordNome(getFornecedores()).filter(function(f){ return ((f.ativo||'Sim')==='Sim' || !!_fornEncerrados[f.id]); }).map(function(f){ return '<option value="'+f.id+'">'+(f.nome_fantasia||'')+'</option>'; }).join('');
     sel.value = atual || '';
   }
   var deEl = document.getElementById('com-data-de');
@@ -43058,7 +43209,7 @@ function renderComissoes() {
   });
   Object.keys(cntSit).forEach(function(k){ var e = document.getElementById('com-aba-n-' + k); if (e) e.textContent = cntSit[k]; });
   document.querySelectorAll('#com-abas .ng-aba').forEach(function(el){ el.classList.toggle('ng-aba-on', (el.getAttribute('data-aba') || '') === statusFiltro); });
-  var fornAtivos = _comColecao('fornecedores').filter(function(f){ return (f.ativo||'Sim')==='Sim'; });
+  var fornAtivos = _comColecao('fornecedores').filter(function(f){ return ((f.ativo||'Sim')==='Sim' || !!_fornEncerrados[f.id]); });
   fornAtivos.sort(function(a,b){ return String(a.nome_fantasia||'').localeCompare(String(b.nome_fantasia||'')); });
   document.getElementById('com-fab').innerHTML =
     '<span class="com-fab-b'+(!fornFiltro?' on':'')+'" onclick="_comSetFab(\'\')">Todas<em>'+cntTodas+'</em></span>' +
@@ -43189,7 +43340,7 @@ function _comConfirmarFatura(pedidoId, faturaId, forma, fornecedorId, semModal) 
 function _cpiAbrirModal() {
   var sel = document.getElementById('cpi-forn-select');
   if (sel) {
-    sel.innerHTML = '<option value="">Selecione...</option>' + _ordNome(getFornecedores()).filter(function (f) { return (f.ativo || 'Sim') === 'Sim'; }).map(function (f) { return '<option value="' + f.id + '">' + (f.nome_fantasia || '') + '</option>'; }).join('');
+    sel.innerHTML = '<option value="">Selecione...</option>' + _ordNome(getFornecedores()).filter(function (f) { return ((f.ativo || 'Sim') === 'Sim' || !!_fornEncerrados[f.id]); }).map(function (f) { return '<option value="' + f.id + '">' + (f.nome_fantasia || '') + '</option>'; }).join('');
   }
   var erro = document.getElementById('cpi-forn-erro');
   if (erro) { erro.style.display = 'none'; erro.textContent = ''; }
@@ -43519,7 +43670,7 @@ function _pifFornFiltrar() {
   document.getElementById('pif-forn-id').value = '';
   if (q.length < 3) { drop.style.display = 'none'; return; }
   var n = _cpNorm(q);
-  _pifFornItems = _ordNome(getFornecedores()).filter(function (f) {
+  _pifFornItems = _ordNome(getFornecedoresVisiveis()).filter(function (f) {
     return _cpNorm(f.nome_fantasia || f.razao_social || '').includes(n) || _cpNorm(f.codigo || '').includes(n);
   }).slice(0, 15);
   if (!_pifFornItems.length) { drop.style.display = 'none'; return; }
@@ -44160,7 +44311,7 @@ function _pwaPreReset() {
   var bt = document.getElementById('pwa-btn-ler'); if (bt) bt.innerHTML = 'Ler pedido &rarr;';
 }
 function _pwaPreMostrar(pd) {
-  var forns = getFornecedores().slice().sort(function (a, b) { return String(a.nome_fantasia || a.razao_social || '').localeCompare(String(b.nome_fantasia || b.razao_social || ''), 'pt-BR'); });
+  var forns = getFornecedoresVisiveis().slice().sort(function (a, b) { return String(a.nome_fantasia || a.razao_social || '').localeCompare(String(b.nome_fantasia || b.razao_social || ''), 'pt-BR'); });
   var sel = document.getElementById('pwa-pre-forn');
   sel.innerHTML = '<option value="">— selecione —</option>' + forns.map(function (f) { return '<option value="' + f.id + '">' + _pedEsc(f.nome_fantasia || f.razao_social || '') + '</option>'; }).join('');
   sel.value = pd.fornHint || '';
