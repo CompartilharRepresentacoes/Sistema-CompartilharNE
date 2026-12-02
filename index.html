@@ -349,6 +349,8 @@
     body.perfil-vendedor #rel-f-p1-vendedor, body.perfil-vendedor span:has(+ #rel-f-p1-vendedor),
     body.perfil-vendedor #rel-f-p2-vendedor, body.perfil-vendedor span:has(+ #rel-f-p2-vendedor),
     body.perfil-vendedor label:has(> #rc-f-vend), body.perfil-vendedor label:has(> #rp-f-vend) { display:none !important; }
+    /* Devolucoes (vendedor): sem os botoes Importar e Cadastrar (desktop e celular) */
+    body.perfil-vendedor #page-devolucao-list .dev-hdr-mobile-hide, body.perfil-vendedor #page-devolucao-list .dev-mobile-actions { display:none !important; }
     body.perfil-vendedor .ped-grid-itens { grid-template-columns:1fr 55px 55px 92px 80px 80px 70px 40px !important; }
     body.perfil-vendedor .ped-itens-header, body.perfil-vendedor .ped-item-row { grid-template-columns:1fr 100px 90px 55px 55px 95px 66px !important; }
     body.perfil-vendedor .tp-grid-itens { grid-template-columns:110px 1fr 100px 100px 70px 90px 80px 90px 80px !important; }
