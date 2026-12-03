@@ -24054,6 +24054,70 @@ function _pedPaginasItensVisuais(pagina, content, lib) {
   });
 }
 
+// ── Layout "Pedido de Compra" do GPA / CBD (Pao de Acucar) -> ex.: Nova Mix ──
+// Cabecalho: "Numero Pedido", "CNPJ:" do Comprador (esquerda) e do Fornecedor (direita, x>300), "CNPJ do Local de Entrega:" (= CNPJ do cliente).
+// Itens: N | Codigo (DUN-14, igual ao "Codigo Pedido" da Tabela GPA) | Descricao | Unid. Medida | Tipo Emb. | Qtde na Emb. | Qtde Pedida | Qtde Bonif. | Preco Bruto | Preco Liquido ...
+// A leitura usa a posicao (x) de cada coluna. Quando "Unid. Medida"/"Tipo Emb." vem em branco, a quantidade e lida em KG (queijos vendidos por kg).
+function _pedParsePedidoTextoGpa(paginasItens) {
+  var blocos = [], ultimo = null;
+  var CNPJ_RE = /\d{2}\.\d{3}\.\d{3}\s*\/\s*\d{4}\s*-\s*\d{2}/;
+  var ehNum = function (s) { return /^\d[\d.]*,\d+$|^\d+$/.test(String(s || '').trim()); };
+  (paginasItens || []).forEach(function (items) {
+    var txt = items.map(function (it) { return it.str; }).join(' ').replace(/\s+/g, ' ');
+    var mN = /N[uú]mero\s+Pedido:\s*(\d+)/i.exec(txt);
+    var cnpjForn = '', cnpjLoja = '';
+    items.forEach(function (it) {
+      var m = CNPJ_RE.exec(it.str || '');
+      if (m && it.transform[4] > 300 && !cnpjForn) cnpjForn = _pedNormCnpjDigits(m[0]);
+    });
+    items.forEach(function (it) {
+      if (!/CNPJ\s+do\s+Local\s+de\s+Entrega/i.test(it.str || '')) return;
+      var yL = it.transform[5], xL = it.transform[4];
+      items.forEach(function (o) {
+        var m = CNPJ_RE.exec(o.str || '');
+        if (m && !cnpjLoja && Math.abs(o.transform[5] - yL) < 5 && o.transform[4] > xL) cnpjLoja = _pedNormCnpjDigits(m[0]);
+      });
+    });
+    var linhas = _pedAgruparLinhasPdf(items), itens = [];
+    Object.keys(linhas).map(Number).sort(function (a, b) { return b - a; }).forEach(function (y) {
+      var tk = linhas[y];
+      if (tk.length < 6 || !ehNum(tk[0].str) || !/^\d{8,14}$/.test(tk[1].str.trim())) return;
+      var cod = tk[1].str.trim();
+      var desc = tk.filter(function (t) { return t.x >= 90 && t.x < 178; }).map(function (t) { return t.str.trim(); }).join(' ').replace(/\s+/g, ' ').trim();
+      var un = tk.filter(function (t) { return t.x >= 178 && t.x < 218 && !ehNum(t.str); }).map(function (t) { return t.str.trim().toUpperCase(); }).join(' ');
+      var col = function (a, b) { var t = tk.filter(function (k) { return k.x >= a && k.x < b && ehNum(k.str); })[0]; return t ? _pedParseMoeda(t.str) : 0; };
+      var qtd = col(230, 258), bonif = col(258, 280), bruto = col(280, 304), liq = col(304, 330);
+      var preco = liq > 0 ? liq : bruto;
+      if (!(qtd > 0) || !(preco > 0)) return;
+      var unidade = /\bCX|CAIXA/.test(un) ? 'CXA' : (/\b(UN|UND|PC|PCT|PECA)\b/.test(un) ? 'UN' : 'KG');
+      var item = { descricao: desc, dataEnt: null, qtd: qtd, unitario: preco, codigo: cod, codigoNormalizado: _pedNormCodigoPedido(cod), codigoCandidatos: _pedCandidatosCodigoPedido(cod), unidade: unidade };
+      if (bonif > 0) item.bonificado = bonif;
+      itens.push(item);
+    });
+    if (!mN) { if (ultimo && itens.length) ultimo.itens = ultimo.itens.concat(itens); return; }   // pagina de continuacao (sem cabecalho)
+    if (!cnpjForn || !cnpjLoja || !itens.length) return;
+    var totalPdf = 0;
+    items.forEach(function (it) {   // "Valor Total Mercadorias" = primeiro numero logo abaixo do titulo "Sumario"
+      if (/^Sum[aá]rio$/i.test((it.str || '').trim())) {
+        var abaixo = items.filter(function (o) { return o.transform[4] < 40 && o.transform[5] < it.transform[5] && ehNum(o.str); }).sort(function (a, b) { return b.transform[5] - a.transform[5]; })[0];
+        if (abaixo) totalPdf = _pedParseMoeda(abaixo.str);
+      }
+    });
+    ultimo = { numero: mN[1], fornecedorCnpj: cnpjForn, localEntregaCnpj: cnpjLoja, lojaRotulo: '', itens: itens, origem: '', _totalPdf: totalPdf };
+    blocos.push(ultimo);
+  });
+  blocos.forEach(function (b) {
+    b.origem = 'Importado de PDF GPA "Pedido de Compra" nº ' + b.numero + ' (' + b.itens.length + ' itens).';
+    var soma = b.itens.reduce(function (a, it) { return a + it.qtd * it.unitario; }, 0);
+    soma = Math.round(soma * 100) / 100;
+    if (b._totalPdf > 0) {
+      var ok = Math.abs(soma - b._totalPdf) < 0.05;
+      b.conferencia = { ok: ok, somaItens: soma, totalPdf: b._totalPdf, problemas: ok ? [] : ['A soma dos itens (' + soma + ') não bate com o Valor Total Mercadorias do PDF (' + b._totalPdf + ').'] };
+    }
+  });
+  return blocos;
+}
+
 // ── Layout "RP One - Enterprise" (pedido de compra do cliente, colunas: Cod Barras | Cod Forn | Descricao | Qtde Emb | Emb | Pr Unit | Pr Emb | Vl Total) ──
 // Ex.: Cambui (Comercial Bahiano de Alimentos) -> Allfood. O texto sai em ordem, entao le cada linha de item direto.
 // "Cod Forn" e o codigo do produto na fabrica; "Pr Emb" e o preco da CAIXA (Pr Unit x conteudo da embalagem), que e o que o
@@ -24262,6 +24326,8 @@ function _pedParsePedidoTextoTotvsAtak(paginasItens) {
 // Detecta qual layout de PDF de pedido este texto e, pra rotear pro parser certo.
 // Retorna 'atacadao', 'sendas' ou null (layout desconhecido/nao configurado ainda).
 function _pedDetectarLayoutPdf(textoCompleto) {
+  // "Pedido de Compra" do GPA/CBD (ex.: Nova Mix): "CNPJ do Local de Entrega" + "Itens do Pedido" + "Sumario"
+  if (/CNPJ\s+do\s+Local\s+de\s+Entrega/i.test(textoCompleto) && /Itens\s+do\s+Pedido/i.test(textoCompleto) && /CNPJ\s+do\s+Local\s+de\s+Cobran/i.test(textoCompleto) && /Sum[aá]rio/i.test(textoCompleto)) return 'gpa';
   // "Pedidos de compra por Periodo" (ERP do cliente, ex.: Unicompra/Bellacompra -> Sao Vicente): cada pagina e uma loja
   if (/Pedidos\s+de\s+compra\s+por\s+Per[ií]odo/i.test(textoCompleto) && /Empresa\s+Emitente/i.test(textoCompleto) && /CNPJ\s+Fornecedor/i.test(textoCompleto)) return 'unicompra';
   // "RP One - Enterprise" (ex.: Cambui -> Allfood): Cod Barras | Cod Forn | Descricao | Qtde Emb | Emb | Pr Unit | Pr Emb | Vl Total
@@ -24903,6 +24969,8 @@ function _pedLerPdfBuffer(buffer, lib) {
         resultados = _pedParsePedidoTextoTotvs(paginasItens).map(_pedProcessarBlocoImportadoPdf);
       } else if (layout === 'rp_one') {
         resultados = _pedParsePedidoTextoRpOne(paginasTexto).map(_pedProcessarBlocoImportadoPdf);
+      } else if (layout === 'gpa') {
+        resultados = _pedParsePedidoTextoGpa(paginasItens).map(_pedProcessarBlocoImportadoPdf);
       } else if (layout === 'unicompra') {
         resultados = _pedParsePedidoTextoUnicompra(paginasItens).map(_pedProcessarBlocoImportadoPdf);
       } else if (layout === 'consinco_cod') {
