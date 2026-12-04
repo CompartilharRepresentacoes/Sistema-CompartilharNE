@@ -15145,6 +15145,19 @@ function salvarCliente() {
     data.push(obj);
   }
   setClientes(data);
+  // o pedido guarda uma copia do nome do cliente: se o codigo ou o nome mudou, atualiza nos pedidos dele
+  if (_cliEditId) {
+    try {
+      const _nomeNovo = (obj.codigo ? obj.codigo + ' ' : '') + (obj.nome_fantasia || obj.razao_social || '');
+      const _peds = getPedidos();
+      let _mudou = false;
+      const _pedsNovo = _peds.map(function (p) {
+        if (p && p.clienteId === obj.id && p.clienteNome !== _nomeNovo) { _mudou = true; return Object.assign({}, p, { clienteNome: _nomeNovo }); }
+        return p;
+      });
+      if (_mudou) setPedidos(_pedsNovo);
+    } catch (eNome) { console.error('Nome do cliente nos pedidos:', eNome); }
+  }
   const msg = document.getElementById('cli-msg');
   msg.textContent = '✔ Cliente salvo com sucesso!';
   setTimeout(() => { msg.textContent=''; showPage('page-cliente-list'); }, 1200);
