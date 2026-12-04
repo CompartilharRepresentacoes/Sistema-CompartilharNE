@@ -37246,11 +37246,15 @@ function _relPdfTabelas(cp) {
         ref.c.forEach(function (c, i) { (c.r ? g2 : g1).push(i); });
         if (g1.length && g2.length) {
           var H = function (i) { return hd ? hd.c[i].h : ''; }, n1 = g1.length, zz = 0, ab = false, bd = '';
+          var larg = g1[0], mx = -1;
+          g1.forEach(function (i) { var m = 0; reg.forEach(function (r) { if (r.t === 'r') { var L = r.c[i].h.replace(/<[^>]*>/g, '').length; if (L > m) m = L; } }); if (m > mx) { mx = m; larg = i; } });
           reg.forEach(function (r) {
             if (r.t === 'r' || r.t === 't') {
               var cl = r.t === 't' ? 'tot' : (zz++ % 2 ? 'z' : '');
               if (ab) bd += '</tbody>'; bd += '<tbody>'; ab = true;
-              bd += '<tr class="' + cl + '">' + g1.map(function (i) { return '<td>' + r.c[i].h + '</td>'; }).join('') + '</tr>'
+              bd += '<tr class="' + cl + '">' + (r.t === 't'
+                ? '<td colspan="' + n1 + '">' + g1.map(function (i) { return r.c[i].h; }).filter(function (x) { return x.replace(/<[^>]*>/g, '').trim(); }).join(' · ') + '</td>'
+                : g1.map(function (i) { return '<td' + (i === larg ? '' : ' style="white-space:nowrap"') + '>' + r.c[i].h + '</td>'; }).join('')) + '</tr>'
                 + '<tr class="sub ' + cl + '"><td colspan="' + n1 + '"><div class="strip">' + g2.map(function (i) { return '<span class="kv"><small>' + H(i) + '</small><b>' + r.c[i].h + '</b></span>'; }).join('') + '</div></td></tr>';
             } else if (r.t === 'd') bd += '<tr class="rel-det"><td colspan="' + n1 + '">' + r.h + '</td></tr>';
             else if (r.t === 'o') bd += '<tr><td colspan="' + n1 + '">' + r.h + '</td></tr>';
@@ -37288,7 +37292,10 @@ function _relPdfPaineis(cp) {
     else if (el.querySelector('i[style*="height:100%"]')) nome = 'Barra / gráfico';
     else if (txt(el).length < 300) nome = 'Nota explicativa';
     else nome = 'Painel: ' + txt(el).slice(0, 28);
-    el.setAttribute('data-pdfp', i); lista.push({ i: i++, nome: nome });
+    el.setAttribute('data-pdfp', i);
+    var _ocultar = /^Clique numa linha para ver o detalhe/.test(txt(el));   // aviso explicativo do pe do relatorio: sai desmarcado
+    if (_ocultar) el.classList.add('pdf-off');
+    lista.push({ i: i++, nome: nome, off: _ocultar });
   });
   return lista;
 }
@@ -37367,18 +37374,21 @@ function relGerarPdf() {
   Array.prototype.forEach.call(cp.querySelectorAll('[onclick]'), function (b) { b.removeAttribute('onclick'); b.style.cursor = 'default'; });
   cp.innerHTML = cp.innerHTML.replace(' · clique no título da coluna para mudar', '');
   _relPdfTabelas(cp);
+  var _tp = cp.querySelector('#rel-pf-tab');
+  if (_tp && _tp.querySelectorAll('.pdf-tab-emp tbody').length > 8) _tp.style.breakBefore = 'page';
   var _paineis = _relPdfPaineis(cp);
   var agora = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
   var dataTxt = p2(agora.getDate()) + '/' + p2(agora.getMonth() + 1) + '/' + agora.getFullYear();
   var horaTxt = p2(agora.getHours()) + ':' + p2(agora.getMinutes());
+  var rodTxt = ('Emitido em ' + dataTxt + ' às ' + horaTxt + ' por ' + _appNomeUsuarioAtual() + ' · Sistema Compartilhar').replace(/[\\"<>\n\r]/g, ' ');
   var logoComp = new URL('compartilhar logo vetor.svg', location.href).href;
-  var css = 'body.ret .cab{grid-template-columns:auto 1fr auto;gap:12px}body.ret .cab .c h1{font-size:16px}'
+  var css = 'body.ret .cab{grid-template-columns:auto 1fr auto;gap:12px}body.ret .cab .c h1{font-size:14px}'
     + 'body.ret .tela [style*="repeat(3,1fr)"],body.ret .tela [style*="repeat(4,1fr)"],body.ret .tela [style*="repeat(5,1fr)"],body.ret .tela [style*="repeat(6,1fr)"]{grid-template-columns:repeat(2,1fr) !important}body.ret .tela table{font-size:10px !important}'
     + '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
     + 'body{margin:0;font-family:Segoe UI,Arial,sans-serif;color:#1e293b;font-size:12px}'
     + '.cab{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-bottom:10px;border-bottom:3px solid #DE7926;margin-bottom:10px}'
     + '.cab .l img{height:46px}.cab .c{text-align:center}.cab .c h1{margin:0;font-size:19px;color:#272A4A}.cab .c p{margin:3px 0 0;font-size:11px;color:#64748b}'
-    + '.cab .r{display:flex;justify-content:flex-end;align-items:center;gap:16px;height:46px}.cab .r img{width:150px;height:50px;object-fit:contain}'
+    + '.cab .r{display:flex;justify-content:flex-end;align-items:center;gap:16px;height:46px}.cab .r img{width:130px;height:46px;object-fit:contain}'
     + '.filt{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:11px;color:#475569;margin-bottom:10px}.filt b{color:#272A4A}'
     + '.tela *{box-shadow:none !important}.tela div,.tela table{max-width:100% !important}.tela [style*="overflow"]{overflow:visible !important}'
     + '.tela table{min-width:0 !important;width:100% !important}.tela tr{break-inside:avoid}.tela thead{display:table-header-group}'
@@ -37389,14 +37399,14 @@ function relGerarPdf() {
     + '.tela thead tr{background:#272A4A !important}.tela thead th{color:#fff !important}'
     + '.pdf-tab{width:100%;border-collapse:collapse;font-size:10.5px}.pdf-tab th{background:#272A4A;color:#fff;font-size:9px;text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;text-align:left}'
     + '.pdf-tab td{padding:5px 8px;border-top:1px solid #e2e8f0;vertical-align:top}.pdf-tab tr.z td{background:#f8fafc}.pdf-tab tr.tot td{font-weight:800;border-top:2px solid #94a3b8;background:#eef2fb}'
-    + '.pdf-tab.larga td[style*="text-align:right"]{white-space:nowrap}body.ret .pdf-tab.larga{font-size:9px}body.ret .pdf-tab.larga th{font-size:7.5px;padding:5px 4px}body.ret .pdf-tab.larga td{padding:4px}.pdf-tab.larga th,.pdf-tab.larga td{overflow-wrap:break-word}.pdf-tab.larga td span[style*="border-radius:20px"]{font-size:inherit !important;padding:1px 5px !important}.pdf-tab.larga td span[style*="width:46px"]{width:24px !important;margin-right:3px !important}'
-    + 'body.ret .pdf-tab.larga{display:none}body:not(.ret) .pdf-tab-emp{display:none}.pdf-tab-emp tbody{break-inside:avoid}.pdf-tab.pdf-tab-emp tr.sub td{border-top:none;padding-top:0;padding-bottom:6px}.strip{display:flex;flex-wrap:wrap;gap:3px 16px}.kv{display:flex;flex-direction:column}.kv small{font-size:7.5px;color:#64748b;text-transform:uppercase;letter-spacing:.03em}.kv b{font-weight:600}'
+    + '.pdf-tab.larga td[style*="text-align:right"]{white-space:nowrap}.pdf-tab.larga tr.tot td{white-space:nowrap}body.ret .pdf-tab.larga{font-size:9px}body.ret .pdf-tab.larga th{font-size:7.5px;padding:5px 4px}body.ret .pdf-tab.larga td{padding:4px}.pdf-tab.larga th,.pdf-tab.larga td{overflow-wrap:break-word}.pdf-tab.larga td span[style*="border-radius:20px"]{font-size:inherit !important;padding:1px 5px !important}.pdf-tab.larga td span[style*="width:46px"]{width:24px !important;margin-right:3px !important}'
+    + 'body.ret .pdf-tab.larga{display:none}body:not(.ret) .pdf-tab-emp{display:none}.pdf-tab-emp tbody{break-inside:avoid}.pdf-tab.pdf-tab-emp td{padding:3px 6px}.pdf-tab.pdf-tab-emp tr.sub td{border-top:none;padding-top:0;padding-bottom:4px}.strip{display:flex;flex-wrap:wrap;gap:3px 16px}.kv{display:flex;flex-direction:column}.kv small{font-size:7.5px;color:#64748b;text-transform:uppercase;letter-spacing:.03em}.kv b{font-weight:600}'
     + '.pdf-tab tr{break-inside:avoid}.pdf-tab thead{display:table-header-group}.pdf-tab tr.rel-det{display:none}.pdf-tab tr.rel-det td{background:#fff7ed;padding-left:22px;font-size:9.5px}'
     + 'body.com-det .pdf-tab tr.rel-det{display:table-row}.tela div.rel-det{display:none !important}body.com-det .tela div.rel-det{display:block !important}'
     + '@media screen{.pdf-off{opacity:.15}}@media print{.pdf-off{display:none !important}}'
     + '.rod{font-size:9.5px;color:#94a3b8;border-top:1px solid #e2e8f0;padding-top:4px;margin-top:14px}'
-    + '@media print{.rod{position:fixed;bottom:-9mm;left:0;right:0;margin:0}}'
-    + '@media print{@page{@bottom-right{content:"Página " counter(page) " de " counter(pages);font-size:9px;color:#94a3b8}}}';
+    + '@media print{.rod{display:none}}'
+    + '@media print{@page{@bottom-left{content:"' + rodTxt + '";font-size:9px;color:#94a3b8}@bottom-right{content:"Página " counter(page) " de " counter(pages);font-size:9px;color:#94a3b8}}}';
   var html = '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(_arqNome(rel.titulo + ' ' + dataTxt.replace(/\//g, '-'))) + '</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css"><style id="pg-or">@page{size:A4 portrait;margin:10mm 10mm 14mm}</style><style>' + css + '</style></head><body class="ret">'
     + '<div class="cab"><div class="l"><img src="' + logoComp + '"></div><div class="c"><h1>' + esc(rel.titulo || '') + '</h1><p>' + esc(rel.desc || '') + '</p></div>'
     + '<div class="r">' + logos.map(function (u) { return '<img src="' + esc(u) + '">'; }).join('') + '</div></div>'
@@ -37455,7 +37465,7 @@ function relGerarPdf() {
   var temDet = !!d.querySelector('.rel-det');
   var linhaL = 'display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #f1f5f9;cursor:pointer';
   lst.innerHTML = '<div style="font-weight:800;color:#272A4A;margin-bottom:4px">Painéis do PDF</div><div style="font-size:10.5px;color:#64748b;margin-bottom:8px;line-height:1.4">Desmarque o que não deve sair no PDF. O que ficar apagado na folha não é impresso.</div>'
-    + _paineis.map(function (p) { return '<label style="' + linhaL + '"><input type="checkbox" checked data-p="' + p.i + '" style="accent-color:#DE7926"><span>' + esc(p.nome) + '</span></label>'; }).join('')
+    + _paineis.map(function (p) { return '<label style="' + linhaL + '"><input type="checkbox"' + (p.off ? '' : ' checked') + ' data-p="' + p.i + '" style="accent-color:#DE7926"><span>' + esc(p.nome) + '</span></label>'; }).join('')
     + (temDet ? '<label style="' + linhaL + '"><input type="checkbox" id="rel-pdf-det" style="accent-color:#DE7926"><span>Detalhes de cada linha (itens)</span></label>' : '');
   lst.onchange = function (ev) {
     var t = ev.target;
