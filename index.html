@@ -1776,6 +1776,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
             <div class="fly-col-title">Fornecedores</div>
             <a href="#" onclick="showPage('page-fornecedor-list');return false">Fornecedores</a>
             <a href="#" onclick="showPage('page-meta-list');return false">Meta</a>
+            <a href="#" onclick="showPage('page-tab-forn-list');return false">Tabela de Preço do Fornecedor</a>
           </div>
           <div class="fly-col" style="border-top:1px solid #f0f2f5">
             <div class="fly-col-title">Transportadoras</div>
@@ -2722,6 +2723,40 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
       </div>
     </div>
 
+
+    <!-- Tabela de Preço do Fornecedor: Lista (só administrador, Diretor e Assistente) -->
+    <div id="page-tab-forn-list" class="app-page">
+      <div style="background:linear-gradient(90deg,#D82621,#DE7926) bottom/100% 3px no-repeat,linear-gradient(135deg,#272A4A 0%,#3d4180 60%,#2e4a7a 100%);border-radius:12px;padding:14px 20px;margin-bottom:10px">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-size:15px;font-weight:600;color:#fff;letter-spacing:.01em">Tabela de Preço do Fornecedor</div>
+            <div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:2px">Tabelas enviadas pelos fornecedores, guardadas no sistema</div>
+          </div>
+          <button onclick="showPage('page-home')" style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:7px;padding:6px 13px;font-size:11px;cursor:pointer">&#8629; Voltar</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-bottom:12px">
+        <button onclick="_tfImpAbrir()" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-size:11px;font-weight:700;cursor:pointer"><i class="ti ti-upload" style="font-size:13px;vertical-align:-2px;margin-right:5px"></i>Anexar tabela</button>
+      </div>
+      <div id="tf-msg" style="display:none;border:1px solid #bfdbfe;border-radius:9px;padding:9px 13px;font-size:12px;margin-bottom:10px"></div>
+      <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden">
+        <div id="tf-pills" style="display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid #e2e8f0"></div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse">
+            <thead><tr style="background:#272A4A;color:#fff;font-size:10px;text-transform:uppercase;letter-spacing:.05em">
+              <th style="text-align:left;padding:9px 12px;font-weight:600">Nome da tabela</th>
+              <th style="text-align:left;padding:9px 12px;font-weight:600">Vale a partir de</th>
+              <th style="text-align:left;padding:9px 12px;font-weight:600">Coluna de preço</th>
+              <th style="text-align:right;padding:9px 12px;font-weight:600">Itens</th>
+              <th style="text-align:left;padding:9px 12px;font-weight:600">Anexada em</th>
+              <th style="text-align:left;padding:9px 12px;font-weight:600">Situação</th>
+              <th style="text-align:right;padding:9px 12px;font-weight:600">Opções</th>
+            </tr></thead>
+            <tbody id="tf-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
 
     <!-- Fornecedores: Lista -->
     <div id="page-fornecedor-list" class="app-page">
@@ -7895,6 +7930,38 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
 <div id="ped-status-popover" style="display:none;position:fixed;z-index:10050;background:#fff;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);min-width:170px;overflow:hidden;border:1px solid #e2e8f0"></div>
 
 <!-- ── Modal Anexos do Pedido (Nota Fiscal em PDF) ── -->
+<div id="modal-tab-forn-imp" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:12px;width:100%;max-width:1000px;max-height:92vh;box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden;display:flex;flex-direction:column">
+    <div style="background:linear-gradient(90deg,#D82621,#DE7926) bottom/100% 3px no-repeat,linear-gradient(135deg,#272A4A,#3d4180);padding:14px 18px;display:flex;align-items:center;gap:10px;flex-shrink:0">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:700;color:#fff">Anexar tabela do fornecedor</div>
+        <div style="font-size:10.5px;color:rgba(255,255,255,.6)">Primeiro mostra a conferência; só grava quando você clicar em Gravar tabela</div>
+      </div>
+      <button onclick="_tfImpFechar()" style="background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:13px;flex-shrink:0">&times;</button>
+    </div>
+    <div id="tf-imp-corpo" style="padding:16px 18px;overflow-y:auto;flex:1"></div>
+    <input type="file" id="tf-imp-file" accept=".xlsx,.xls" style="display:none" onchange="_tfImpEscolher(this)">
+    <div style="padding:10px 18px;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:8px;flex-shrink:0">
+      <button onclick="_tfImpFechar()" style="background:#fff;color:#475569;border:1px solid #cbd5e1;border-radius:7px;padding:7px 16px;font-size:12px;cursor:pointer">Fechar</button>
+      <button id="tf-imp-gravar" onclick="_tfImpGravar()" style="display:none;background:#DE7926;color:#fff;border:none;border-radius:7px;padding:7px 16px;font-size:12px;font-weight:700;cursor:pointer">Gravar tabela</button>
+    </div>
+  </div>
+</div>
+<div id="modal-tab-forn-ver" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:12px;width:100%;max-width:900px;max-height:90vh;box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden;display:flex;flex-direction:column">
+    <div style="background:linear-gradient(90deg,#D82621,#DE7926) bottom/100% 3px no-repeat,linear-gradient(135deg,#272A4A,#3d4180);padding:14px 18px;display:flex;align-items:center;gap:10px;flex-shrink:0">
+      <div style="flex:1;min-width:0">
+        <div id="tf-ver-titulo" style="font-size:13px;font-weight:700;color:#fff">Itens da tabela</div>
+        <div id="tf-ver-sub" style="font-size:10.5px;color:rgba(255,255,255,.6)"></div>
+      </div>
+      <button onclick="_tfVerFechar()" style="background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:13px;flex-shrink:0">&times;</button>
+    </div>
+    <div style="padding:10px 18px;border-bottom:1px solid #e2e8f0;flex-shrink:0">
+      <input id="tf-ver-busca" oninput="_tfVerRender()" placeholder="Buscar código ou produto..." style="width:100%;height:34px;border:1px solid #e2e8f0;border-radius:8px;padding:0 10px;font-size:12.5px;box-sizing:border-box">
+    </div>
+    <div id="tf-ver-corpo" style="padding:0 18px 14px;overflow-y:auto;flex:1"></div>
+  </div>
+</div>
 <div id="modal-sku-import" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;align-items:center;justify-content:center">
   <div style="background:#fff;border-radius:12px;width:100%;max-width:980px;max-height:90vh;box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden;display:flex;flex-direction:column">
     <div style="background:linear-gradient(90deg,#D82621,#DE7926) bottom/100% 3px no-repeat,linear-gradient(135deg,#272A4A,#3d4180);padding:14px 18px;display:flex;align-items:center;gap:10px;flex-shrink:0">
@@ -10441,6 +10508,7 @@ const PAGE_META = {
   'page-cat-produto-form':  { sb: 'sb-cadastros', title: 'Cadastros › Categoria de Produto' },
   'page-fornecedor-list':   { sb: 'sb-cadastros', title: 'Cadastros › Fornecedores' },
   'page-fornecedor-form':   { sb: 'sb-cadastros', title: 'Cadastros › Fornecedores' },
+  'page-tab-forn-list':     { sb: 'sb-cadastros', title: 'Cadastros › Tabela de Preço do Fornecedor' },
   'page-cliente-list':      { sb: 'sb-cadastros', title: 'Cadastros › Clientes' },
   'page-cliente-form':      { sb: 'sb-cadastros', title: 'Cadastros › Clientes' },
   'page-produto-list':      { sb: 'sb-cadastros', title: 'Cadastros › Produtos' },
@@ -10504,6 +10572,7 @@ function showPage(pageId, params) {
   if (pageId === 'page-cat-produto-form') openCatProdutoForm(params || {});
   if (pageId === 'page-fornecedor-list') setFornFiltro('Sim');
   if (pageId === 'page-fornecedor-form') openFornecedorForm(params || {});
+  if (pageId === 'page-tab-forn-list')   initTabFornList();
   if (pageId === 'page-cliente-list')    setCliFiltro('Sim');
   if (pageId === 'page-cliente-form')    openClienteForm(params || {});
   if (pageId === 'page-produto-list')    setProdFiltro('Sim');
@@ -11198,6 +11267,429 @@ function getFornecedores() {
 }
 function setFornecedores(data) {
   if (firebaseConfigurado) { _fsSet('fornecedores', data); } else { localStorage.setItem('fornecedores', JSON.stringify(data)); }
+}
+
+// ═══════════════════════════════════════════════════
+// TABELA DE PREÇO DO FORNECEDOR (Cadastros)
+// Anexa a planilha que o fornecedor manda e guarda os dados lidos no banco (tabelas_fornecedor / tabelas_fornecedor_itens).
+// Só administrador, Diretor e Assistente: a tela não tem chave de permissão (= só esses) e o banco também bloqueia os demais.
+// NÃO altera preço de cliente, pedido nem a Tabela de Preço atual: só guarda a tabela do fornecedor.
+// ═══════════════════════════════════════════════════
+var _tf = { lista: [], carregando: false, pronto: false, fornSel: '', imp: null, ver: null };
+function _tfEsc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function _tfNorm(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
+function _tfTxt(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+function _tfBR(v, casas) { return Number(v).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }); }
+function _tfDataBR(iso) { var p = String(iso || '').slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+function _tfHoje() { var h = new Date(); return h.getFullYear() + '-' + ('0' + (h.getMonth() + 1)).slice(-2) + '-' + ('0' + h.getDate()).slice(-2); }
+function _tfLetra(i) { var s = ''; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+function _tfMsg(t, erro) {
+  var el = document.getElementById('tf-msg'); if (!el) return;
+  el.style.display = t ? 'block' : 'none'; el.textContent = t || '';
+  el.style.background = erro ? '#fef2f2' : '#eff6ff'; el.style.color = erro ? '#991b1b' : '#1e3a8a'; el.style.borderColor = erro ? '#fecaca' : '#bfdbfe';
+}
+function _tfFornecedores() {
+  return getFornecedoresVisiveis().filter(function (f) { return (f.ativo || 'Sim') !== 'Não'; })
+    .sort(function (a, b) { return String(a.codigo || '').localeCompare(String(b.codigo || ''), 'pt-BR', { numeric: true }); });
+}
+function _tfFornNome(id) {
+  var f = getFornecedores().find(function (x) { return String(x.id) === String(id); });
+  if (!f) return '';
+  var n = (f.codigo ? f.codigo + ' ' : '') + (f.nome_fantasia || f.razao_social || '');
+  return typeof _cpSemColchetes === 'function' ? _cpSemColchetes(n) : n;
+}
+function _tfErroBanco(e) {
+  var m = String((e && e.message) || e || '');
+  if (/tabelas_fornecedor|gravar_tabela_fornecedor|excluir_tabela_fornecedor|PGRST20/i.test(m) && /not find|does not exist|schema cache|nao existe/i.test(m))
+    return 'O banco ainda não tem as tabelas desta tela. Peça ao Marcos para rodar o arquivo 2026-12-04_tabela_preco_fornecedor.sql no painel do Supabase.';
+  return m;
+}
+function initTabFornList() {
+  _tfRenderLista();
+  _tfCarregar(function () { _tfRenderLista(); });
+}
+function _tfCarregar(cb) {
+  if (typeof SB === 'undefined') { _tfMsg('Sem conexão com o banco.', true); if (cb) cb(); return; }
+  if (_tf.carregando) return;
+  _tf.carregando = true;
+  SB.from('tabelas_fornecedor')
+    .select('id,nome,vigencia_inicio,coluna_preco,arquivo_origem,mapeamento,criado_em,criado_por,fornecedores(id_legado),itens:tabelas_fornecedor_itens(count)')
+    .order('vigencia_inicio', { ascending: false })
+    .then(function (r) {
+      _tf.carregando = false;
+      if (r.error) { _tfMsg('Não foi possível carregar as tabelas: ' + _tfErroBanco(r.error), true); }
+      else {
+        _tf.lista = (r.data || []).filter(function (x) { return x.fornecedores && x.fornecedores.id_legado; }).map(function (x) {
+          return { id: x.id, forn: String(x.fornecedores.id_legado), nome: x.nome || '', vig: String(x.vigencia_inicio || '').slice(0, 10),
+            colunaPreco: x.coluna_preco || '', arquivo: x.arquivo_origem || '', map: x.mapeamento || null, criadoEm: x.criado_em || '', por: x.criado_por || '',
+            itens: (x.itens && x.itens[0] && x.itens[0].count) || 0 };
+        });
+        _tf.pronto = true; _tfMsg('');
+      }
+      if (cb) cb();
+      // quantos itens de cada tabela estão sem preço (para sinalizar na lista)
+      if (!r.error) SB.from('tabelas_fornecedor_itens').select('tabela_id').is('preco', null).range(0, 4999).then(function (r2) {
+        if (r2.error) return;
+        var n = {}; (r2.data || []).forEach(function (x) { n[x.tabela_id] = (n[x.tabela_id] || 0) + 1; });
+        _tf.lista.forEach(function (t) { t.semPreco = n[t.id] || 0; });
+        _tfRenderLista();
+      });
+    }, function (e) { _tf.carregando = false; _tfMsg('Não foi possível carregar as tabelas: ' + _tfErroBanco(e), true); if (cb) cb(); });
+}
+// Vigente = a mais recente que já começou; Futura = ainda não começou; Antiga = substituída (mesmo fornecedor e mesmo nome)
+function _tfSituacoes() {
+  var hoje = _tfHoje(), grupos = {}, sit = {};
+  _tf.lista.forEach(function (t) { var k = t.forn + '|' + _tfNorm(t.nome); (grupos[k] = grupos[k] || []).push(t); });
+  Object.keys(grupos).forEach(function (k) {
+    var achou = false;
+    grupos[k].slice().sort(function (a, b) { return a.vig < b.vig ? 1 : (a.vig > b.vig ? -1 : 0); }).forEach(function (t) {
+      if (t.vig > hoje) sit[t.id] = 'f'; else if (!achou) { sit[t.id] = 'v'; achou = true; } else sit[t.id] = 'a';
+    });
+  });
+  return sit;
+}
+function _tfRenderLista() {
+  var forns = _tfFornecedores();
+  if (!_tf.fornSel || !forns.some(function (f) { return String(f.id) === _tf.fornSel; })) {
+    var comTab = forns.filter(function (f) { return _tf.lista.some(function (t) { return t.forn === String(f.id); }); })[0];
+    _tf.fornSel = String((comTab || forns[0] || {}).id || '');
+  }
+  var pills = document.getElementById('tf-pills'), tb = document.getElementById('tf-tbody');
+  if (!pills || !tb) return;
+  pills.innerHTML = forns.map(function (f) {
+    var n = _tf.lista.filter(function (t) { return t.forn === String(f.id); }).length, on = String(f.id) === _tf.fornSel;
+    return '<span onclick="_tf.fornSel=\'' + _tfEsc(String(f.id)) + '\';_tfRenderLista()" style="border:1px solid ' + (on ? '#272A4A' : '#cbd5e1') + ';background:' + (on ? '#272A4A' : '#fff') + ';color:' + (on ? '#fff' : '#272A4A') + ';border-radius:20px;padding:6px 14px;font-size:12px;cursor:pointer;' + (on ? 'font-weight:600' : '') + '">' + _tfEsc(_tfFornNome(f.id)) + ' · ' + n + '</span>';
+  }).join('') || '<span style="color:#94a3b8;font-size:12px">Nenhum fornecedor cadastrado.</span>';
+  var sit = _tfSituacoes();
+  var badge = { v: '<span style="background:#dcfce7;color:#166534;font-size:10px;font-weight:700;border-radius:20px;padding:2px 9px">Vigente</span>',
+    f: '<span style="background:#dbeafe;color:#1e40af;font-size:10px;font-weight:700;border-radius:20px;padding:2px 9px">Futura</span>',
+    a: '<span style="background:#f1f5f9;color:#64748b;font-size:10px;font-weight:700;border-radius:20px;padding:2px 9px">Antiga</span>' };
+  var linhas = _tf.lista.filter(function (t) { return t.forn === _tf.fornSel; });
+  var td = 'padding:9px 12px;border-top:1px solid #f1f5f9;font-size:12.5px;vertical-align:middle';
+  tb.innerHTML = linhas.length ? linhas.map(function (t) {
+    return '<tr><td style="' + td + '"><b>' + _tfEsc(t.nome) + '</b>' + (t.arquivo ? '<div style="font-size:10.5px;color:#94a3b8">' + _tfEsc(t.arquivo) + '</div>' : '') + '</td>'
+      + '<td style="' + td + '">' + _tfDataBR(t.vig) + '</td>'
+      + '<td style="' + td + ';color:#64748b">' + _tfEsc(t.colunaPreco) + '</td>'
+      + '<td style="' + td + ';text-align:right">' + t.itens + (t.semPreco ? '<div style="font-size:10.5px;color:#c2410c;font-weight:600">' + t.semPreco + ' sem preço</div>' : '') + '</td>'
+      + '<td style="' + td + ';color:#64748b">' + _tfDataBR(t.criadoEm) + (t.por ? '<div style="font-size:10.5px;color:#94a3b8">' + _tfEsc(t.por) + '</div>' : '') + '</td>'
+      + '<td style="' + td + '">' + (badge[sit[t.id]] || '') + '</td>'
+      + '<td style="' + td + ';text-align:right;white-space:nowrap">'
+      + '<button onclick="_tfVer(' + t.id + ')" title="Ver itens" style="width:26px;height:26px;border-radius:6px;border:1px solid #e2e8f0;background:#f8fafc;cursor:pointer;color:#64748b;font-size:12px"><i class="ti ti-eye"></i></button> '
+      + '<button onclick="_tfExcluir(' + t.id + ')" title="Excluir tabela" style="width:26px;height:26px;border-radius:6px;border:1px solid #fecaca;background:#fef2f2;cursor:pointer;color:#dc2626;font-size:12px"><i class="ti ti-trash"></i></button></td></tr>';
+  }).join('') : '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:24px;font-size:12.5px">' + (_tf.pronto ? 'Nenhuma tabela anexada para este fornecedor.' : 'Carregando...') + '</td></tr>';
+}
+function _tfExcluir(id) {
+  var t = _tf.lista.find(function (x) { return x.id === id; }); if (!t) return;
+  if (!confirm('Excluir a tabela "' + t.nome + '" (vale a partir de ' + _tfDataBR(t.vig) + ', ' + t.itens + ' itens)?\n\nIsso apaga a tabela e os preços dela do sistema e não dá para desfazer. Os pedidos e as tabelas de preço dos clientes não são afetados.')) return;
+  SB.rpc('excluir_tabela_fornecedor', { p_id: id }).then(function (r) {
+    if (r.error) { alert('Não foi possível excluir: ' + _tfErroBanco(r.error)); return; }
+    _tfCarregar(function () { _tfRenderLista(); _tfMsg('Tabela "' + t.nome + '" excluída.'); });
+  }, function (e) { alert('Não foi possível excluir: ' + _tfErroBanco(e)); });
+}
+// ---- Ver itens de uma tabela ----
+function _tfVer(id) {
+  var t = _tf.lista.find(function (x) { return x.id === id; }); if (!t) return;
+  _tf.ver = { t: t, itens: [], carregando: true, erro: '' };
+  document.getElementById('tf-ver-titulo').textContent = t.nome;
+  document.getElementById('tf-ver-sub').textContent = _tfFornNome(t.forn) + ' · vale a partir de ' + _tfDataBR(t.vig) + ' · coluna de preço: ' + t.colunaPreco;
+  document.getElementById('tf-ver-busca').value = '';
+  document.getElementById('modal-tab-forn-ver').style.display = 'flex';
+  _tfVerRender();
+  SB.from('tabelas_fornecedor_itens').select('codigo_fabrica,descricao,base_preco,preco,un_cx,ean,produto_legado').eq('tabela_id', id).order('linha').range(0, 4999).then(function (r) {
+    if (!_tf.ver || _tf.ver.t.id !== id) return;
+    _tf.ver.carregando = false;
+    if (r.error) _tf.ver.erro = _tfErroBanco(r.error); else _tf.ver.itens = r.data || [];
+    _tfVerRender();
+  }, function (e) { if (_tf.ver) { _tf.ver.carregando = false; _tf.ver.erro = _tfErroBanco(e); _tfVerRender(); } });
+}
+function _tfVerFechar() { document.getElementById('modal-tab-forn-ver').style.display = 'none'; _tf.ver = null; }
+function _tfVerRender() {
+  var el = document.getElementById('tf-ver-corpo'), v = _tf.ver; if (!el || !v) return;
+  if (v.carregando) { el.innerHTML = '<div style="padding:20px;text-align:center;color:#94a3b8;font-size:12.5px">Carregando...</div>'; return; }
+  if (v.erro) { el.innerHTML = '<div style="padding:20px;color:#991b1b;font-size:12.5px">' + _tfEsc(v.erro) + '</div>'; return; }
+  var q = _tfNorm(document.getElementById('tf-ver-busca').value);
+  var itens = v.itens.filter(function (i) { return !q || _tfNorm(i.codigo_fabrica + ' ' + i.descricao).indexOf(q) !== -1; });
+  var aviso = v.itens.length < v.t.itens ? '<div style="background:#fef3c7;color:#92400e;border-radius:8px;padding:8px 12px;font-size:12px;margin:10px 0">Atenção: a tabela tem ' + v.t.itens + ' itens, mas só ' + v.itens.length + ' foram carregados.</div>' : '';
+  var nSem = v.itens.filter(function (i) { return i.preco == null; }).length;
+  if (nSem) aviso += '<div style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:8px;padding:8px 12px;font-size:12px;margin:10px 0"><b>' + nSem + ' item(ns) sem preço nesta tabela.</b> Eles precisam de preço antes de serem usados.</div>';
+  var th = 'text-align:left;padding:8px 10px;font-weight:600;position:sticky;top:0;background:#272A4A;color:#fff;font-size:10px;text-transform:uppercase;letter-spacing:.05em';
+  var td = 'padding:7px 10px;border-top:1px solid #f1f5f9;font-size:12.5px';
+  el.innerHTML = aviso + '<div style="font-size:11px;color:#64748b;margin:10px 0 6px">' + itens.length + ' de ' + v.itens.length + ' itens</div>'
+    + '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="' + th + '">Cód. fábrica</th><th style="' + th + '">Produto</th><th style="' + th + '">Base</th><th style="' + th + ';text-align:right">Preço</th><th style="' + th + ';text-align:right">Un/cx</th><th style="' + th + '">Ligado ao produto</th></tr></thead><tbody>'
+    + itens.map(function (i) {
+      return '<tr><td style="' + td + ';color:#64748b">' + _tfEsc(i.codigo_fabrica) + '</td><td style="' + td + '">' + _tfEsc(i.descricao) + '</td><td style="' + td + '">' + _tfEsc(i.base_preco) + '</td>'
+        + '<td style="' + td + ';text-align:right;font-weight:600">' + (i.preco == null ? '<span style="color:#c2410c">SEM PREÇO</span>' : 'R$ ' + _tfBR(i.preco, 2)) + '</td>'
+        + '<td style="' + td + ';text-align:right;color:#64748b">' + (i.un_cx == null ? '' : _tfBR(i.un_cx, 0)) + '</td>'
+        + '<td style="' + td + ';color:#64748b">' + (i.produto_legado ? 'sim' : 'não') + '</td></tr>';
+    }).join('') + '</tbody></table>';
+}
+// ---- Anexar tabela (ler planilha → escolher colunas → conferir → gravar) ----
+function _tfImpAbrir() {
+  _tf.imp = { forn: _tf.fornSel || '', nome: '', vig: '', arquivo: '', wb: null, aba: '', aoa: [], cab: 0, dataIni: 0, labels: [],
+    map: { cod: -1, prod: -1, preco: -1, base: -1, ean: -1, uncx: -1 }, baseModo: '', fase: 'form', linhas: [], filtro: 'todas', erro: '', lembrou: false, gravando: false };
+  var inp = document.getElementById('tf-imp-file'); if (inp) inp.value = '';
+  _tfImpRender();
+  document.getElementById('modal-tab-forn-imp').style.display = 'flex';
+}
+function _tfImpFechar() {
+  if (_tf.imp && _tf.imp.gravando) return;
+  document.getElementById('modal-tab-forn-imp').style.display = 'none'; _tf.imp = null;
+}
+function _tfImpEscolher(inp) {
+  var f = inp && inp.files && inp.files[0]; if (!f || !_tf.imp) return;
+  var im = _tf.imp; im.arquivo = f.name; im.erro = '';
+  var rd = new FileReader();
+  rd.onload = function (e) {
+    try {
+      im.wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      im.aba = im.wb.SheetNames[0];
+      _tfImpCarregarAba();
+    } catch (err) { im.wb = null; im.fase = 'form'; im.erro = 'Não consegui ler o arquivo: ' + (err && err.message ? err.message : err); }
+    _tfImpRender();
+  };
+  rd.onerror = function () { im.erro = 'Não consegui abrir o arquivo.'; _tfImpRender(); };
+  rd.readAsArrayBuffer(f);
+}
+function _tfEhNumero(v) { return typeof v === 'number' || (typeof v === 'string' && /^\s*-?[\d.,]+\s*$/.test(v) && /\d/.test(v)); }
+function _tfDetectarCab(aoa) {
+  var melhor = -1, nMelhor = 0;
+  for (var i = 0; i < Math.min(aoa.length, 25); i++) {
+    var row = aoa[i] || [], n = 0, temCod = false;
+    row.forEach(function (c) { if (_tfTxt(c) !== '') { n++; if (typeof c === 'string' && /^cod/.test(_tfNorm(c))) temCod = true; } });
+    if (temCod && n > nMelhor) { melhor = i; nMelhor = n; }
+  }
+  return melhor >= 0 ? melhor : 0;
+}
+function _tfEhSubcab(row) {
+  var n = 0, ok = true;
+  (row || []).forEach(function (c) { if (_tfTxt(c) !== '') { n++; if (typeof c !== 'string' || _tfEhNumero(c)) ok = false; } });
+  return ok && n >= 1 && n <= 6;
+}
+function _tfImpCarregarAba() {
+  var im = _tf.imp;
+  im.aoa = XLSX.utils.sheet_to_json(im.wb.Sheets[im.aba], { header: 1, raw: true, defval: '' });
+  im.cab = _tfDetectarCab(im.aoa);
+  _tfImpRotulos(); _tfImpSugerir();
+  im.fase = 'map'; im.linhas = [];
+}
+function _tfImpRotulos() {
+  var im = _tf.imp, aoa = im.aoa, cab = im.cab, n = 0;
+  for (var i = 0; i < Math.min(aoa.length, cab + 40); i++) n = Math.max(n, (aoa[i] || []).length);
+  var top = aoa[cab] || [], sub = aoa[cab + 1] || [], subOk = _tfEhSubcab(sub);
+  im.dataIni = cab + 1 + (subOk ? 1 : 0);
+  im.labels = [];
+  for (var c = 0; c < n; c++) {
+    var t = _tfTxt(top[c]), s = subOk ? _tfTxt(sub[c]) : '';
+    var l = (t && s && _tfNorm(t) !== _tfNorm(s)) ? t + ' · ' + s : (t || s);
+    im.labels.push(l || ('Coluna ' + _tfLetra(c)));
+  }
+}
+// Sugere as colunas pelo nome do cabeçalho. A COLUNA DE PREÇO nunca é lembrada da tabela anterior: sempre escolhida por quem anexa.
+function _tfImpSugerir() {
+  var im = _tf.imp, L = im.labels.map(_tfNorm);
+  function acha(fn) { for (var i = 0; i < L.length; i++) if (fn(L[i])) return i; return -1; }
+  im.map = {
+    cod: acha(function (h) { return /^cod/.test(h) && !/ean|dun|cliente|pedido|barra/.test(h); }),
+    prod: acha(function (h) { return /^(produto|descri)/.test(h); }),
+    preco: acha(function (h) { return /(^|[^a-z])(preco|precos|valor)([^a-z]|$)/.test(h) && !/conv/.test(h); }),
+    base: acha(function (h) { return /convers/.test(h); }),
+    ean: acha(function (h) { return /^ean/.test(h) && !/dun/.test(h); }),
+    uncx: acha(function (h) { return /(pecas|pcs|un|unid).*(cx|caixa)|qtd.*cx|qtde.*cx/.test(h); })
+  };
+  if (im.map.base < 0) im.map.base = acha(function (h) { return /^(unid|unidade|un)([^a-z]|$)/.test(h); });
+  im.baseModo = im.map.base >= 0 ? 'col' : '';
+  var ultima = _tf.lista.filter(function (t) { return t.forn === im.forn && t.map; }).sort(function (a, b) { return a.criadoEm < b.criadoEm ? 1 : -1; })[0];
+  im.lembrou = false;
+  if (ultima && ultima.map) {
+    ['cod', 'prod', 'ean', 'uncx', 'base'].forEach(function (k) {
+      var nome = ultima.map[k]; if (!nome) return;
+      var ix = im.labels.indexOf(nome); if (ix >= 0) { im.map[k] = ix; im.lembrou = true; }
+    });
+    if (ultima.map.baseModo) { if (ultima.map.baseModo === 'col') { if (im.map.base >= 0) im.baseModo = 'col'; } else { im.baseModo = ultima.map.baseModo; im.lembrou = true; } }
+  }
+}
+function _tfImpSetMap(k, v) { _tf.imp.map[k] = (v === '' ? -1 : parseInt(v, 10)); _tfImpRender(); }
+function _tfImpSetCab(v) {
+  var n = parseInt(v, 10); var im = _tf.imp;
+  if (!(n >= 1 && n <= im.aoa.length)) { _tfImpRender(); return; }
+  im.cab = n - 1; _tfImpRotulos(); _tfImpSugerir(); _tfImpRender();
+}
+function _tfNum(v) {
+  if (typeof v === 'number') return isFinite(v) ? v : NaN;
+  var s = _tfTxt(v).replace(/R\$/gi, '').replace(/\s/g, '');
+  if (s === '' || !/^-?[\d.,]+$/.test(s)) return NaN;
+  if (s.indexOf(',') !== -1) s = s.replace(/\./g, '').replace(',', '.');
+  else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, '');
+  var n = parseFloat(s); return isFinite(n) ? n : NaN;
+}
+// Base do preço: KG, UND (inclui PC/UN) ou CX. Texto que não for reconhecido (ou que cite duas bases) vira ERRO: o sistema não adivinha.
+function _tfBaseDe(t) {
+  var s = _tfNorm(t), hits = [];
+  if (/(^|[^a-z])cx([^a-z]|$)|caixa/.test(s)) hits.push('CX');
+  if (/(^|[^a-z])kg([^a-z]|$)|quilo/.test(s)) hits.push('KG');
+  if (/(^|[^a-z])(un|und|unid|unidade|pc|pcs|peca|pecas|pct|pacote|sache|fd|pote)([^a-z]|$)/.test(s)) hits.push('UND');
+  return hits.length === 1 ? hits[0] : null;
+}
+// Preço sempre com 2 casas, arredondando PARA CIMA (44,275 vira 44,28; 69,33 continua 69,33). Os centavos são tratados em inteiros para não errar por causa de 0,000000001.
+function _tfCeil2(n) { return Math.ceil(Math.round(n * 1e6) / 1e4) / 100; }
+function _tfCodNorm(c) { var s = _tfTxt(c); return /^\d+$/.test(s) ? s.replace(/^0+(?=.)/, '') : s.toLowerCase(); }
+function _tfImpErro(m) { _tf.imp.erro = m; _tfImpRender(); }
+function _tfImpConferir() {
+  var im = _tf.imp; im.erro = '';
+  if (!im.forn) return _tfImpErro('Escolha o fornecedor.');
+  if (!_tfTxt(im.nome)) return _tfImpErro('Dê um nome à tabela (ex.: São Vicente - AS).');
+  if (!im.vig) return _tfImpErro('Informe a data em que a tabela passa a valer.');
+  if (im.map.cod < 0 || im.map.prod < 0 || im.map.preco < 0) return _tfImpErro('Escolha as colunas Cód. fábrica, Produto e Preço.');
+  if (!im.baseModo) return _tfImpErro('Diga qual é a base do preço (coluna da planilha, sempre KG, sempre UND ou sempre CX).');
+  if (im.baseModo === 'col' && im.map.base < 0) return _tfImpErro('Escolha a coluna que diz a base do preço (KG, UND, CX).');
+  var dup = _tf.lista.some(function (t) { return t.forn === im.forn && _tfNorm(t.nome) === _tfNorm(im.nome) && t.vig === im.vig; });
+  if (dup) return _tfImpErro('Já existe uma tabela com esse nome e essa data de início para este fornecedor. Mude o nome ou a data, ou exclua a antiga.');
+  var porCod = {};
+  getProdutos().filter(function (p) { return String(p.fornecedor) === String(im.forn); }).forEach(function (p) {
+    var k = _tfCodNorm(p.codigo); if (k) (porCod[k] = porCod[k] || []).push(p);
+  });
+  var out = [], vistos = {};
+  try {
+  for (var r = im.dataIni; r < im.aoa.length; r++) {
+    var row = im.aoa[r] || [], cod = _tfTxt(row[im.map.cod]), pr = row[im.map.preco];
+    // sem preço = célula vazia ou texto do tipo "-", "s/p", "consultar" (a linha é cadastrada mesmo assim, só sinalizada)
+    var semPrecoTxt = (pr === '' || pr == null || _tfTxt(pr) === '' || /^([-–—]+|n\/?d|s\/?p|sem preco|a? ?consultar)$/.test(_tfNorm(pr)));
+    var base = { lin: r + 1, cod: cod, desc: _tfTxt(row[im.map.prod]), baseTxt: im.baseModo === 'col' ? _tfTxt(row[im.map.base]) : '', preco: null, base: null, uncx: null, ean: '', st: 'ok', msg: '' };
+    if (!cod && semPrecoTxt) continue;
+    // título de categoria: tem texto na coluna do código mas não tem nome de produto nem preço
+    if (semPrecoTxt && !base.desc) { base.st = 'ign'; base.msg = 'ignorada (título ou linha sem produto)'; out.push(base); continue; }
+    if (!cod) { base.st = 'erro'; base.msg = 'tem preço mas está sem código'; out.push(base); continue; }
+    var n = semPrecoTxt ? null : _tfNum(pr);
+    if (!semPrecoTxt && (isNaN(n) || n < 0)) { base.st = 'erro'; base.msg = 'preço inválido: "' + _tfTxt(pr) + '"'; out.push(base); continue; }
+    var semPreco = semPrecoTxt || n === 0;
+    if (!semPreco) base.preco = _tfCeil2(n);
+    base.base = im.baseModo === 'col' ? _tfBaseDe(base.baseTxt) : im.baseModo;
+    if (!base.base && !semPreco) { base.st = 'erro'; base.msg = 'base do preço não reconhecida: "' + base.baseTxt + '"'; out.push(base); continue; }
+    var kc = _tfCodNorm(cod);
+    var v0 = vistos[kc];
+    if (v0) {
+      // mesmo código, mesmo preço e mesma base = produto listado duas vezes na planilha: entra uma vez só; preço diferente = erro
+      if (v0.preco === base.preco && v0.base === base.base) { base.st = 'ign'; base.msg = 'ignorada: repetida igual à linha ' + v0.lin; }
+      else { base.st = 'erro'; base.msg = 'código repetido com preço ou base diferente da linha ' + v0.lin; }
+      out.push(base); continue;
+    }
+    vistos[kc] = { lin: r + 1, preco: base.preco, base: base.base };
+    if (im.map.uncx >= 0) { var u = _tfNum(row[im.map.uncx]); base.uncx = (isNaN(u) || u <= 0) ? null : u; }
+    if (im.map.ean >= 0) base.ean = _tfTxt(row[im.map.ean]);
+    var ps = porCod[kc] || [];
+    var ativos = ps.filter(function (p) { return (p.ativo || 'Sim') !== 'Não'; });
+    var lig;
+    if (ps.length === 0) { base.st = 'aviso'; lig = 'não encontrado no cadastro de produtos'; }
+    else if (ativos.length > 1) { base.st = 'aviso'; lig = 'código repetido no cadastro de produtos'; }
+    else if (ativos.length === 0) { base.st = 'aviso'; lig = 'produto inativo: ' + (ps[0].nome || ''); base.prodId = ps[0].id; }
+    else { lig = 'ligado a ' + (ativos[0].nome || ''); base.prodId = ativos[0].id; }
+    if (semPreco) { base.st = 'semp'; base.msg = 'SEM PREÇO' + (n === 0 ? ' (zerado na planilha)' : '') + ' · ' + lig; }
+    else base.msg = lig;
+    out.push(base);
+  }
+  } catch (err) { return _tfImpErro('Erro ao conferir a planilha: ' + (err && err.message ? err.message : err) + '. Nada foi gravado.'); }
+  im.linhas = out; im.fase = 'conf';
+  im.filtro = out.some(function (l) { return l.st === 'erro' || l.st === 'aviso' || l.st === 'semp'; }) ? 'problemas' : 'todas';
+  _tfImpRender();
+}
+function _tfImpRender() {
+  var im = _tf.imp, el = document.getElementById('tf-imp-corpo'), bt = document.getElementById('tf-imp-gravar');
+  if (!im || !el) return;
+  var lab = 'font-size:11px;font-weight:600;color:#475569;display:block;margin-bottom:5px';
+  var inp = 'width:100%;height:34px;border:1px solid #e2e8f0;border-radius:8px;padding:0 10px;font-size:12.5px;background:#fff;color:#1e293b;box-sizing:border-box';
+  var h = '';
+  if (im.erro) h += '<div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:9px;padding:9px 13px;font-size:12px;margin-bottom:12px">' + _tfEsc(im.erro) + '</div>';
+  if (im.fase !== 'conf') {
+    h += '<div style="display:grid;grid-template-columns:1.2fr 1.4fr 1fr;gap:12px;margin-bottom:12px">'
+      + '<div><label style="' + lab + '">Fornecedor *</label><select style="' + inp + '" onchange="_tf.imp.forn=this.value;if(_tf.imp.wb)_tfImpSugerir();_tfImpRender()"><option value="">Escolha...</option>'
+      + _tfFornecedores().map(function (f) { return '<option value="' + _tfEsc(String(f.id)) + '"' + (String(f.id) === im.forn ? ' selected' : '') + '>' + _tfEsc(_tfFornNome(f.id)) + '</option>'; }).join('') + '</select></div>'
+      + '<div><label style="' + lab + '">Nome da tabela *</label><input type="text" style="' + inp + '" value="' + _tfEsc(im.nome) + '" oninput="_tf.imp.nome=this.value" placeholder="Ex.: São Vicente - AS"></div>'
+      + '<div><label style="' + lab + '">Vale a partir de *</label><input type="date" style="' + inp + '" value="' + _tfEsc(im.vig) + '" onchange="_tf.imp.vig=this.value"></div></div>';
+    h += '<div style="border:2px dashed #cbd5e1;border-radius:10px;padding:14px;text-align:center;background:#f8fafc;margin-bottom:14px">'
+      + (im.arquivo ? '<b style="color:#272A4A">' + _tfEsc(im.arquivo) + '</b> · ' : '<span style="color:#64748b">Nenhum arquivo escolhido · </span>')
+      + '<button onclick="document.getElementById(\'tf-imp-file\').click()" style="background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:7px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer">' + (im.arquivo ? 'Trocar arquivo' : 'Escolher o Excel') + '</button></div>';
+  }
+  if (im.fase === 'map') {
+    var op = function (sel) { return '<option value="">— nenhuma —</option>' + im.labels.map(function (l, i) { return '<option value="' + i + '"' + (sel === i ? ' selected' : '') + '>' + _tfLetra(i) + ' · ' + _tfEsc(l) + '</option>'; }).join(''); };
+    var sel = function (k, titulo, obrigatorio) { return '<div><label style="' + lab + '">' + titulo + (obrigatorio ? ' *' : '') + '</label><select style="' + inp + '" onchange="_tfImpSetMap(\'' + k + '\',this.value)">' + op(im.map[k]) + '</select></div>'; };
+    h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">'
+      + '<div><label style="' + lab + '">Aba da planilha</label><select style="' + inp + '" onchange="_tf.imp.aba=this.value;_tfImpCarregarAba();_tfImpRender()">' + im.wb.SheetNames.map(function (n) { return '<option' + (n === im.aba ? ' selected' : '') + '>' + _tfEsc(n) + '</option>'; }).join('') + '</select></div>'
+      + '<div><label style="' + lab + '">Linha do cabeçalho</label><input type="number" min="1" style="' + inp + '" value="' + (im.cab + 1) + '" onchange="_tfImpSetCab(this.value)"></div>'
+      + '<div style="font-size:11px;color:#64748b;align-self:end;padding-bottom:8px">Os dados começam na linha ' + (im.dataIni + 1) + '.</div></div>';
+    h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">'
+      + sel('cod', 'Cód. fábrica', true) + sel('prod', 'Produto', true) + sel('preco', 'Coluna de preço', true)
+      + '<div><label style="' + lab + '">Base do preço *</label><select style="' + inp + '" onchange="_tf.imp.baseModo=this.value;_tfImpRender()">'
+      + [['', 'Escolha...'], ['col', 'Está numa coluna da planilha'], ['KG', 'Sempre KG'], ['UND', 'Sempre UND / PC'], ['CX', 'Sempre CX']].map(function (o) { return '<option value="' + o[0] + '"' + (im.baseModo === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'
+      + (im.baseModo === 'col' ? sel('base', 'Coluna da base do preço', true) : '<div></div>')
+      + '<div></div>'
+      + sel('uncx', 'Un/cx (opcional)', false) + sel('ean', 'EAN (opcional)', false) + '<div></div></div>';
+    if (im.lembrou) h += '<div style="font-size:11.5px;color:#64748b;margin-bottom:10px">Algumas colunas vieram da última tabela deste fornecedor. A coluna de preço você escolhe sempre.</div>';
+    h += '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#64748b;margin:6px 0">Primeiras linhas lidas com as colunas escolhidas</div>';
+    var amostra = [];
+    for (var r = im.dataIni; r < im.aoa.length && amostra.length < 4; r++) {
+      var row = im.aoa[r] || []; if (_tfTxt(row[im.map.cod]) === '' || (im.map.preco >= 0 && _tfTxt(row[im.map.preco]) === '')) continue; amostra.push(row);
+    }
+    var thx = 'text-align:left;padding:7px 10px;background:#f1f5f9;color:#475569;font-size:10px;text-transform:uppercase;letter-spacing:.05em';
+    h += '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="' + thx + '">Cód. fábrica</th><th style="' + thx + '">Produto</th><th style="' + thx + '">Preço</th>' + (im.baseModo === 'col' ? '<th style="' + thx + '">Base</th>' : '') + '</tr></thead><tbody>'
+      + (amostra.map(function (row) { return '<tr><td style="padding:6px 10px;border-top:1px solid #f1f5f9;font-size:12.5px">' + _tfEsc(im.map.cod >= 0 ? row[im.map.cod] : '') + '</td><td style="padding:6px 10px;border-top:1px solid #f1f5f9;font-size:12.5px">' + _tfEsc(im.map.prod >= 0 ? row[im.map.prod] : '') + '</td><td style="padding:6px 10px;border-top:1px solid #f1f5f9;font-size:12.5px">' + _tfEsc(im.map.preco >= 0 ? row[im.map.preco] : '') + '</td>' + (im.baseModo === 'col' ? '<td style="padding:6px 10px;border-top:1px solid #f1f5f9;font-size:12.5px">' + _tfEsc(im.map.base >= 0 ? row[im.map.base] : '') + '</td>' : '') + '</tr>'; }).join('') || '<tr><td colspan="4" style="padding:10px;color:#94a3b8;font-size:12px">Nenhuma linha com código e preço nas colunas escolhidas.</td></tr>')
+      + '</tbody></table>';
+    h += '<div style="margin-top:14px;text-align:right"><button onclick="_tfImpConferir()" style="background:#272A4A;color:#fff;border:none;border-radius:8px;padding:9px 20px;font-size:12px;font-weight:700;cursor:pointer">Conferir tabela</button></div>';
+  }
+  if (im.fase === 'conf') {
+    var L = im.linhas, cnt = { ok: 0, aviso: 0, erro: 0, ign: 0, semp: 0 }; L.forEach(function (l) { cnt[l.st]++; });
+    var kp = function (n, t, cor) { return '<div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px"><b style="display:block;font-size:18px;color:' + cor + '">' + n + '</b><span style="font-size:10.5px;color:#64748b">' + t + '</span></div>'; };
+    h += '<div style="font-size:12.5px;margin-bottom:10px"><b>' + _tfEsc(_tfFornNome(im.forn)) + '</b> · ' + _tfEsc(im.nome) + ' · vale a partir de ' + _tfDataBR(im.vig) + ' · coluna de preço: <b>' + _tfEsc(im.labels[im.map.preco]) + '</b> · base: <b>' + (im.baseModo === 'col' ? 'coluna ' + _tfEsc(im.labels[im.map.base]) : 'sempre ' + im.baseModo) + '</b></div>'
+      + '<div style="font-size:11.5px;color:#64748b;margin-bottom:10px">Os preços são gravados com 2 casas, sempre arredondando para cima (ex.: 44,275 vira 44,28).</div>'
+      + '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px">'
+      + kp(cnt.ok + cnt.aviso + cnt.semp, 'Itens a gravar', '#272A4A') + kp(cnt.ok, 'Ligados ao produto', '#166534') + kp(cnt.aviso, 'Sem ligação (gravam mesmo assim)', '#b45309') + kp(cnt.semp, 'SEM PREÇO (gravam sem preço)', cnt.semp ? '#c2410c' : '#64748b') + kp(cnt.ign, 'Ignoradas (títulos e repetidas iguais)', '#64748b') + kp(cnt.erro, 'Com erro (impedem gravar)', cnt.erro ? '#b91c1c' : '#64748b') + '</div>';
+    if (cnt.erro) {
+      var errosL = L.filter(function (l) { return l.st === 'erro'; });
+      h += '<div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:9px;padding:9px 13px;font-size:12px;margin-bottom:10px"><b>' + cnt.erro + ' linha(s) com erro. Com erro, o sistema não grava nada.</b> Corrija a planilha (ou as colunas escolhidas) e leia de novo.<ul style="margin:6px 0 0 18px;padding:0">'
+        + errosL.slice(0, 8).map(function (l) { return '<li>linha ' + l.lin + ' (cód. ' + _tfEsc(l.cod || '—') + '): ' + _tfEsc(l.msg) + '</li>'; }).join('') + (errosL.length > 8 ? '<li>... e mais ' + (errosL.length - 8) + '</li>' : '') + '</ul></div>';
+    }
+    if (cnt.semp) h += '<div style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:9px;padding:9px 13px;font-size:12px;margin-bottom:10px"><b>' + cnt.semp + ' item(ns) sem preço na planilha.</b> Eles serão cadastrados mesmo assim, sem preço, e ficam sinalizados na tabela.</div>';
+    h += '<div style="display:flex;gap:8px;margin-bottom:8px;align-items:center">'
+      + ['todas:Todas', 'problemas:Só o que precisa de atenção'].map(function (o) { var p = o.split(':'), on = im.filtro === p[0]; return '<span onclick="_tf.imp.filtro=\'' + p[0] + '\';_tfImpRender()" style="border:1px solid ' + (on ? '#272A4A' : '#cbd5e1') + ';background:' + (on ? '#272A4A' : '#fff') + ';color:' + (on ? '#fff' : '#272A4A') + ';border-radius:20px;padding:4px 12px;font-size:11.5px;cursor:pointer">' + p[1] + '</span>'; }).join('')
+      + '<span style="flex:1"></span><button onclick="_tf.imp.fase=\'map\';_tfImpRender()" style="background:#fff;color:#475569;border:1px solid #cbd5e1;border-radius:7px;padding:5px 12px;font-size:11.5px;cursor:pointer">← Ajustar colunas</button></div>';
+    var vis = L.filter(function (l) { return im.filtro === 'todas' || l.st === 'erro' || l.st === 'aviso' || l.st === 'semp'; });
+    var thc = 'text-align:left;padding:8px 10px;background:#272A4A;color:#fff;font-size:10px;text-transform:uppercase;letter-spacing:.05em;position:sticky;top:0';
+    var tdc = 'padding:6px 10px;border-top:1px solid #f1f5f9;font-size:12.5px';
+    var cor = { ok: '#166534', aviso: '#92400e', erro: '#991b1b', ign: '#94a3b8', semp: '#c2410c' }, fundo = { ok: '', aviso: 'background:#fffbeb', erro: 'background:#fef2f2', ign: '', semp: 'background:#fff7ed' };
+    h += '<div style="max-height:46vh;overflow:auto;border:1px solid #e2e8f0;border-radius:8px"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="' + thc + '">Linha</th><th style="' + thc + '">Cód. fábrica</th><th style="' + thc + '">Produto na planilha</th><th style="' + thc + '">Base</th><th style="' + thc + ';text-align:right">Preço</th><th style="' + thc + ';text-align:right">Un/cx</th><th style="' + thc + '">Situação</th></tr></thead><tbody>'
+      + vis.slice(0, 1500).map(function (l) {
+        return '<tr style="' + fundo[l.st] + '"><td style="' + tdc + ';color:#94a3b8">' + l.lin + '</td><td style="' + tdc + '">' + _tfEsc(l.cod) + '</td><td style="' + tdc + '">' + _tfEsc(l.desc) + '</td><td style="' + tdc + '">' + _tfEsc(l.base || l.baseTxt) + '</td>'
+          + '<td style="' + tdc + ';text-align:right;font-weight:600">' + (l.preco != null ? _tfBR(l.preco, 2) : (l.st === 'semp' ? '<span style="color:#c2410c">SEM PREÇO</span>' : '')) + '</td><td style="' + tdc + ';text-align:right;color:#64748b">' + (l.uncx == null ? '' : _tfBR(l.uncx, 0)) + '</td>'
+          + '<td style="' + tdc + ';color:' + cor[l.st] + ';' + (l.st === 'erro' || l.st === 'semp' ? 'font-weight:600' : '') + '">' + _tfEsc(l.msg) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' + (vis.length > 1500 ? '<div style="font-size:11px;color:#64748b;margin-top:6px">Mostrando as primeiras 1.500 linhas de ' + vis.length + '.</div>' : '');
+  }
+  el.innerHTML = h;
+  if (bt) {
+    bt.style.display = im.fase === 'conf' ? 'inline-block' : 'none';   // sempre visível na conferência: com erro, o clique explica por que não grava
+    bt.textContent = im.gravando ? 'Gravando...' : 'Gravar tabela';
+  }
+}
+function _tfImpGravar() {
+  var im = _tf.imp; if (!im || im.gravando || im.fase !== 'conf') return;
+  var itens = im.linhas.filter(function (l) { return l.st === 'ok' || l.st === 'aviso' || l.st === 'semp'; });
+  var nErros = im.linhas.filter(function (l) { return l.st === 'erro'; }).length;
+  if (nErros) { im.filtro = 'problemas'; _tfImpRender(); alert('Não dá para gravar: há ' + nErros + ' linha(s) com erro (em vermelho). Corrija a planilha ou as colunas escolhidas e leia de novo. Nada foi gravado.'); return; }
+  if (!itens.length) { alert('Não há nenhum item para gravar. Confira as colunas escolhidas.'); return; }
+  if (typeof SB === 'undefined') { alert('Sem conexão com o banco. Nada foi gravado.'); return; }
+  var payload = itens.map(function (l) { return { linha: l.lin, codigo: l.cod, descricao: l.desc, base: l.base, preco: l.preco, un_cx: l.uncx, ean: l.ean || null, produto: l.prodId ? String(l.prodId) : null }; });
+  var nomeBase = function (k) { return k >= 0 ? im.labels[k] : null; };
+  var tabela = { nome: _tfTxt(im.nome), vigencia: im.vig, coluna_preco: im.labels[im.map.preco], arquivo: im.arquivo,
+    mapeamento: { cod: nomeBase(im.map.cod), prod: nomeBase(im.map.prod), ean: nomeBase(im.map.ean), uncx: nomeBase(im.map.uncx), base: nomeBase(im.map.base), baseModo: im.baseModo } };
+  im.gravando = true; _tfImpRender();
+  SB.rpc('gravar_tabela_fornecedor', { p_fornecedor: im.forn, p_tabela: tabela, p_itens: payload, p_usuario: (_appUsuarioAtual && _appUsuarioAtual.nome) || '' }).then(function (r) {
+    im.gravando = false;
+    if (r.error) { alert('Não foi possível gravar a tabela: ' + _tfErroBanco(r.error) + '\n\nNada foi salvo.'); _tfImpRender(); return; }
+    var res = r.data || {};
+    if (Number(res.itens) !== payload.length) alert('Atenção: o sistema enviou ' + payload.length + ' itens e o banco confirmou ' + res.itens + '. Abra a tabela na lista e confira antes de usar.');
+    var nome = tabela.nome, n = payload.length, forn = im.forn;
+    _tf.imp = null; document.getElementById('modal-tab-forn-imp').style.display = 'none';
+    _tf.fornSel = forn;
+    _tfCarregar(function () { _tfRenderLista(); _tfMsg('Tabela "' + nome + '" gravada com ' + n + ' itens.'); });
+  }, function (e) { im.gravando = false; alert('Não foi possível gravar a tabela: ' + _tfErroBanco(e) + '\n\nNada foi salvo.'); _tfImpRender(); });
 }
 
 // Paleta de gradientes para avatares sem foto
