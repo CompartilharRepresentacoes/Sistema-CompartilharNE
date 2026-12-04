@@ -4624,7 +4624,8 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
       </div>
       <div id="tg-msg" style="display:none;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;font-size:12.5px;margin-bottom:10px"></div>
       <div style="background:#fff;border-radius:12px;padding:16px 18px;box-shadow:0 2px 10px rgba(20,35,80,.08);margin-bottom:12px">
-        <div style="font-size:12px;font-weight:700;color:#272A4A;margin-bottom:10px">1. Escolha</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><div style="font-size:12px;font-weight:700;color:#272A4A">1. Escolha</div>
+          <button onclick="_tgHistAbrir()" style="background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:700;cursor:pointer"><i class="ti ti-history"></i> Histórico de tabelas geradas</button></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end">
           <div><label class="tg-lb">Fábrica</label><select id="tg-forn" class="tg-in" onchange="_tgTrocouForn()"></select></div>
           <div><label class="tg-lb">Escolher por</label>
@@ -4651,6 +4652,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
         #page-tabpreco-gerar .tg-tb th{background:#272A4A;color:#fff;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:8px 9px;text-align:left;position:sticky;top:0;z-index:1}
         #page-tabpreco-gerar .tg-tb td{padding:6px 9px;border-top:1px solid #f1f5f9;font-size:12px;vertical-align:middle}
         #page-tabpreco-gerar .tg-pr{width:92px;text-align:right;padding:5px 6px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px}
+        #page-tabpreco-gerar .tg-pc{width:66px;text-align:right;padding:5px 6px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px}
         #page-tabpreco-gerar .tg-un{padding:4px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;background:#fff}
       </style>
       <div id="tg-res"></div>
@@ -8032,6 +8034,19 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
     </div>
   </div>
 </div>
+<div id="modal-tg-hist" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:12px;width:100%;max-width:1100px;max-height:90vh;box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden;display:flex;flex-direction:column">
+    <div style="background:linear-gradient(90deg,#D82621,#DE7926) bottom/100% 3px no-repeat,linear-gradient(135deg,#272A4A,#3d4180);padding:14px 18px;display:flex;align-items:center;gap:10px;flex-shrink:0">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:700;color:#fff">Histórico de tabelas geradas</div>
+        <div style="font-size:10.5px;color:rgba(255,255,255,.6)">As 200 mais recentes. Abra na tela para alterar ou baixe o Excel de novo.</div>
+      </div>
+      <button onclick="_tgHistFechar()" style="background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:13px;flex-shrink:0">&times;</button>
+    </div>
+    <div id="tg-hist-corpo" style="padding:0 8px 14px;overflow:auto;flex:1"></div>
+  </div>
+</div>
+
 <div id="modal-tab-forn-ver" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;align-items:center;justify-content:center">
   <div style="background:#fff;border-radius:12px;width:100%;max-width:900px;max-height:90vh;box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden;display:flex;flex-direction:column">
     <div style="background:linear-gradient(90deg,#D82621,#DE7926) bottom/100% 3px no-repeat,linear-gradient(135deg,#272A4A,#3d4180);padding:14px 18px;display:flex;align-items:center;gap:10px;flex-shrink:0">
@@ -11837,7 +11852,7 @@ function _tfImpGravar() {
 
 // ═══ Gerar Tabela de Preço do cliente (a partir da tabela do fornecedor) ═══
 // Itens: tabela do fornecedor (preço) + cadastro de SKU da rede (Dados Representadas: código do cliente e forma de faturar).
-var _tg = { forn: '', tipo: 'rede', rede: '', tabId: '', itens: [], linhas: null, cache: {}, cols: { sku: true, ean: false, uncx: true, pesocx: true }, info: null };
+var _tg = { ajusteGeral: 0, forn: '', tipo: 'rede', rede: '', tabId: '', itens: [], linhas: null, cache: {}, cols: { sku: true, ean: false, uncx: true, pesocx: true }, info: null };
 
 function _tgMsg(t, erro) {
   var el = document.getElementById('tg-msg'); if (!el) return;
@@ -11987,7 +12002,13 @@ function _tgCalc(l, forma) {
 function _tgAplicar(l) {
   var c = _tgCalc(l, l.forma);
   l.calc = c.v; l.erroCalc = c.erro || '';
-  if (!l.editado) l.preco = c.v;
+  // preço final = preço da tabela na forma de faturar + % de ajuste, sempre arredondado para cima (2 casas)
+  if (!l.editado) l.preco = l.calc == null ? null : _tfCeil2(l.calc * (1 + (l.pct || 0) / 100));
+}
+// % mostrado na tela: o digitado, ou (se o preço foi digitado à mão) quanto o preço digitado representa sobre a tabela
+function _tgPct(l) {
+  if (l.editado) return (l.calc && l.preco != null) ? Math.round((l.preco / l.calc - 1) * 10000) / 100 : null;
+  return l.pct || 0;
 }
 function _tgFetchItens(id, cb) {
   if (_tg.cache[id]) { cb(null, _tg.cache[id]); return; }
@@ -12021,7 +12042,7 @@ function _tgMontar() {
       if (escopo === 'cad' && !sku) return;
       var fat = _tgFatores(p, it);
       var forma = _tgFormaNorm(sku && sku.forma) || _tgFormaNorm(it.base_preco) || 'CX';
-      var l = { cod: it.codigo_fabrica, nome: _cpSemColchetes((p && p.nome) || it.descricao || ''), sku: sku ? String(sku.sku || '') : '', ean: (p && p.ean) || it.ean || '',
+      var l = { pct: 0, cod: it.codigo_fabrica, nome: _cpSemColchetes((p && p.nome) || it.descricao || ''), sku: sku ? String(sku.sku || '') : '', ean: (p && p.ean) || it.ean || '',
         base: it.base_preco || '', precoBase: it.preco == null ? null : Number(it.preco), undCx: fat.undCx, pesoCx: fat.pesoCx, forma: forma, formaOrig: forma,
         editado: false, inc: true, avisos: [], semProd: !p };
       if (!p) l.avisos.push('Código da fábrica não encontrado no cadastro de produtos');
@@ -12033,13 +12054,13 @@ function _tgMontar() {
         var p = porId[String(s.prodId)]; if (!p || usados[String(p.id)]) return;
         usados[String(p.id)] = 1;
         var fat = _tgFatores(p, null);
-        var l = { cod: p.codigo, nome: _cpSemColchetes(p.nome || ''), sku: String(s.sku || ''), ean: p.ean || '', base: '', precoBase: null, undCx: fat.undCx, pesoCx: fat.pesoCx,
+        var l = { pct: 0, cod: p.codigo, nome: _cpSemColchetes(p.nome || ''), sku: String(s.sku || ''), ean: p.ean || '', base: '', precoBase: null, undCx: fat.undCx, pesoCx: fat.pesoCx,
           forma: _tgFormaNorm(s.forma) || 'CX', formaOrig: _tgFormaNorm(s.forma) || 'CX', editado: false, inc: true, avisos: ['Item cadastrado na rede, mas não está na tabela do fornecedor'], semProd: false };
         _tgAplicar(l); linhas.push(l);
       });
     }
     linhas.sort(function (a, b) { return String(a.cod).localeCompare(String(b.cod), 'pt-BR', { numeric: true }); });
-    _tg.linhas = linhas;
+    _tg.linhas = linhas; _tg.ajusteGeral = 0;
     _tg.cols.sku = linhas.some(function (l) { return l.sku; });
     _tg.info = { rede: rede, cod: _tgCodForn(rede), tab: tab, forn: getFornecedores().find(function (f) { return String(f.id) === _tg.forn; }) || {} };
     if (!linhas.length) _tgMsg('Nenhum item para montar. Confira se a rede tem itens cadastrados no Dados Representadas ou use "Todos os itens da tabela".', true);
@@ -12065,10 +12086,14 @@ function _tgRender() {
     + '<div style="text-align:center"><div style="font-size:16px;font-weight:800;color:#272A4A">TABELA DE PREÇO - ' + _tfEsc(_cpSemColchetes(info.forn.nome_fantasia || info.forn.razao_social || '').toUpperCase()) + '</div>'
     + '<div style="font-size:12px;color:#475569;margin-top:2px">' + _tfEsc(info.rede.nome.toUpperCase()) + (codForn ? ' - (' + _tfEsc(codForn) + ')' : '') + '</div></div>'
     + '<div style="width:80px;height:64px;display:flex;align-items:center;justify-content:flex-end">' + logo(info.rede.foto) + '</div></div>'
+    + '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:12px;color:#334155"><b style="color:#272A4A">Ajuste para todos os itens marcados:</b>'
+    + '<input id="tg-pct-geral" class="tg-pc" value="' + (_tg.ajusteGeral ? _tfBR(_tg.ajusteGeral, 2) : '') + '" placeholder="0,00" onkeydown="if(event.key===\'Enter\')_tgAplicarTodos()"> %'
+    + '<button onclick="_tgAplicarTodos()" style="background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer">Aplicar a todos</button>'
+    + '<span style="color:#64748b">Ex.: 5 aumenta 5%; -3 desconta 3%. O preço final sempre arredonda para cima.</span></div>'
     + '<div style="margin-bottom:10px"><b style="font-size:12px;color:#272A4A;margin-right:10px">Colunas que saem na planilha:</b>'
     + chk('sku', 'Cód. Cliente (SKU/PLU)') + chk('ean', 'EAN') + chk('uncx', 'Un/cx') + chk('pesocx', 'Peso cx') + '</div>'
     + '<div id="tg-tabela"></div>'
-    + '<div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap"><span style="font-size:12px;color:#64748b">Confira a tela. Linha amarela = preço editado à mão; linha vermelha = precisa de atenção. Itens desmarcados não saem na planilha.</span>'
+    + '<div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap"><span style="font-size:12px;color:#64748b">Confira a tela. Linha amarela = preço digitado à mão (o % mostra quanto isso representa); linha vermelha = precisa de atenção. Itens desmarcados não saem na planilha.</span>'
     + '<button onclick="_tgDesfazer()" style="margin-left:auto;background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:8px;padding:9px 16px;font-size:12px;font-weight:700;cursor:pointer">Desfazer edições</button>'
     + '<button onclick="_tgBaixar()" style="background:#DE7926;color:#fff;border:0;border-radius:8px;padding:9px 20px;font-size:12px;font-weight:700;cursor:pointer">Baixar Excel</button></div></div>';
   _tgRenderTabela();
@@ -12077,7 +12102,7 @@ function _tgRender() {
 function _tgRenderTabela() {
   var box = document.getElementById('tg-tabela'), L = _tg.linhas; if (!box || !L) return;
   var c = _tg.cols;
-  var th = '<th style="width:34px"></th><th>Cód. fábrica</th>' + (c.sku ? '<th>Cód. Cliente</th>' : '') + '<th>Produto</th>' + (c.ean ? '<th>EAN</th>' : '') + (c.uncx ? '<th style="text-align:center">Un/cx</th>' : '') + (c.pesocx ? '<th style="text-align:center">Peso cx</th>' : '') + '<th style="text-align:center">Faturar em</th><th style="text-align:right">Preço</th>';
+  var th = '<th style="width:34px"></th><th>Cód. fábrica</th>' + (c.sku ? '<th>Cód. Cliente</th>' : '') + '<th>Produto</th>' + (c.ean ? '<th>EAN</th>' : '') + (c.uncx ? '<th style="text-align:center">Un/cx</th>' : '') + (c.pesocx ? '<th style="text-align:center">Peso cx</th>' : '') + '<th style="text-align:center">Faturar em</th><th style="text-align:right">Preço da tabela</th><th style="text-align:right">% ajuste</th><th style="text-align:right">Preço final</th>';
   var rows = L.map(function (l, i) {
     var prob = _tgProblema(l), bg = !l.inc ? '#f8fafc' : prob ? '#fef2f2' : l.editado ? '#fefce8' : '#fff';
     var msg = []; if (l.erroCalc && l.preco == null) msg.push(l.erroCalc); else if (l.erroCalc && l.editado) msg.push('Preço digitado à mão (' + l.erroCalc.toLowerCase() + ')');
@@ -12090,7 +12115,9 @@ function _tgRenderTabela() {
       + (c.uncx ? '<td style="text-align:center">' + (l.undCx ? _tfBR(l.undCx, l.undCx % 1 ? 3 : 0) : '—') + '</td>' : '')
       + (c.pesocx ? '<td style="text-align:center">' + (l.pesoCx ? _tfBR(l.pesoCx, 3) : '—') + '</td>' : '')
       + '<td style="text-align:center"><select class="tg-un" onchange="_tgUn(' + i + ',this.value)">' + ['CX', 'UND', 'KG'].map(function (u) { return '<option' + (u === l.forma ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></td>'
-      + '<td style="text-align:right"><input class="tg-pr" value="' + (l.preco == null ? '' : _tfBR(l.preco, 2)) + '" placeholder="sem preço" onchange="_tgPreco(' + i + ',this.value)"></td></tr>';
+      + '<td style="text-align:right;color:#64748b">' + (l.calc == null ? '—' : 'R$ ' + _tfBR(l.calc, 2)) + '</td>'
+      + '<td style="text-align:right"><input class="tg-pc" value="' + (_tgPct(l) == null ? '' : _tfBR(_tgPct(l), 2)) + '"' + (l.editado ? ' style="background:#fef9c3"' : '') + ' onchange="_tgPctDigitado(' + i + ',this.value)"></td>'
+      + '<td style="text-align:right"><input class="tg-pr" value="' + (l.preco == null ? '' : _tfBR(l.preco, 2)) + '" placeholder="sem preço"' + (l.editado ? ' style="background:#fef9c3"' : '') + ' onchange="_tgPreco(' + i + ',this.value)"></td></tr>';
   }).join('');
   box.innerHTML = '<div id="tg-lista-rol" style="max-height:460px;overflow:auto;border:1px solid #e2e8f0;border-radius:10px"><table class="tg-tb" style="width:100%;border-collapse:collapse"><thead><tr>' + th + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
 }
@@ -12099,28 +12126,61 @@ function _tgRefazer() {   // atualiza o resumo e a tabela sem perder a posição
 }
 function _tgInc(i, v) { _tg.linhas[i].inc = !!v; _tgRefazer(); }
 function _tgUn(i, v) { var l = _tg.linhas[i]; l.forma = v; l.editado = false; _tgAplicar(l); _tgRefazer(); }
+function _tgNumero(txt) {
+  var t = String(txt || '').replace(/[R$%\s]/g, '');
+  if (!t) return null;
+  t = t.indexOf(',') !== -1 ? t.replace(/\./g, '').replace(',', '.') : t;
+  var n = Number(t); return isFinite(n) ? n : NaN;
+}
 function _tgPreco(i, txt) {
-  var l = _tg.linhas[i], s = String(txt || '').replace(/[R$\s]/g, '');
-  if (!s) { l.editado = false; _tgAplicar(l); _tgRefazer(); return; }
-  s = s.indexOf(',') !== -1 ? s.replace(/\./g, '').replace(',', '.') : s;
-  var n = Number(s);
-  if (!isFinite(n) || n <= 0) { alert('Preço inválido. Digite um valor maior que zero, por exemplo 12,50.'); _tgRefazer(); return; }
-  l.preco = _tfCeil2(n); l.editado = Math.abs(l.preco - (l.calc == null ? -1 : l.calc)) > 0.0001; _tgRefazer();
+  var l = _tg.linhas[i], n = _tgNumero(txt);
+  if (n === null) { l.editado = false; _tgAplicar(l); _tgRefazer(); return; }
+  if (isNaN(n) || n <= 0) { alert('Preço inválido. Digite um valor maior que zero, por exemplo 12,50.'); _tgRefazer(); return; }
+  l.preco = _tfCeil2(n);
+  var esperado = l.calc == null ? null : _tfCeil2(l.calc * (1 + (l.pct || 0) / 100));
+  l.editado = esperado == null || Math.abs(l.preco - esperado) > 0.0001;
+  _tgRefazer();
+}
+// digitou o % -> o preço final muda (sempre para cima); % negativo = desconto
+function _tgPctDigitado(i, txt) {
+  var l = _tg.linhas[i], n = _tgNumero(txt);
+  if (n === null) n = 0;
+  if (isNaN(n) || n <= -100) { alert('Porcentagem inválida. Digite, por exemplo, 5 (aumenta 5%) ou -3 (desconta 3%).'); _tgRefazer(); return; }
+  if (l.calc == null) { alert('Este item está sem preço na tabela do fornecedor, então não dá para aplicar %. Digite o preço final à mão.'); _tgRefazer(); return; }
+  l.pct = Math.round(n * 100) / 100; l.editado = false; _tgAplicar(l); _tgRefazer();
+}
+function _tgAplicarTodos() {
+  var n = _tgNumero(document.getElementById('tg-pct-geral').value);
+  if (n === null) n = 0;
+  if (isNaN(n) || n <= -100) { alert('Porcentagem inválida. Digite, por exemplo, 5 (aumenta 5%) ou -3 (desconta 3%).'); return; }
+  var alvo = _tg.linhas.filter(function (l) { return l.inc; }), edit = alvo.filter(function (l) { return l.editado; }).length;
+  if (edit && !confirm(edit + ' item(ns) têm preço digitado à mão. Aplicar ' + _tfBR(n, 2) + '% a todos vai substituir esses preços.\n\nContinuar?')) return;
+  n = Math.round(n * 100) / 100; _tg.ajusteGeral = n;
+  alvo.forEach(function (l) { l.pct = n; l.editado = false; _tgAplicar(l); });
+  _tgRefazer();
 }
 function _tgDesfazer() {
-  var n = _tg.linhas.filter(function (l) { return l.editado || l.forma !== l.formaOrig; }).length;
+  var n = _tg.linhas.filter(function (l) { return l.editado || l.forma !== l.formaOrig || l.pct; }).length;
   if (!n) { return; }
-  if (!confirm('Voltar ' + n + ' item(ns) ao preço e à forma de faturar originais?')) return;
-  _tg.linhas.forEach(function (l) { l.editado = false; l.forma = l.formaOrig; _tgAplicar(l); });
+  if (!confirm('Voltar ' + n + ' item(ns) ao preço da tabela e à forma de faturar originais (sem % e sem preço digitado)?')) return;
+  _tg.ajusteGeral = 0;
+  _tg.linhas.forEach(function (l) { l.editado = false; l.pct = 0; l.forma = l.formaOrig; _tgAplicar(l); });
   _tgRefazer();
 }
 function _tgBaixar() {
-  var L = (_tg.linhas || []).filter(function (l) { return l.inc; }), info = _tg.info;
+  var L = (_tg.linhas || []).filter(function (l) { return l.inc; });
   if (!L.length) { alert('Nenhum item marcado para sair na planilha.'); return; }
   var prob = L.filter(_tgProblema);
   if (prob.length) { alert('Não dá para baixar: ' + prob.length + ' item(ns) estão sem preço (linhas vermelhas).\n\nDigite o preço à mão ou desmarque o item.\nPrimeiro: ' + prob[0].cod + ' - ' + prob[0].nome); return; }
   if (typeof ExcelJS === 'undefined') { alert('Não foi possível gerar o Excel: biblioteca ainda carregando (sem internet). Tente novamente.'); return; }
-  var c = _tg.cols, cols = [{ k: 'cod', t: 'Cód. fábrica', w: 14 }];
+  var d = { linhas: _tg.linhas, cols: _tg.cols, info: _tg.info, vig: document.getElementById('tg-vig').value, ajusteGeral: _tg.ajusteGeral, forn: _tg.forn, tipo: _tg.tipo };
+  _tgGerarExcel(d);
+  _tgSalvarHist(d);
+}
+// Monta e baixa o Excel a partir de uma tabela (a da tela ou uma do histórico)
+function _tgGerarExcel(d) {
+  var L = d.linhas.filter(function (l) { return l.inc; }), info = d.info;
+  var c = d.cols, cols = [{ k: 'cod', t: 'Cód. fábrica', w: 14 }];
   if (c.sku) cols.push({ k: 'sku', t: 'Cód. Cliente', w: 16 });
   cols.push({ k: 'nome', t: 'Produto', w: 44 });
   if (c.ean) cols.push({ k: 'ean', t: 'EAN', w: 16 });
@@ -12137,7 +12197,7 @@ function _tgBaixar() {
   l1.getCell(1).font = { name: 'Calibri', bold: true, size: 14 }; l1.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
   var l2 = ws.addRow([info.rede.nome.toUpperCase() + (codForn ? ' - (' + codForn + ')' : '')]); l2.height = 20; ws.mergeCells(l2.number, 1, l2.number, n);
   l2.getCell(1).font = { name: 'Calibri', bold: true, size: 11 }; l2.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
-  var vig = document.getElementById('tg-vig').value;
+  var vig = d.vig;
   var l3 = ws.addRow([vig ? 'Tabela válida a partir de ' + _tfDataBR(vig) : '']); l3.height = 16; ws.mergeCells(l3.number, 1, l3.number, n);
   l3.getCell(1).font = { name: 'Calibri', italic: true, size: 10 }; l3.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
   ws.addRow([]);
@@ -12170,6 +12230,107 @@ function _tgBaixar() {
     var a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   });
+}
+
+// ── Histórico das tabelas geradas (guardado no banco: tabela tabelas_cliente_geradas) ──
+function _tgErroHist(e) {
+  var m = String((e && e.message) || e || '');
+  if (/tabelas_cliente_geradas|gravar_tabela_cliente_gerada|PGRST20/i.test(m) && /not find|does not exist|schema cache|nao existe/i.test(m))
+    return 'O banco ainda não tem o histórico. Peça ao Marcos para rodar o arquivo 2026-12-05_historico_tabela_cliente.sql no painel do Supabase.';
+  return m;
+}
+function _tgResumo(d) {
+  var L = d.linhas, p = [];
+  var comPct = L.filter(function (l) { return l.inc && l.pct && !l.editado; });
+  if (d.ajusteGeral && comPct.length === L.filter(function (l) { return l.inc; }).length) p.push((d.ajusteGeral > 0 ? '+' : '') + _tfBR(d.ajusteGeral, 2) + '% em todos');
+  else if (comPct.length) p.push(comPct.length + ' item(ns) com ajuste de %');
+  var ed = L.filter(function (l) { return l.inc && l.editado; }).length; if (ed) p.push(ed + ' preço(s) editado(s)');
+  var fm = L.filter(function (l) { return l.inc && l.forma !== l.formaOrig; }).length; if (fm) p.push(fm + ' forma(s) de faturar trocada(s)');
+  var de = L.filter(function (l) { return !l.inc; }).length; if (de) p.push(de + ' item(ns) de fora');
+  return p.length ? p.join(' · ') : 'sem alterações';
+}
+function _tgSalvarHist(d) {
+  var tab = d.info.tab || {};
+  var dados = {
+    alvo_tipo: d.tipo, alvo_id: d.info.rede.id, alvo_nome: d.info.rede.nome, tabela_id: tab.id || null, tabela_nome: tab.nome || '', vigencia: d.vig || null,
+    resumo: _tgResumo(d), ajuste_geral: d.ajusteGeral || 0, colunas: d.cols, codigo_fornecedor: d.info.cod || '',
+    linhas: d.linhas.map(function (l) {
+      return { cod: l.cod, sku: l.sku, nome: l.nome, ean: l.ean, base: l.base, precoBase: l.precoBase, undCx: l.undCx, pesoCx: l.pesoCx, forma: l.forma, formaOrig: l.formaOrig,
+        pct: l.pct || 0, editado: !!l.editado, inc: !!l.inc, preco: l.preco, avisos: l.avisos || [], semProd: !!l.semProd };
+    })
+  };
+  SB.rpc('gravar_tabela_cliente_gerada', { p_fornecedor: d.forn, p_dados: dados, p_usuario: (_appUsuarioAtual && _appUsuarioAtual.nome) || '' }).then(function (r) {
+    if (r.error) _tgMsg('O Excel foi baixado, mas não foi possível guardar no histórico: ' + _tgErroHist(r.error), true);
+    else _tgMsg('Excel baixado e guardado no histórico (' + dados.resumo + ').');
+  }, function (e) { _tgMsg('O Excel foi baixado, mas não foi possível guardar no histórico: ' + _tgErroHist(e), true); });
+}
+var _tgHist = { lista: [], carregando: false, erro: '' };
+function _tgHistAbrir() {
+  document.getElementById('modal-tg-hist').style.display = 'flex';
+  _tgHist.carregando = true; _tgHist.erro = ''; _tgHistRender();
+  SB.from('tabelas_cliente_geradas').select('id,alvo_tipo,alvo_nome,tabela_nome,vigencia,n_itens,resumo,criado_em,criado_por,fornecedores(id_legado)').order('criado_em', { ascending: false }).range(0, 199).then(function (r) {
+    _tgHist.carregando = false;
+    if (r.error) _tgHist.erro = _tgErroHist(r.error); else _tgHist.lista = r.data || [];
+    _tgHistRender();
+  }, function (e) { _tgHist.carregando = false; _tgHist.erro = _tgErroHist(e); _tgHistRender(); });
+}
+function _tgHistFechar() { document.getElementById('modal-tg-hist').style.display = 'none'; }
+function _tgHistRender() {
+  var el = document.getElementById('tg-hist-corpo'); if (!el) return;
+  if (_tgHist.carregando) { el.innerHTML = '<div style="padding:20px;text-align:center;color:#94a3b8;font-size:12.5px">Carregando...</div>'; return; }
+  if (_tgHist.erro) { el.innerHTML = '<div style="padding:20px;color:#991b1b;font-size:12.5px">' + _tfEsc(_tgHist.erro) + '</div>'; return; }
+  if (!_tgHist.lista.length) { el.innerHTML = '<div style="padding:24px;text-align:center;color:#94a3b8;font-size:12.5px">Nenhuma tabela gerada ainda. Cada vez que você clicar em "Baixar Excel", ela fica guardada aqui.</div>'; return; }
+  var tp = { rede: 'Rede', sub: 'Sub-rede', cli: 'Cliente' }, td = 'padding:8px 10px;border-top:1px solid #f1f5f9;font-size:12px;vertical-align:middle';
+  var dt = function (iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+  el.innerHTML = '<table style="width:100%;border-collapse:collapse"><thead><tr style="background:#f8fafc;font-size:10px;text-transform:uppercase;color:#64748b;text-align:left"><th style="padding:8px 10px">Gerada em</th><th>Por</th><th>Fábrica</th><th>Cliente / Rede</th><th>Tabela do fornecedor</th><th style="text-align:right">Itens</th><th>Alterações</th><th style="text-align:right;padding-right:10px">Opções</th></tr></thead><tbody>'
+    + _tgHist.lista.map(function (h) {
+      var fid = h.fornecedores && h.fornecedores.id_legado;
+      return '<tr><td style="' + td + ';white-space:nowrap">' + dt(h.criado_em) + '</td><td style="' + td + '">' + _tfEsc(h.criado_por || '') + '</td><td style="' + td + '">' + _tfEsc(fid ? _tfFornNome(fid) : '') + '</td>'
+        + '<td style="' + td + '"><b>' + _tfEsc(h.alvo_nome) + '</b><div style="font-size:10.5px;color:#94a3b8">' + (tp[h.alvo_tipo] || '') + '</div></td>'
+        + '<td style="' + td + '">' + _tfEsc(h.tabela_nome || '') + (h.vigencia ? '<div style="font-size:10.5px;color:#94a3b8">vigência ' + _tfDataBR(h.vigencia) + '</div>' : '') + '</td>'
+        + '<td style="' + td + ';text-align:right">' + h.n_itens + '</td><td style="' + td + ';color:#475569">' + _tfEsc(h.resumo || '') + '</td>'
+        + '<td style="' + td + ';text-align:right;white-space:nowrap"><button onclick="_tgHistUsar(' + h.id + ',false)" title="Abrir na tela" style="width:26px;height:26px;border-radius:6px;border:1px solid #e2e8f0;background:#f8fafc;cursor:pointer;color:#64748b"><i class="ti ti-eye"></i></button> '
+        + '<button onclick="_tgHistUsar(' + h.id + ',true)" title="Baixar o Excel de novo" style="width:26px;height:26px;border-radius:6px;border:1px solid #e2e8f0;background:#f8fafc;cursor:pointer;color:#64748b"><i class="ti ti-download"></i></button></td></tr>';
+    }).join('') + '</tbody></table>';
+}
+// Reconstrói a tabela guardada. Logos e código do fornecedor vêm do cadastro de hoje.
+function _tgHistDados(id, cb) {
+  SB.from('tabelas_cliente_geradas').select('dados,fornecedores(id_legado)').eq('id', id).limit(1).then(function (r) {
+    if (r.error || !r.data || !r.data[0]) { cb(r.error ? _tgErroHist(r.error) : 'Registro não encontrado.'); return; }
+    var x = r.data[0], dd = x.dados || {}, forn = String(x.fornecedores && x.fornecedores.id_legado || '');
+    var tipo = dd.alvo_tipo, ant = _tg.tipo; _tg.tipo = tipo;
+    var alvo = _tgRedesLista().find(function (a) { return a.id === String(dd.alvo_id); }); _tg.tipo = ant;
+    if (!alvo) alvo = { id: String(dd.alvo_id || ''), nome: dd.alvo_nome || '', rotulo: dd.alvo_nome || '', foto: '' };
+    var f = getFornecedores().find(function (z) { return String(z.id) === forn; }) || {};
+    cb(null, { linhas: dd.linhas || [], cols: dd.colunas || { sku: true, ean: false, uncx: true, pesocx: true }, vig: dd.vigencia || '', ajusteGeral: dd.ajuste_geral || 0, forn: forn, tipo: tipo,
+      info: { rede: alvo, cod: dd.codigo_fornecedor || '', tab: { id: dd.tabela_id, nome: dd.tabela_nome || '', vig: dd.vigencia || '' }, forn: f } });
+  }, function (e) { cb(_tgErroHist(e)); });
+}
+function _tgHistUsar(id, baixar) {
+  _tgHistDados(id, function (erro, d) {
+    if (erro) { alert('Não foi possível abrir: ' + erro); return; }
+    if (baixar) {
+      if (typeof ExcelJS === 'undefined') { alert('Não foi possível gerar o Excel: biblioteca ainda carregando (sem internet). Tente novamente.'); return; }
+      _tgGerarExcel(d); return;
+    }
+    _tgHistFechar();
+    _tg.forn = d.forn; _tg.tipo = d.tipo; _tg.rede = d.info.rede.id; _tg.tabId = d.info.tab.id ? String(d.info.tab.id) : '';
+    var r = document.querySelector('input[name="tg-tipo"][value="' + d.tipo + '"]'); if (r) r.checked = true;
+    document.getElementById('tg-forn').value = d.forn;
+    document.getElementById('tg-lb-rede').textContent = d.tipo === 'cli' ? 'Cliente' : (d.tipo === 'sub' ? 'Sub-rede' : 'Rede');
+    document.getElementById('tg-busca').style.display = d.tipo === 'cli' ? '' : 'none'; document.getElementById('tg-busca').value = '';
+    _tgPreencherRedes(); _tgPreencherTabelas();
+    document.getElementById('tg-vig').value = d.vig;
+    _tg.linhas = d.linhas.map(function (l) { var n = {}; Object.keys(l).forEach(function (k) { n[k] = l[k]; }); _tgAplicarSalvo(n); return n; });
+    _tg.cols = d.cols; _tg.ajusteGeral = d.ajusteGeral; _tg.info = d.info;
+    _tgMsg('Tabela aberta do histórico. Você pode alterar e baixar de novo.');
+    _tgRender();
+  });
+}
+// Recalcula o preço da tabela da linha guardada, mantendo o preço final como foi gravado
+function _tgAplicarSalvo(l) {
+  var c = _tgCalc(l, l.forma);
+  l.calc = c.v; l.erroCalc = c.erro || '';
 }
 
 // Paleta de gradientes para avatares sem foto
