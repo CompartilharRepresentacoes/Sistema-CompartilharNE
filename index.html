@@ -6336,7 +6336,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
 
         <style>
           #rel-filtros .rel-campo:not([data-campo="perfis"]) input:not([type=checkbox]),#rel-filtros .rel-campo:not([data-campo="perfis"]) select{width:100%!important;box-sizing:border-box;height:30px}
-          #rel-filtros .rel-campo[data-campo="data"] input{width:auto!important}
+          #rel-filtros .rel-campo[data-campo="data"] .dp-wrap{flex:1 1 0;min-width:0}
           #rel-filtros .rel-campo>span[style*="position:relative"]{display:block!important}
           #rel-chips .rel-chip{background:#eef2ff;color:#272A4A;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
           #rel-chips .rel-chip b{color:#DE7926;cursor:pointer;font-size:13px;line-height:1}
@@ -6346,9 +6346,9 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
           <span class="rel-campo" data-campo="data" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1.8 1 220px;min-width:0">
             <span style="font-size:11px;font-weight:600;color:#64748b">Período</span>
             <span style="display:flex;align-items:center;gap:5px">
-              <input type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" id="rel-f-data-de" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;flex:1;min-width:0">
+              <input type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" id="rel-f-data-de" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;width:100%">
               <span style="color:#94a3b8;font-size:13px">→</span>
-              <input type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" id="rel-f-data-ate" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;flex:1;min-width:0">
+              <input type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" id="rel-f-data-ate" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;width:100%">
             </span>
           </span>
           <span class="rel-campo" data-campo="fornecedor" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1 1 130px;min-width:0">
