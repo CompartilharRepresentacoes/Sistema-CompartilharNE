@@ -22834,7 +22834,9 @@ function _pimprelBlocoPedidoHtml(bloco) {
       + '<div style="text-align:right"><div style="font-size:8px;color:#94a3b8;text-transform:uppercase">' + _pedEsc(bloco.pesoLabel) + '</div><div style="font-size:11px;font-weight:700;color:#1e293b">' + bloco.pesoValor + '</div></div>'
       + '<div style="text-align:right"><div style="font-size:8px;color:#94a3b8;text-transform:uppercase">' + _pedEsc(bloco.valorLabel) + '</div><div style="font-size:11px;font-weight:700;color:' + (bloco.valorCor || '#15803d') + '">' + bloco.valorValue + '</div></div>'
     + '</div>'
-    + '<table style="width:100%;border-collapse:collapse"><thead>' + theadHtml + '</thead><tbody>' + linhasHtml + '</tbody></table>'
+    + '<table style="width:100%;border-collapse:collapse"><thead>' + theadHtml + '</thead><tbody>' + linhasHtml
+      + (bloco.rodape ? '<tr><td colspan="' + bloco.colunas.length + '" style="border:1px solid #cbd5e1;padding:6px 8px;font-size:12px;font-weight:700;color:#000;background:#fff7ed">' + _pedEsc(bloco.rodape) + '</td></tr>' : '')
+      + '</tbody></table>'
     + '</div>';
 }
 function _pimprelMontarDocumentoItemizado(titulo, subtitulo, blocos, totalReais, totalKg, fornecedorFiltro, rotReais, rotKg) {
@@ -23060,6 +23062,8 @@ function _pimprelDadosCompletasFat() {
       status: r.pedido.status,
       pesoLabel: 'Peso Faturado', pesoValor: r._pesoFat.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + ' kg',
       valorLabel: 'Valor Faturado', valorValue: _pedFmtMoeda(r._valorFat), valorCor: '#15803d',
+      // ultima linha do pedido: numero e valor de cada NF (sem cancelada e sem remessa)
+      rodape: (r.pedido.faturas || []).filter(function(f){ return f.status !== 'Cancelado' && !_nfRemessa(f); }).map(function(f){ return 'NF ' + (f.numDuplicata || '—') + ' · ' + _pedFmtMoeda(f.valor); }).join('   |   '),
       colunas: colunasItens, itens: r.itens
     };
   });
@@ -23277,7 +23281,7 @@ function pedGerarPdfRelacao() {
         if (!dados.blocos.length) { doc.setFontSize(10); doc.text('Nenhum registro encontrado com esses filtros.', W / 2, y + 20, { align: 'center' }); }
         dados.blocos.forEach(function (b) {
           var util = H - TOPO - RODAPE;
-          var altTotal = 9 + 7 + b.itens.length * LINHA;
+          var altTotal = 9 + 7 + b.itens.length * LINHA + (b.rodape ? LINHA : 0);
           var altMin = 9 + 7 + Math.min(b.itens.length, 4) * LINHA;
           var resta = H - RODAPE - y;
           // pedido que cabe numa pagina so nao e dividido; pedido grande so comeca se couberem pelo menos algumas linhas
@@ -23313,7 +23317,15 @@ function pedGerarPdfRelacao() {
           doc.setTextColor(cor[0], cor[1], cor[2]); doc.text(_pimprelTextoPdf(b.valorValue), W - M - 2, y + 5.7, { align: 'right' });
           doc.setTextColor(30, 41, 59); doc.text(_pimprelTextoPdf(b.pesoValor), W - M - 2 - doc.getTextWidth(_pimprelTextoPdf(b.valorValue)) - 6, y + 5.7, { align: 'right' });
           doc.autoTable(baseTabela(b.colunas, b.itens, y + 9, 8));
-          y = doc.lastAutoTable.finalY + 6;
+          y = doc.lastAutoTable.finalY;
+          if (b.rodape) {   // ultima linha do pedido: NF e valor (negrito, preto)
+            if (y + 7 > H - RODAPE) { doc.addPage(); y = TOPO; }
+            doc.setFillColor(255, 247, 237); doc.setDrawColor(203, 213, 225); doc.setLineWidth(.2); doc.rect(M, y, W - 2 * M, 7, 'FD');
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(0, 0, 0);
+            doc.text(_pimprelTextoPdf(b.rodape), M + 2, y + 4.8);
+            y += 7;
+          }
+          y += 6;
         });
       } else {
         doc.autoTable(baseTabela(dados.colunas, dados.linhas, y, 8.5));
@@ -23454,6 +23466,13 @@ function pedGerarExcelRelacao() {
           }
           cabecalhoTabela(b.colunas, 'FFF1F5F9', 'FF64748B', 9);
           b.itens.forEach(function (it, k) { linhaItens(b.colunas, it, k); });
+          if (b.rodape) {   // ultima linha do pedido: NF e valor (negrito, preto)
+            var rn = ws.addRow([]); rn.height = 18;
+            if (ncols > 1) ws.mergeCells(rn.number, 1, rn.number, ncols);
+            var cn = ws.getCell(rn.number, 1); cn.value = b.rodape;
+            cn.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF000000' } }; cn.alignment = { vertical: 'middle', horizontal: 'left' };
+            cn.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF7ED' } };
+          }
           ws.addRow([]).height = 8;
         });
       } else {
