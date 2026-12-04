@@ -37299,6 +37299,22 @@ function _relPdfPaineis(cp) {
   });
   return lista;
 }
+// PDF: depois de desmarcar cards, os que sobram ocupam a linha toda (sem buraco branco)
+function _relPdfReflow(d, retrato) {
+  var pais = [];
+  Array.prototype.forEach.call(d.querySelectorAll('[data-pdfp]'), function (el) { var p = el.parentNode; if (pais.indexOf(p) < 0) pais.push(p); });
+  pais.forEach(function (p) {
+    if (!/grid/.test(p.getAttribute('style') || '')) return;
+    var fil = Array.prototype.filter.call(p.children, function (c) { return c.hasAttribute('data-pdfp'); });
+    if (fil.length < 2) return;
+    fil.forEach(function (c) { c.style.gridColumn = ''; });
+    var vis = fil.filter(function (c) { return !c.classList.contains('pdf-off'); });
+    p.classList.toggle('pdf-off', !vis.length);
+    if (!vis.length) return;
+    p.style.setProperty('grid-template-columns', 'repeat(' + Math.min(retrato ? 2 : 4, vis.length) + ',1fr)', 'important');
+    if (retrato && vis.length > 1 && vis.length % 2 === 1) vis[vis.length - 1].style.gridColumn = '1 / -1';
+  });
+}
 // PDF: diminui a letra da tabela larga ate ela caber na largura da folha (retrato ou paisagem)
 function _relPdfCabeTabela(t) {
   var ths = Array.prototype.slice.call(t.querySelectorAll('th'));
@@ -37405,7 +37421,7 @@ function relGerarPdf() {
     + 'body.ret .pdf-tab.larga{display:none}body:not(.ret) .pdf-tab-emp{display:none}.pdf-tab-emp tbody{break-inside:avoid}.pdf-tab.pdf-tab-emp td{padding:3px 6px;border:none}.pdf-tab.pdf-tab-emp tr.sub td{border-top:1px dotted #cbd5e1;padding-top:3px;padding-bottom:4px}.pdf-tab.pdf-tab-emp tbody{border:1px solid #64748b}.pdf-tab.larga td{border:1px solid #cbd5e1}.strip{display:flex;flex-wrap:wrap;gap:3px 16px}.kv{display:flex;flex-direction:column}.kv small{font-size:7.5px;color:#64748b;text-transform:uppercase;letter-spacing:.03em}.kv b{font-weight:600}'
     + '.pdf-tab tr{break-inside:avoid}.pdf-tab thead{display:table-header-group}.pdf-tab tr.rel-det{display:none}.pdf-tab tr.rel-det td{background:#fff7ed;padding-left:22px;font-size:9.5px}'
     + 'body.com-det .pdf-tab tr.rel-det{display:table-row}.tela div.rel-det{display:none !important}body.com-det .tela div.rel-det{display:block !important}'
-    + '@media screen{.pdf-off{opacity:.15}}@media print{.pdf-off{display:none !important}}'
+    + '.pdf-off{display:none !important}'
     + '.rod{font-size:9.5px;color:#94a3b8;border-top:1px solid #e2e8f0;padding-top:4px;margin-top:14px}'
     + '@media print{.rod{display:none}}'
     + '@media print{@page{@bottom-left{content:"' + rodTxt + '";font-size:9px;color:#94a3b8}@bottom-right{content:"Página " counter(page) " de " counter(pages);font-size:9px;color:#94a3b8}}}';
@@ -37439,6 +37455,7 @@ function relGerarPdf() {
   var ajustar = function () {
     var esc2 = Math.min(1, (window.innerWidth - 270) / largura);
     wrap.style.zoom = esc2 < 1 ? esc2 : '';
+    try { _relPdfReflow(d, largura === 794); } catch (er) {}
     try { Array.prototype.forEach.call(d.querySelectorAll('.pdf-tab.larga'), _relPdfCabeTabela); } catch (er) {}
     try { fr.style.height = Math.max(largura === 794 ? 1123 : 794, d.documentElement.scrollHeight + 4) + 'px'; } catch (er) {}
   };
