@@ -37217,17 +37217,20 @@ function _relPdfTabelas(cp) {
   });
   alvos.forEach(function (inner) {
     if (!cp.contains(inner)) return;
-    var cols = null, ncol = 0, head = '', corpo = '', z = 0;
+    var cols = null, ncol = 0, head = '', corpo = '', z = 0, reg = [];
+    // tabela larga: tira a barrinha verde do % e deixa so os numeros
+    var semBarra = function (s) { return ncol >= 9 ? s.replace(/<span[^>]*width:46px[^>]*><i[^>]*><\/i><\/span>/g, '') : s; };
     Array.prototype.slice.call(inner.children).forEach(function (row) {
       if (row.hasAttribute('data-relrow')) {
         var st = row.getAttribute('style') || '', cells = Array.prototype.slice.call(row.children);
         if (cols === null) { var m = st.match(/grid-template-columns:\s*([^;]+)/); cols = m ? m[1].trim() : ''; ncol = cells.length; }
         var ehead = !head && /text-transform:\s*uppercase/.test(st), tot = /border-top:\s*2px solid/.test(st), tg = ehead ? 'th' : 'td';
-        var tds = cells.map(function (c) { var al = c.style && c.style.textAlign; return '<' + tg + (al === 'right' ? ' style="text-align:right"' : '') + '>' + c.innerHTML + '</' + tg + '>'; }).join('');
+        var tds = cells.map(function (c) { var al = c.style && c.style.textAlign; return '<' + tg + (al === 'right' ? ' style="text-align:right"' : '') + '>' + semBarra(c.innerHTML) + '</' + tg + '>'; }).join('');
+        reg.push({ t: ehead ? 'h' : (tot ? 't' : 'r'), c: cells.map(function (c) { return { h: semBarra(c.innerHTML), r: !!(c.style && c.style.textAlign === 'right') || /width:46px/.test(c.innerHTML) }; }) });
         if (ehead) head = '<thead><tr>' + tds + '</tr></thead>';
         else corpo += '<tr class="' + (tot ? 'tot' : (z++ % 2 ? 'z' : '')) + '">' + tds + '</tr>';
-      } else if (row.classList.contains('rel-det')) corpo += '<tr class="rel-det"><td colspan="' + ncol + '">' + row.innerHTML + '</td></tr>';
-      else corpo += '<tr><td colspan="' + ncol + '">' + row.outerHTML + '</td></tr>';
+      } else if (row.classList.contains('rel-det')) { reg.push({ t: 'd', h: row.innerHTML }); corpo += '<tr class="rel-det"><td colspan="' + ncol + '">' + row.innerHTML + '</td></tr>'; }
+      else { reg.push({ t: 'o', h: row.outerHTML }); corpo += '<tr><td colspan="' + ncol + '">' + row.outerHTML + '</td></tr>'; }
     });
     var cg = '';
     var larga = ncol >= 9;
@@ -37235,6 +37238,30 @@ function _relPdfTabelas(cp) {
     var t = document.createElement('table'); t.className = 'pdf-tab' + (larga ? ' larga' : '');
     t.innerHTML = cg + head + '<tbody>' + corpo + '</tbody>';
     inner.parentNode.replaceChild(t, inner);
+    // retrato: tabela larga vira 2 linhas por registro (informacoes em cima, numeros embaixo com titulo pequeno)
+    if (larga) {
+      var hd = reg.filter(function (r) { return r.t === 'h'; })[0], ref = reg.filter(function (r) { return r.t === 'r' || r.t === 't'; })[0];
+      if (ref) {
+        var g1 = [], g2 = [];
+        ref.c.forEach(function (c, i) { (c.r ? g2 : g1).push(i); });
+        if (g1.length && g2.length) {
+          var H = function (i) { return hd ? hd.c[i].h : ''; }, n1 = g1.length, zz = 0, ab = false, bd = '';
+          reg.forEach(function (r) {
+            if (r.t === 'r' || r.t === 't') {
+              var cl = r.t === 't' ? 'tot' : (zz++ % 2 ? 'z' : '');
+              if (ab) bd += '</tbody>'; bd += '<tbody>'; ab = true;
+              bd += '<tr class="' + cl + '">' + g1.map(function (i) { return '<td>' + r.c[i].h + '</td>'; }).join('') + '</tr>'
+                + '<tr class="sub ' + cl + '"><td colspan="' + n1 + '"><div class="strip">' + g2.map(function (i) { return '<span class="kv"><small>' + H(i) + '</small><b>' + r.c[i].h + '</b></span>'; }).join('') + '</div></td></tr>';
+            } else if (r.t === 'd') bd += '<tr class="rel-det"><td colspan="' + n1 + '">' + r.h + '</td></tr>';
+            else if (r.t === 'o') bd += '<tr><td colspan="' + n1 + '">' + r.h + '</td></tr>';
+          });
+          if (ab) bd += '</tbody>';
+          var e = document.createElement('table'); e.className = 'pdf-tab pdf-tab-emp';
+          e.innerHTML = '<thead><tr>' + g1.map(function (i) { return '<th>' + H(i) + '</th>'; }).join('') + '</tr></thead>' + bd;
+          t.parentNode.insertBefore(e, t.nextSibling);
+        }
+      }
+    }
   });
 }
 // PDF: lista dos paineis (cards, tabelas, notas) para o usuario tirar o que nao quer imprimir
@@ -37264,6 +37291,43 @@ function _relPdfPaineis(cp) {
     el.setAttribute('data-pdfp', i); lista.push({ i: i++, nome: nome });
   });
   return lista;
+}
+// PDF: diminui a letra da tabela larga ate ela caber na largura da folha (retrato ou paisagem)
+function _relPdfCabeTabela(t) {
+  var ths = Array.prototype.slice.call(t.querySelectorAll('th'));
+  t.style.fontSize = ''; ths.forEach(function (h) { h.style.fontSize = ''; });
+  var box = t.parentNode, x = parseFloat(t.ownerDocument.defaultView.getComputedStyle(t).fontSize) || 9;
+  while (t.offsetWidth > box.clientWidth + 1 && x > 5.5) {
+    x -= 0.25; t.style.fontSize = x + 'px';
+    ths.forEach(function (h) { h.style.fontSize = (x * 0.85) + 'px'; });
+  }
+}
+// PDF: corta a borda vazia (transparente ou branca) em volta da logo, para ela aparecer do tamanho certo
+function _relPdfAparar(src) {
+  return new Promise(function (ok) {
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function () {
+      try {
+        var w = im.naturalWidth, h = im.naturalHeight; if (!w || !h) return ok(src);
+        var k = Math.min(1, 600 / Math.max(w, h)), cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+        var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+        var g = c.getContext('2d'); g.drawImage(im, 0, 0, cw, ch);
+        var px = g.getImageData(0, 0, cw, ch).data, x0 = cw, y0 = ch, x1 = -1, y1 = -1;
+        for (var y = 0; y < ch; y++) for (var x = 0; x < cw; x++) {
+          var i = (y * cw + x) * 4;
+          if (px[i + 3] > 12 && !(px[i] > 245 && px[i + 1] > 245 && px[i + 2] > 245)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        }
+        if (x1 < 0) return ok(src);
+        x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(cw - 1, x1 + 2); y1 = Math.min(ch - 1, y1 + 2);
+        if (x1 - x0 + 1 >= cw * 0.97 && y1 - y0 + 1 >= ch * 0.97) return ok(src);
+        var o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+        o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+        ok(o.toDataURL('image/png'));
+      } catch (e) { ok(src); }
+    };
+    im.onerror = function () { ok(src); };
+    im.src = src;
+  });
 }
 // ── PDF do relatorio (teste no Pedido x Faturado x Nao faturado): cabecalho com logos + exatamente o que esta na tela ──
 function relGerarPdf() {
@@ -37325,7 +37389,8 @@ function relGerarPdf() {
     + '.tela thead tr{background:#272A4A !important}.tela thead th{color:#fff !important}'
     + '.pdf-tab{width:100%;border-collapse:collapse;font-size:10.5px}.pdf-tab th{background:#272A4A;color:#fff;font-size:9px;text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;text-align:left}'
     + '.pdf-tab td{padding:5px 8px;border-top:1px solid #e2e8f0;vertical-align:top}.pdf-tab tr.z td{background:#f8fafc}.pdf-tab tr.tot td{font-weight:800;border-top:2px solid #94a3b8;background:#eef2fb}'
-    + '.pdf-tab.larga td[style*="text-align:right"]{white-space:nowrap}body.ret .pdf-tab.larga{font-size:9px}body.ret .pdf-tab.larga th{font-size:7.5px;padding:5px 4px}body.ret .pdf-tab.larga td{padding:4px}.pdf-tab.larga th,.pdf-tab.larga td{overflow-wrap:break-word}'
+    + '.pdf-tab.larga td[style*="text-align:right"]{white-space:nowrap}body.ret .pdf-tab.larga{font-size:9px}body.ret .pdf-tab.larga th{font-size:7.5px;padding:5px 4px}body.ret .pdf-tab.larga td{padding:4px}.pdf-tab.larga th,.pdf-tab.larga td{overflow-wrap:break-word}.pdf-tab.larga td span[style*="border-radius:20px"]{font-size:inherit !important;padding:1px 5px !important}.pdf-tab.larga td span[style*="width:46px"]{width:24px !important;margin-right:3px !important}'
+    + 'body.ret .pdf-tab.larga{display:none}body:not(.ret) .pdf-tab-emp{display:none}.pdf-tab-emp tbody{break-inside:avoid}.pdf-tab.pdf-tab-emp tr.sub td{border-top:none;padding-top:0;padding-bottom:6px}.strip{display:flex;flex-wrap:wrap;gap:3px 16px}.kv{display:flex;flex-direction:column}.kv small{font-size:7.5px;color:#64748b;text-transform:uppercase;letter-spacing:.03em}.kv b{font-weight:600}'
     + '.pdf-tab tr{break-inside:avoid}.pdf-tab thead{display:table-header-group}.pdf-tab tr.rel-det{display:none}.pdf-tab tr.rel-det td{background:#fff7ed;padding-left:22px;font-size:9.5px}'
     + 'body.com-det .pdf-tab tr.rel-det{display:table-row}.tela div.rel-det{display:none !important}body.com-det .tela div.rel-det{display:block !important}'
     + '@media screen{.pdf-off{opacity:.15}}@media print{.pdf-off{display:none !important}}'
@@ -37362,6 +37427,7 @@ function relGerarPdf() {
   var ajustar = function () {
     var esc2 = Math.min(1, (window.innerWidth - 270) / largura);
     wrap.style.zoom = esc2 < 1 ? esc2 : '';
+    try { Array.prototype.forEach.call(d.querySelectorAll('.pdf-tab.larga'), _relPdfCabeTabela); } catch (er) {}
     try { fr.style.height = Math.max(largura === 794 ? 1123 : 794, d.documentElement.scrollHeight + 4) + 'px'; } catch (er) {}
   };
   var orientar = function (retrato) {
@@ -37378,6 +37444,10 @@ function relGerarPdf() {
   document.getElementById('rel-pdf-ret').onclick = function () { orientar(true); };
   document.getElementById('rel-pdf-pai').onclick = function () { orientar(false); };
   orientar(true);
+  Array.prototype.forEach.call(d.querySelectorAll('.cab .r img'), function (im) {
+    var o = im.getAttribute('src');
+    _relPdfAparar(o).then(function (n) { if (n !== o) { im.onload = ajustar; im.src = n; } });
+  });
   Array.prototype.forEach.call(d.images || [], function (im) { if (!im.complete) im.onload = im.onerror = ajustar; });
   setTimeout(ajustar, 500);
   if (d.fonts && d.fonts.ready) d.fonts.ready.then(ajustar);
