@@ -4586,9 +4586,10 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
         #page-tabpreco-painel .tpp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:14px}
         #page-tabpreco-painel .tpp-card{background:#fff;border-radius:14px;padding:26px 24px;box-shadow:0 2px 10px rgba(20,35,80,.10);border:2px solid transparent;cursor:pointer;transition:.15s}
         #page-tabpreco-painel .tpp-card:hover{border-color:#DE7926;transform:translateY(-2px)}
-        #page-tabpreco-painel .tpp-ico{width:54px;height:54px;border-radius:13px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;background:#e8ecfa;color:#272A4A;font-size:26px}
+        #page-tabpreco-painel .tpp-ico{width:54px;height:54px;border-radius:13px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;background:#e8ecfa;color:#272A4A;font-size:26px}
         #page-tabpreco-painel .tpp-card.g .tpp-ico{background:#fdeede;color:#DE7926}
-        #page-tabpreco-painel .tpp-card h2{margin:0 0 6px;font-size:17px;color:#272A4A}
+        #page-tabpreco-painel .tpp-top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+        #page-tabpreco-painel .tpp-card h2{margin:0;font-size:24px;font-weight:800;color:#272A4A}
         #page-tabpreco-painel .tpp-card p{margin:0 0 16px;font-size:12.5px;line-height:1.5;color:#5b6080}
         #page-tabpreco-painel .tpp-btn{display:inline-block;background:#272A4A;color:#fff;border-radius:8px;padding:8px 16px;font-size:12px;font-weight:700}
         #page-tabpreco-painel .tpp-card.g .tpp-btn{background:#DE7926}
@@ -4596,14 +4597,14 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
       </style>
       <div class="tpp-grid">
         <div class="tpp-card" onclick="showPage('page-tabpreco-list')">
-          <div class="tpp-ico"><i class="ti ti-tag"></i></div>
-          <h2>Lista de Tabelas</h2>
+          <div class="tpp-top"><div class="tpp-ico"><i class="ti ti-tag"></i></div>
+          <h2>Lista de Tabelas</h2></div>
           <p>As tabelas de preço ativas por representada, como já usamos hoje: ver, editar, cadastrar e excluir.</p>
           <span class="tpp-btn">Abrir lista &rarr;</span>
         </div>
         <div class="tpp-card g" id="tpp-card-gerar" style="display:none" onclick="tabPrecoPainelGerar()">
-          <div class="tpp-ico"><i class="ti ti-file-spreadsheet"></i></div>
-          <h2>Gerar Tabela <span class="tpp-tag">em breve</span></h2>
+          <div class="tpp-top"><div class="tpp-ico"><i class="ti ti-file-spreadsheet"></i></div>
+          <h2>Gerar Tabela <span class="tpp-tag">em breve</span></h2></div>
           <p>Escolha a fábrica e o cliente e gere a tabela de preço do cliente em Excel, conferindo e ajustando na tela antes de baixar.</p>
           <span class="tpp-btn">Gerar tabela &rarr;</span>
         </div>
