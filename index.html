@@ -37374,6 +37374,8 @@ function relGerarPdf() {
   Array.prototype.forEach.call(cp.querySelectorAll('[onclick]'), function (b) { b.removeAttribute('onclick'); b.style.cursor = 'default'; });
   cp.innerHTML = cp.innerHTML.replace(' · clique no título da coluna para mudar', '');
   _relPdfTabelas(cp);
+  // PDF: tira as barrinhas verdes pequenas (ao lado do %) e deixa so a porcentagem
+  Array.prototype.slice.call(cp.querySelectorAll('span[style*="inline-block"][style*="height:8px"]')).forEach(function (b) { if (b.querySelector('i')) b.parentNode.removeChild(b); });
   var _tp = cp.querySelector('#rel-pf-tab');
   if (_tp && _tp.querySelectorAll('.pdf-tab-emp tbody').length > 8) _tp.style.breakBefore = 'page';
   var _paineis = _relPdfPaineis(cp);
@@ -37400,7 +37402,7 @@ function relGerarPdf() {
     + '.pdf-tab{width:100%;border-collapse:collapse;font-size:10.5px}.pdf-tab th{background:#272A4A;color:#fff;font-size:9px;text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;text-align:left}'
     + '.pdf-tab td{padding:5px 8px;border-top:1px solid #e2e8f0;vertical-align:top}.pdf-tab tr.z td{background:#f8fafc}.pdf-tab tr.tot td{font-weight:800;border-top:2px solid #94a3b8;background:#eef2fb}'
     + '.pdf-tab.larga td[style*="text-align:right"]{white-space:nowrap}.pdf-tab.larga tr.tot td{white-space:nowrap}body.ret .pdf-tab.larga{font-size:9px}body.ret .pdf-tab.larga th{font-size:7.5px;padding:5px 4px}body.ret .pdf-tab.larga td{padding:4px}.pdf-tab.larga th,.pdf-tab.larga td{overflow-wrap:break-word}.pdf-tab.larga td span[style*="border-radius:20px"]{font-size:inherit !important;padding:1px 5px !important}.pdf-tab.larga td span[style*="width:46px"]{width:24px !important;margin-right:3px !important}'
-    + 'body.ret .pdf-tab.larga{display:none}body:not(.ret) .pdf-tab-emp{display:none}.pdf-tab-emp tbody{break-inside:avoid}.pdf-tab.pdf-tab-emp td{padding:3px 6px}.pdf-tab.pdf-tab-emp tr.sub td{border-top:none;padding-top:0;padding-bottom:4px}.strip{display:flex;flex-wrap:wrap;gap:3px 16px}.kv{display:flex;flex-direction:column}.kv small{font-size:7.5px;color:#64748b;text-transform:uppercase;letter-spacing:.03em}.kv b{font-weight:600}'
+    + 'body.ret .pdf-tab.larga{display:none}body:not(.ret) .pdf-tab-emp{display:none}.pdf-tab-emp tbody{break-inside:avoid}.pdf-tab.pdf-tab-emp td{padding:3px 6px;border:none}.pdf-tab.pdf-tab-emp tr.sub td{border-top:1px dotted #cbd5e1;padding-top:3px;padding-bottom:4px}.pdf-tab.pdf-tab-emp tbody{border:1px solid #64748b}.pdf-tab.larga td{border:1px solid #cbd5e1}.strip{display:flex;flex-wrap:wrap;gap:3px 16px}.kv{display:flex;flex-direction:column}.kv small{font-size:7.5px;color:#64748b;text-transform:uppercase;letter-spacing:.03em}.kv b{font-weight:600}'
     + '.pdf-tab tr{break-inside:avoid}.pdf-tab thead{display:table-header-group}.pdf-tab tr.rel-det{display:none}.pdf-tab tr.rel-det td{background:#fff7ed;padding-left:22px;font-size:9.5px}'
     + 'body.com-det .pdf-tab tr.rel-det{display:table-row}.tela div.rel-det{display:none !important}body.com-det .tela div.rel-det{display:block !important}'
     + '@media screen{.pdf-off{opacity:.15}}@media print{.pdf-off{display:none !important}}'
