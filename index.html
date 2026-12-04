@@ -11436,7 +11436,27 @@ function _tfImpFechar() {
   document.getElementById('modal-tab-forn-imp').style.display = 'none'; _tf.imp = null;
 }
 function _tfImpEscolher(inp) {
-  var f = inp && inp.files && inp.files[0]; if (!f || !_tf.imp) return;
+  var f = inp && inp.files && inp.files[0]; if (!f) return;
+  _tfImpLerArquivo(f);
+}
+// Arrastar o Excel para dentro da área tracejada (só ali; fora dela o navegador continua como sempre)
+function _tfImpDrag(ev, dentro) {
+  ev.preventDefault(); ev.stopPropagation();
+  var z = document.getElementById('tf-imp-drop'); if (!z) return;
+  z.style.borderColor = dentro ? '#DE7926' : '#cbd5e1';
+  z.style.background = dentro ? '#fff7ed' : '#f8fafc';
+}
+function _tfImpDrop(ev) {
+  _tfImpDrag(ev, false);
+  if (!_tf.imp || _tf.imp.gravando) return;
+  var fs = ev.dataTransfer && ev.dataTransfer.files;
+  if (!fs || !fs.length) return;
+  if (fs.length > 1) { _tf.imp.erro = 'Arraste um arquivo de cada vez.'; _tfImpRender(); return; }
+  if (!/\.(xlsx|xls)$/i.test(fs[0].name)) { _tf.imp.erro = 'Este arquivo não é uma planilha Excel (.xlsx ou .xls): ' + fs[0].name; _tfImpRender(); return; }
+  _tfImpLerArquivo(fs[0]);
+}
+function _tfImpLerArquivo(f) {
+  if (!f || !_tf.imp) return;
   var im = _tf.imp; im.arquivo = f.name; im.erro = '';
   var rd = new FileReader();
   rd.onload = function (e) {
@@ -11605,8 +11625,8 @@ function _tfImpRender() {
       + _tfFornecedores().map(function (f) { return '<option value="' + _tfEsc(String(f.id)) + '"' + (String(f.id) === im.forn ? ' selected' : '') + '>' + _tfEsc(_tfFornNome(f.id)) + '</option>'; }).join('') + '</select></div>'
       + '<div><label style="' + lab + '">Nome da tabela *</label><input type="text" style="' + inp + '" value="' + _tfEsc(im.nome) + '" oninput="_tf.imp.nome=this.value" placeholder="Ex.: São Vicente - AS"></div>'
       + '<div><label style="' + lab + '">Vale a partir de *</label><input type="date" style="' + inp + '" value="' + _tfEsc(im.vig) + '" onchange="_tf.imp.vig=this.value"></div></div>';
-    h += '<div style="border:2px dashed #cbd5e1;border-radius:10px;padding:14px;text-align:center;background:#f8fafc;margin-bottom:14px">'
-      + (im.arquivo ? '<b style="color:#272A4A">' + _tfEsc(im.arquivo) + '</b> · ' : '<span style="color:#64748b">Nenhum arquivo escolhido · </span>')
+    h += '<div id="tf-imp-drop" ondragover="_tfImpDrag(event,true)" ondragenter="_tfImpDrag(event,true)" ondragleave="_tfImpDrag(event,false)" ondrop="_tfImpDrop(event)" style="border:2px dashed #cbd5e1;border-radius:10px;padding:14px;text-align:center;background:#f8fafc;margin-bottom:14px">'
+      + (im.arquivo ? '<b style="color:#272A4A">' + _tfEsc(im.arquivo) + '</b> · ' : '<span style="color:#64748b">Arraste o Excel aqui ou </span>')
       + '<button onclick="document.getElementById(\'tf-imp-file\').click()" style="background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:7px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer">' + (im.arquivo ? 'Trocar arquivo' : 'Escolher o Excel') + '</button></div>';
   }
   if (im.fase === 'map') {
