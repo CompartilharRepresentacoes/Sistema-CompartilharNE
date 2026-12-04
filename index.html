@@ -4602,13 +4602,58 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
           <p>As tabelas de preço ativas por representada, como já usamos hoje: ver, editar, cadastrar e excluir.</p>
           <span class="tpp-btn">Abrir lista &rarr;</span>
         </div>
-        <div class="tpp-card g" id="tpp-card-gerar" style="display:none" onclick="tabPrecoPainelGerar()">
+        <div class="tpp-card g" id="tpp-card-gerar" style="display:none" onclick="showPage('page-tabpreco-gerar')">
           <div class="tpp-top"><div class="tpp-ico"><i class="ti ti-file-spreadsheet"></i></div>
-          <h2>Gerar Tabela <span class="tpp-tag">em breve</span></h2></div>
+          <h2>Gerar Tabela</h2></div>
           <p>Escolha a fábrica e o cliente e gere a tabela de preço do cliente em Excel, conferindo e ajustando na tela antes de baixar.</p>
           <span class="tpp-btn">Gerar tabela &rarr;</span>
         </div>
       </div>
+    </div>
+
+    <!-- Tabelas: Gerar Tabela do Cliente -->
+    <div id="page-tabpreco-gerar" class="app-page">
+      <div style="background:linear-gradient(90deg,#D82621,#DE7926) bottom/100% 3px no-repeat,linear-gradient(135deg,#272A4A 0%,#3d4180 60%,#2e4a7a 100%);border-radius:12px;padding:14px 20px;margin-bottom:10px">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-size:15px;font-weight:600;color:#fff;letter-spacing:.01em">Gerar Tabela de Preço</div>
+            <div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:2px">Monte a tabela do cliente a partir da tabela do fornecedor</div>
+          </div>
+          <button onclick="showPage('page-tabpreco-painel')" style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:7px;padding:6px 13px;font-size:11px;cursor:pointer">&#8629; Voltar</button>
+        </div>
+      </div>
+      <div id="tg-msg" style="display:none;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;font-size:12.5px;margin-bottom:10px"></div>
+      <div style="background:#fff;border-radius:12px;padding:16px 18px;box-shadow:0 2px 10px rgba(20,35,80,.08);margin-bottom:12px">
+        <div style="font-size:12px;font-weight:700;color:#272A4A;margin-bottom:10px">1. Escolha</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end">
+          <div><label class="tg-lb">Fábrica</label><select id="tg-forn" class="tg-in" onchange="_tgTrocouForn()"></select></div>
+          <div><label class="tg-lb">Escolher por</label>
+            <div style="display:flex;flex-direction:column;gap:3px;font-size:12px;color:#334155">
+              <label style="cursor:pointer"><input type="radio" name="tg-tipo" value="rede" checked onchange="_tgTrocouTipo(this.value)"> Rede</label>
+              <label style="cursor:pointer"><input type="radio" name="tg-tipo" value="sub" onchange="_tgTrocouTipo(this.value)"> Sub-rede</label>
+              <label style="cursor:pointer"><input type="radio" name="tg-tipo" value="cli" onchange="_tgTrocouTipo(this.value)"> Cliente específico</label>
+            </div></div>
+          <div><label class="tg-lb" id="tg-lb-rede">Rede</label>
+            <input id="tg-busca" class="tg-in" placeholder="Buscar cliente pelo nome..." oninput="_tgPreencherRedes()" style="display:none;margin-bottom:6px">
+            <select id="tg-rede" class="tg-in" onchange="_tgTrocouRede()"></select></div>
+          <div><label class="tg-lb">Tabela de preço do fornecedor <span id="tg-sug" style="color:#166534;font-weight:700"></span></label><select id="tg-tab" class="tg-in" onchange="_tg.tabId=this.value"></select></div>
+          <div><label class="tg-lb">Tabela vale a partir de</label><input id="tg-vig" type="date" class="tg-in"></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:12px">
+          <label style="font-size:12px;color:#334155;cursor:pointer"><input type="radio" name="tg-escopo" value="cad" checked> <span id="tg-esc-cad">Só os itens cadastrados na rede</span></label>
+          <label style="font-size:12px;color:#334155;cursor:pointer"><input type="radio" name="tg-escopo" value="todos"> <span id="tg-esc-todos">Todos os itens da tabela</span></label>
+          <button onclick="_tgMontar()" style="margin-left:auto;background:#272A4A;color:#fff;border:0;border-radius:8px;padding:9px 20px;font-size:12px;font-weight:700;cursor:pointer">Montar tabela</button>
+        </div>
+      </div>
+      <style>
+        #page-tabpreco-gerar .tg-lb{font-size:10.5px;font-weight:600;color:#64748b;display:block;margin-bottom:4px}
+        #page-tabpreco-gerar .tg-in{width:100%;box-sizing:border-box;padding:8px;border:1px solid #e2e8f0;border-radius:7px;background:#f8fafc;font-size:12.5px;color:#1e293b}
+        #page-tabpreco-gerar .tg-tb th{background:#272A4A;color:#fff;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:8px 9px;text-align:left;position:sticky;top:0;z-index:1}
+        #page-tabpreco-gerar .tg-tb td{padding:6px 9px;border-top:1px solid #f1f5f9;font-size:12px;vertical-align:middle}
+        #page-tabpreco-gerar .tg-pr{width:92px;text-align:right;padding:5px 6px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px}
+        #page-tabpreco-gerar .tg-un{padding:4px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;background:#fff}
+      </style>
+      <div id="tg-res"></div>
     </div>
 
     <div id="page-tabpreco-list" class="app-page">
@@ -10562,6 +10607,7 @@ const PAGE_META = {
   'page-empresa-view':      { sb: 'sb-gerenciar', title: 'Gerenciar › Empresa' },
   'page-empresa-form':      { sb: 'sb-gerenciar', title: 'Gerenciar › Empresa' },
   'page-tabpreco-painel':   { sb: 'sb-tabelas',   title: 'Tabelas › Tabela de Preço' },
+  'page-tabpreco-gerar':    { sb: 'sb-tabelas',   title: 'Tabelas › Gerar Tabela de Preço' },
   'page-tabpreco-list':     { sb: 'sb-tabelas',   title: 'Tabelas › Tabela de Preço' },
   'page-tabpreco-form':     { sb: 'sb-tabelas',   title: 'Tabelas › Tabela de Preço' },
   'page-consulta-preco':    { sb: 'sb-tabelas',   title: 'Tabelas › Consulta de Preço' },
@@ -10598,7 +10644,6 @@ function initTabPrecoPainel() {
   var c = document.getElementById('tpp-card-gerar');
   if (c) c.style.display = (_appEhAdmin || _appGrupoTotal()) ? '' : 'none';
 }
-function tabPrecoPainelGerar() { alert('A tela Gerar Tabela ainda está sendo preparada. Em breve estará disponível aqui.'); }
 function showPage(pageId, params) {
   if (!_appPaginaPermitida(pageId)) { alert('Você não tem permissão para acessar esta tela.'); return; }
   _navRegistrar(pageId);
@@ -10633,6 +10678,7 @@ function showPage(pageId, params) {
   if (pageId === 'page-empresa-view')    renderEmpresaView();
   if (pageId === 'page-empresa-form')    openEmpresaForm();
   if (pageId === 'page-tabpreco-painel') initTabPrecoPainel();
+  if (pageId === 'page-tabpreco-gerar')  initTabPrecoGerar();
   if (pageId === 'page-tabpreco-list')   setTabPrecoFiltro(document.getElementById('tabpreco-ativo-filtro')?.value || 'ativas');
   if (pageId === 'page-tabpreco-form')   openTabPrecoForm(params || {});
   if (pageId === 'page-consulta-preco')  initConsultaPreco();
@@ -11787,6 +11833,343 @@ function _tfImpGravar() {
     _tf.fornSel = forn;
     _tfCarregar(function () { _tfRenderLista(); _tfMsg('Tabela "' + nome + '" gravada com ' + n + ' itens.'); });
   }, function (e) { im.gravando = false; alert('Não foi possível gravar a tabela: ' + _tfErroBanco(e) + '\n\nNada foi salvo.'); _tfImpRender(); });
+}
+
+// ═══ Gerar Tabela de Preço do cliente (a partir da tabela do fornecedor) ═══
+// Itens: tabela do fornecedor (preço) + cadastro de SKU da rede (Dados Representadas: código do cliente e forma de faturar).
+var _tg = { forn: '', tipo: 'rede', rede: '', tabId: '', itens: [], linhas: null, cache: {}, cols: { sku: true, ean: false, uncx: true, pesocx: true }, info: null };
+
+function _tgMsg(t, erro) {
+  var el = document.getElementById('tg-msg'); if (!el) return;
+  el.style.display = t ? 'block' : 'none'; el.textContent = t || '';
+  el.style.background = erro ? '#fef2f2' : '#eff6ff'; el.style.color = erro ? '#991b1b' : '#1e3a8a'; el.style.borderColor = erro ? '#fecaca' : '#bfdbfe';
+}
+function _tgPodeUsar() { return !!(_appEhAdmin || _appGrupoTotal()); }
+function initTabPrecoGerar() {
+  if (!_tgPodeUsar()) { alert('Esta tela é só para administrador, Diretor e Assistente.'); showPage('page-tabpreco-painel'); return; }
+  _tgMsg('');
+  var forns = _tfFornecedores();
+  var sel = document.getElementById('tg-forn');
+  if (!_tg.forn || !forns.some(function (f) { return String(f.id) === _tg.forn; })) _tg.forn = String((forns[0] || {}).id || '');
+  sel.innerHTML = forns.map(function (f) { return '<option value="' + _tfEsc(String(f.id)) + '"' + (String(f.id) === _tg.forn ? ' selected' : '') + '>' + _tfEsc(_tfFornNome(f.id)) + '</option>'; }).join('');
+  _tg.linhas = null; document.getElementById('tg-res').innerHTML = '';
+  _tgPreencherRedes();
+  _tgPreencherTabelas();
+  _tfCarregar(function () { _tgPreencherTabelas(); });
+}
+function _tgRedesLista() {
+  var cats = getCatClientes(), porId = {};
+  cats.forEach(function (c) { porId[String(c.id)] = c; });
+  var foto = function (c) { var pai = c && c.pai ? porId[String(c.pai)] : null; return (c && c.foto) || (pai ? pai.foto : '') || ''; };
+  if (_tg.tipo === 'cli') {
+    return getClientes().filter(function (c) { return (c.ativo || 'Sim') !== 'Não'; }).map(function (c) {
+      var sub = porId[String(c.subcategoria)], cat = porId[String(c.categoria)];
+      var nome = _cpSemColchetes(c.nome_fantasia || c.razao_social || '');
+      return { id: String(c.id), nome: nome, rotulo: nome + (c.ent_cidade || c.cidade ? ' - ' + (c.ent_cidade || c.cidade) : ''), foto: foto(sub) || foto(cat), cli: c };
+    }).filter(function (r) { return r.nome; }).sort(function (a, b) { return a.rotulo.localeCompare(b.rotulo, 'pt-BR'); });
+  }
+  return cats.filter(function (c) { return _tg.tipo === 'sub' ? !!c.pai : !c.pai; }).map(function (c) {
+    var pai = c.pai ? porId[String(c.pai)] : null;
+    return { id: String(c.id), nome: c.nome || '', rotulo: (pai ? (pai.nome || '') + ' › ' : '') + (c.nome || ''), foto: foto(c) };
+  }).filter(function (r) { return r.nome; }).sort(function (a, b) { return a.rotulo.localeCompare(b.rotulo, 'pt-BR'); });
+}
+function _tgRedeObj() {
+  return _tgRedesLista().find(function (r) { return r.id === _tg.rede; }) || null;
+}
+// Itens cadastrados (Dados Representadas) que valem para o alvo escolhido
+function _tgSkusDe(r) {
+  if (!r) return { skus: [], herdado: false };
+  if (_tg.tipo !== 'cli') return { skus: _tvpBuscarSkus(_tg.forn, r), herdado: false };
+  var proprios = getSkuClientes().filter(function (s) { return s.tipo === 'cliente' && String(s.fornId) === String(_tg.forn) && String(s.cliId) === r.id; });
+  if (proprios.length) return { skus: proprios, herdado: false };
+  var c = r.cli || {}, cats = getCatClientes();
+  var alvo = cats.find(function (x) { return String(x.id) === String(c.subcategoria); }) || cats.find(function (x) { return String(x.id) === String(c.categoria); });
+  return { skus: alvo ? _tvpBuscarSkus(_tg.forn, { id: alvo.id }) : [], herdado: true };
+}
+function _tgCodForn(r) {
+  if (_tg.tipo !== 'cli') return _cfcCodigo(_tg.forn, 'rede', r.id);
+  var c = r.cli || {};
+  return _cfcCodigo(_tg.forn, 'cliente', r.id) || _cfcCodigo(_tg.forn, 'rede', c.subcategoria) || _cfcCodigo(_tg.forn, 'rede', c.categoria) || '';
+}
+function _tgTrocouTipo(v) {
+  _tg.tipo = v; _tg.rede = ''; _tg.tabId = ''; _tg.linhas = null;
+  document.getElementById('tg-res').innerHTML = ''; document.getElementById('tg-vig').value = '';
+  document.getElementById('tg-lb-rede').textContent = v === 'cli' ? 'Cliente' : (v === 'sub' ? 'Sub-rede' : 'Rede');
+  document.getElementById('tg-busca').style.display = v === 'cli' ? '' : 'none'; document.getElementById('tg-busca').value = '';
+  _tgPreencherRedes(); _tgPreencherTabelas();
+}
+function _tgPreencherRedes() {
+  var todos = _tgRedesLista(), sel = document.getElementById('tg-rede');
+  var q = _tfNorm((document.getElementById('tg-busca') || {}).value || '');
+  var lista = q ? todos.filter(function (r) { return _tfNorm(r.rotulo).indexOf(q) !== -1 || r.id === _tg.rede; }) : todos;
+  if (!_tg.rede || !todos.some(function (r) { return r.id === _tg.rede; })) _tg.rede = (lista[0] || {}).id || '';
+  sel.innerHTML = lista.map(function (r) {
+    var n = _tg.tipo === 'cli' ? 0 : _tgSkusDe(r).skus.length;
+    return '<option value="' + _tfEsc(r.id) + '"' + (r.id === _tg.rede ? ' selected' : '') + '>' + _tfEsc(r.rotulo) + (n ? ' · ' + n + ' itens cadastrados' : '') + '</option>';
+  }).join('');
+  _tgAtualizarEscopo();
+}
+function _tgAtualizarEscopo() {
+  var r = _tgRedeObj(), s = _tgSkusDe(r), n = s.skus.length;
+  document.getElementById('tg-esc-cad').textContent = 'Só os itens cadastrados' + (s.herdado ? ' (' + n + ', herdados da rede/sub-rede do cliente)' : (_tg.tipo === 'cli' ? '' : ' na ' + (_tg.tipo === 'sub' ? 'sub-rede' : 'rede')) + ' (' + n + ')');
+  document.querySelector('input[name="tg-escopo"][value="' + (n ? 'cad' : 'todos') + '"]').checked = true;
+}
+// Sugere a tabela pelo campo "Tabela Cliente" do cadastro dos clientes da rede (ex.: "TRADICIONAL" casa com "TRADICIONAL NORDESTE")
+function _tgSugerida(tabs) {
+  var r = _tgRedeObj(); if (!r) return null;
+  var nomes = {};
+  getClientes().forEach(function (cl) {
+    var ok = _tg.tipo === 'cli' ? String(cl.id) === r.id : (_tg.tipo === 'sub' ? String(cl.subcategoria) === r.id : String(cl.categoria) === r.id);
+    if (!ok) return;
+    (cl.tabelas_fornecedor || []).forEach(function (t) {
+      if (String(t.fornId) === _tg.forn && t.valor) { var k = _tfNorm(t.valor); nomes[k] = (nomes[k] || 0) + 1; }
+    });
+  });
+  var chaves = Object.keys(nomes).sort(function (a, b) { return nomes[b] - nomes[a]; });
+  for (var i = 0; i < chaves.length; i++) {
+    var hit = tabs.filter(function (t) { var n = _tfNorm(t.nome); return n === chaves[i] || n.indexOf(chaves[i]) !== -1 || chaves[i].indexOf(n) !== -1; });
+    if (hit.length) return { t: hit, nome: chaves[i] };
+  }
+  return null;
+}
+function _tgPreencherTabelas() {
+  var sel = document.getElementById('tg-tab'), sug = document.getElementById('tg-sug');
+  var tabs = _tf.lista.filter(function (t) { return t.forn === _tg.forn; });
+  var sit = _tfSituacoes(), rot = { v: 'vigente', f: 'futura', a: 'antiga' };
+  if (!tabs.length) { sel.innerHTML = '<option value="">' + (_tf.pronto ? 'Nenhuma tabela anexada para esta fábrica' : 'Carregando...') + '</option>'; sug.textContent = ''; _tg.tabId = ''; return; }
+  var s = _tgSugerida(tabs), escolhida = null;
+  if (_tg.tabId) escolhida = tabs.find(function (t) { return String(t.id) === String(_tg.tabId); });
+  if (!escolhida && s) escolhida = s.t.slice().sort(function (a, b) { return a.vig < b.vig ? 1 : -1; })[0];
+  if (!escolhida) escolhida = tabs.find(function (t) { return sit[t.id] === 'v'; }) || tabs[0];
+  _tg.tabId = String(escolhida.id);
+  sel.innerHTML = tabs.map(function (t) {
+    return '<option value="' + t.id + '"' + (String(t.id) === _tg.tabId ? ' selected' : '') + '>' + _tfEsc(t.nome) + ' (vigência ' + _tfDataBR(t.vig) + ', ' + (rot[sit[t.id]] || '') + ')</option>';
+  }).join('');
+  sug.textContent = (s && s.t.some(function (t) { return String(t.id) === _tg.tabId; })) ? '· sugerida pelo cadastro do cliente' : '';
+  var vig = document.getElementById('tg-vig'); if (vig && !vig.value) vig.value = escolhida.vig;
+}
+function _tgTrocouForn() {
+  _tg.forn = document.getElementById('tg-forn').value; _tg.tabId = ''; _tg.linhas = null;
+  document.getElementById('tg-res').innerHTML = '';
+  document.getElementById('tg-vig').value = '';
+  _tgPreencherRedes(); _tgPreencherTabelas();
+}
+function _tgTrocouRede() {
+  _tg.rede = document.getElementById('tg-rede').value; _tg.tabId = ''; _tg.linhas = null;
+  document.getElementById('tg-res').innerHTML = '';
+  document.getElementById('tg-vig').value = '';
+  _tgAtualizarEscopo(); _tgPreencherTabelas();
+}
+// ── cálculo do preço na forma de faturar ──
+function _tgFatores(p, it) {
+  var f = { undCx: null, pesoCx: null };
+  if (p) {
+    var q = _tvpNum(p.quant), pe = _tvpNum(p.peso);
+    if (_tvpEhKg(p)) { if (q > 0) f.pesoCx = q; }
+    else { if (q > 0) f.undCx = q; if (q > 0 && pe > 0) f.pesoCx = q * pe; }
+  }
+  if (f.undCx === null && it && Number(it.un_cx) > 0 && !(p && _tvpEhKg(p))) f.undCx = Number(it.un_cx);
+  return f;
+}
+function _tgFormaNorm(x) { x = String(x || '').toUpperCase().trim(); return x === 'PC' || x === 'UN' ? 'UND' : (x === 'CX' || x === 'UND' || x === 'KG' ? x : ''); }
+function _tgCalc(l, forma) {
+  if (l.precoBase == null || !l.base) return { v: null, erro: 'Sem preço na tabela do fornecedor' };
+  if (forma === l.base) return { v: _tfCeil2(l.precoBase) };
+  var cx;
+  if (l.base === 'CX') cx = l.precoBase;
+  else if (l.base === 'UND') { if (!l.undCx) return { v: null, erro: 'Falta a quantidade por caixa no cadastro do produto' }; cx = l.precoBase * l.undCx; }
+  else { if (!l.pesoCx) return { v: null, erro: 'Falta o peso da caixa no cadastro do produto' }; cx = l.precoBase * l.pesoCx; }
+  if (forma === 'CX') return { v: _tfCeil2(cx) };
+  if (forma === 'UND') { if (!l.undCx) return { v: null, erro: 'Falta a quantidade por caixa no cadastro do produto' }; return { v: _tfCeil2(cx / l.undCx) }; }
+  if (!l.pesoCx) return { v: null, erro: 'Falta o peso da caixa no cadastro do produto' };
+  return { v: _tfCeil2(cx / l.pesoCx) };
+}
+function _tgAplicar(l) {
+  var c = _tgCalc(l, l.forma);
+  l.calc = c.v; l.erroCalc = c.erro || '';
+  if (!l.editado) l.preco = c.v;
+}
+function _tgFetchItens(id, cb) {
+  if (_tg.cache[id]) { cb(null, _tg.cache[id]); return; }
+  var todos = [];
+  (function pag(ini) {
+    SB.from('tabelas_fornecedor_itens').select('codigo_fabrica,descricao,base_preco,preco,un_cx,ean,produto_legado').eq('tabela_id', id).order('linha').range(ini, ini + 999).then(function (r) {
+      if (r.error) { cb(_tfErroBanco(r.error)); return; }
+      todos = todos.concat(r.data || []);
+      if ((r.data || []).length === 1000) pag(ini + 1000); else { _tg.cache[id] = todos; cb(null, todos); }
+    }, function (e) { cb(_tfErroBanco(e)); });
+  })(0);
+}
+function _tgMontar() {
+  var rede = _tgRedeObj(), tab = _tf.lista.find(function (t) { return String(t.id) === String(_tg.tabId); });
+  if (!_tg.forn || !rede || !tab) { _tgMsg('Escolha a fábrica, o cliente e a tabela do fornecedor.', true); return; }
+  _tgMsg('Carregando a tabela...');
+  _tgFetchItens(tab.id, function (erro, itens) {
+    if (erro) { _tgMsg('Não foi possível carregar a tabela: ' + erro, true); return; }
+    _tgMsg('');
+    var escopo = document.querySelector('input[name="tg-escopo"]:checked').value;
+    var prods = getProdutos().filter(function (p) { return String(p.fornecedor) === _tg.forn; });
+    var porId = {}, porCod = {};
+    prods.forEach(function (p) { porId[String(p.id)] = p; porCod[_tfCodNorm(p.codigo)] = p; });
+    var skus = _tgSkusDe(rede).skus, skuPorProd = {};
+    skus.forEach(function (s) { if (!skuPorProd[String(s.prodId)] || String(s.cliId) === rede.id) skuPorProd[String(s.prodId)] = s; });
+    var linhas = [], usados = {};
+    itens.forEach(function (it) {
+      var p = (it.produto_legado && porId[String(it.produto_legado)]) || porCod[_tfCodNorm(it.codigo_fabrica)] || null;
+      var sku = p ? skuPorProd[String(p.id)] : null;
+      if (p) usados[String(p.id)] = 1;
+      if (escopo === 'cad' && !sku) return;
+      var fat = _tgFatores(p, it);
+      var forma = _tgFormaNorm(sku && sku.forma) || _tgFormaNorm(it.base_preco) || 'CX';
+      var l = { cod: it.codigo_fabrica, nome: _cpSemColchetes((p && p.nome) || it.descricao || ''), sku: sku ? String(sku.sku || '') : '', ean: (p && p.ean) || it.ean || '',
+        base: it.base_preco || '', precoBase: it.preco == null ? null : Number(it.preco), undCx: fat.undCx, pesoCx: fat.pesoCx, forma: forma, formaOrig: forma,
+        editado: false, inc: true, avisos: [], semProd: !p };
+      if (!p) l.avisos.push('Código da fábrica não encontrado no cadastro de produtos');
+      else if ((p.ativo || 'Sim') === 'Não') l.avisos.push('Produto inativo no cadastro');
+      _tgAplicar(l); linhas.push(l);
+    });
+    if (escopo === 'cad') {   // itens que o cliente compra mas não estão na tabela do fornecedor: aparecem como problema
+      skus.forEach(function (s) {
+        var p = porId[String(s.prodId)]; if (!p || usados[String(p.id)]) return;
+        usados[String(p.id)] = 1;
+        var fat = _tgFatores(p, null);
+        var l = { cod: p.codigo, nome: _cpSemColchetes(p.nome || ''), sku: String(s.sku || ''), ean: p.ean || '', base: '', precoBase: null, undCx: fat.undCx, pesoCx: fat.pesoCx,
+          forma: _tgFormaNorm(s.forma) || 'CX', formaOrig: _tgFormaNorm(s.forma) || 'CX', editado: false, inc: true, avisos: ['Item cadastrado na rede, mas não está na tabela do fornecedor'], semProd: false };
+        _tgAplicar(l); linhas.push(l);
+      });
+    }
+    linhas.sort(function (a, b) { return String(a.cod).localeCompare(String(b.cod), 'pt-BR', { numeric: true }); });
+    _tg.linhas = linhas;
+    _tg.cols.sku = linhas.some(function (l) { return l.sku; });
+    _tg.info = { rede: rede, cod: _tgCodForn(rede), tab: tab, forn: getFornecedores().find(function (f) { return String(f.id) === _tg.forn; }) || {} };
+    if (!linhas.length) _tgMsg('Nenhum item para montar. Confira se a rede tem itens cadastrados no Dados Representadas ou use "Todos os itens da tabela".', true);
+    _tgRender();
+  });
+}
+function _tgProblema(l) { return l.inc && (l.preco == null || l.preco <= 0); }
+function _tgRender() {
+  var el = document.getElementById('tg-res'), L = _tg.linhas; if (!el || !L) return;
+  var info = _tg.info, inc = L.filter(function (l) { return l.inc; });
+  var semSku = inc.filter(function (l) { return !l.sku; }).length, edit = inc.filter(function (l) { return l.editado; }).length, prob = L.filter(_tgProblema).length;
+  var kp = function (n, t, cor) { return '<div style="flex:1;min-width:120px;padding:12px 18px;border-left:1px solid rgba(255,255,255,.2)"><div style="font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:rgba(255,255,255,.7)">' + t + '</div><div style="font-size:22px;font-weight:800;color:' + (cor || '#fff') + '">' + n + '</div></div>'; };
+  var codForn = info.cod;
+  var logo = function (f) { return f ? '<img src="' + f + '" style="max-width:100%;max-height:100%;object-fit:contain">' : ''; };
+  var chk = function (k, t) { return '<label style="font-size:12px;color:#334155;margin-right:14px;cursor:pointer"><input type="checkbox" ' + (_tg.cols[k] ? 'checked ' : '') + 'onchange="_tg.cols.' + k + '=this.checked;_tgRenderTabela()"> ' + t + '</label>'; };
+  var ant = document.getElementById('tg-lista-rol'); var rol = ant ? ant.scrollTop : 0;
+  el.innerHTML =
+    '<div style="display:flex;flex-wrap:wrap;background:linear-gradient(135deg,#272A4A 0%,#3d4180 60%,#2e4a7a 100%);border-radius:12px;overflow:hidden;margin-bottom:12px">'
+    + kp(inc.length, 'Itens na tabela') + kp(semSku, 'Sem código do cliente (em branco)', semSku ? '#fde68a' : '#fff') + kp(edit, 'Preços editados à mão', edit ? '#fde68a' : '#fff') + kp(prob, 'Com problema (revisar)', prob ? '#fca5a5' : '#fff') + '</div>'
+    + '<div style="background:#fff;border-radius:12px;padding:16px 18px;box-shadow:0 2px 10px rgba(20,35,80,.08)">'
+    + '<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:2px solid #272A4A;padding-bottom:10px;margin-bottom:12px">'
+    + '<div style="width:80px;height:64px;display:flex;align-items:center">' + logo(info.forn.foto) + '</div>'
+    + '<div style="text-align:center"><div style="font-size:16px;font-weight:800;color:#272A4A">TABELA DE PREÇO - ' + _tfEsc(_cpSemColchetes(info.forn.nome_fantasia || info.forn.razao_social || '').toUpperCase()) + '</div>'
+    + '<div style="font-size:12px;color:#475569;margin-top:2px">' + _tfEsc(info.rede.nome.toUpperCase()) + (codForn ? ' - (' + _tfEsc(codForn) + ')' : '') + '</div></div>'
+    + '<div style="width:80px;height:64px;display:flex;align-items:center;justify-content:flex-end">' + logo(info.rede.foto) + '</div></div>'
+    + '<div style="margin-bottom:10px"><b style="font-size:12px;color:#272A4A;margin-right:10px">Colunas que saem na planilha:</b>'
+    + chk('sku', 'Cód. Cliente (SKU/PLU)') + chk('ean', 'EAN') + chk('uncx', 'Un/cx') + chk('pesocx', 'Peso cx') + '</div>'
+    + '<div id="tg-tabela"></div>'
+    + '<div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap"><span style="font-size:12px;color:#64748b">Confira a tela. Linha amarela = preço editado à mão; linha vermelha = precisa de atenção. Itens desmarcados não saem na planilha.</span>'
+    + '<button onclick="_tgDesfazer()" style="margin-left:auto;background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:8px;padding:9px 16px;font-size:12px;font-weight:700;cursor:pointer">Desfazer edições</button>'
+    + '<button onclick="_tgBaixar()" style="background:#DE7926;color:#fff;border:0;border-radius:8px;padding:9px 20px;font-size:12px;font-weight:700;cursor:pointer">Baixar Excel</button></div></div>';
+  _tgRenderTabela();
+  var n = document.getElementById('tg-lista-rol'); if (n) n.scrollTop = rol;
+}
+function _tgRenderTabela() {
+  var box = document.getElementById('tg-tabela'), L = _tg.linhas; if (!box || !L) return;
+  var c = _tg.cols;
+  var th = '<th style="width:34px"></th><th>Cód. fábrica</th>' + (c.sku ? '<th>Cód. Cliente</th>' : '') + '<th>Produto</th>' + (c.ean ? '<th>EAN</th>' : '') + (c.uncx ? '<th style="text-align:center">Un/cx</th>' : '') + (c.pesocx ? '<th style="text-align:center">Peso cx</th>' : '') + '<th style="text-align:center">Faturar em</th><th style="text-align:right">Preço</th>';
+  var rows = L.map(function (l, i) {
+    var prob = _tgProblema(l), bg = !l.inc ? '#f8fafc' : prob ? '#fef2f2' : l.editado ? '#fefce8' : '#fff';
+    var msg = []; if (l.erroCalc && l.preco == null) msg.push(l.erroCalc); else if (l.erroCalc && l.editado) msg.push('Preço digitado à mão (' + l.erroCalc.toLowerCase() + ')');
+    l.avisos.forEach(function (a) { msg.push(a); });
+    var cx = '<td><input type="checkbox" ' + (l.inc ? 'checked ' : '') + 'onchange="_tgInc(' + i + ',this.checked)"></td>';
+    return '<tr style="background:' + bg + ';' + (l.inc ? '' : 'opacity:.5') + '">' + cx + '<td style="font-family:monospace">' + _tfEsc(l.cod) + '</td>'
+      + (c.sku ? '<td style="font-family:monospace;font-weight:700">' + _tfEsc(l.sku) + '</td>' : '')
+      + '<td>' + _tfEsc(l.nome) + (msg.length ? '<div style="font-size:10.5px;color:' + (prob ? '#b91c1c' : '#92400e') + ';font-weight:600">' + _tfEsc(msg.join(' · ')) + '</div>' : '') + '</td>'
+      + (c.ean ? '<td style="font-family:monospace">' + _tfEsc(l.ean) + '</td>' : '')
+      + (c.uncx ? '<td style="text-align:center">' + (l.undCx ? _tfBR(l.undCx, l.undCx % 1 ? 3 : 0) : '—') + '</td>' : '')
+      + (c.pesocx ? '<td style="text-align:center">' + (l.pesoCx ? _tfBR(l.pesoCx, 3) : '—') + '</td>' : '')
+      + '<td style="text-align:center"><select class="tg-un" onchange="_tgUn(' + i + ',this.value)">' + ['CX', 'UND', 'KG'].map(function (u) { return '<option' + (u === l.forma ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></td>'
+      + '<td style="text-align:right"><input class="tg-pr" value="' + (l.preco == null ? '' : _tfBR(l.preco, 2)) + '" placeholder="sem preço" onchange="_tgPreco(' + i + ',this.value)"></td></tr>';
+  }).join('');
+  box.innerHTML = '<div id="tg-lista-rol" style="max-height:460px;overflow:auto;border:1px solid #e2e8f0;border-radius:10px"><table class="tg-tb" style="width:100%;border-collapse:collapse"><thead><tr>' + th + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+function _tgRefazer() {   // atualiza o resumo e a tabela sem perder a posição da rolagem
+  _tgRender();
+}
+function _tgInc(i, v) { _tg.linhas[i].inc = !!v; _tgRefazer(); }
+function _tgUn(i, v) { var l = _tg.linhas[i]; l.forma = v; l.editado = false; _tgAplicar(l); _tgRefazer(); }
+function _tgPreco(i, txt) {
+  var l = _tg.linhas[i], s = String(txt || '').replace(/[R$\s]/g, '');
+  if (!s) { l.editado = false; _tgAplicar(l); _tgRefazer(); return; }
+  s = s.indexOf(',') !== -1 ? s.replace(/\./g, '').replace(',', '.') : s;
+  var n = Number(s);
+  if (!isFinite(n) || n <= 0) { alert('Preço inválido. Digite um valor maior que zero, por exemplo 12,50.'); _tgRefazer(); return; }
+  l.preco = _tfCeil2(n); l.editado = Math.abs(l.preco - (l.calc == null ? -1 : l.calc)) > 0.0001; _tgRefazer();
+}
+function _tgDesfazer() {
+  var n = _tg.linhas.filter(function (l) { return l.editado || l.forma !== l.formaOrig; }).length;
+  if (!n) { return; }
+  if (!confirm('Voltar ' + n + ' item(ns) ao preço e à forma de faturar originais?')) return;
+  _tg.linhas.forEach(function (l) { l.editado = false; l.forma = l.formaOrig; _tgAplicar(l); });
+  _tgRefazer();
+}
+function _tgBaixar() {
+  var L = (_tg.linhas || []).filter(function (l) { return l.inc; }), info = _tg.info;
+  if (!L.length) { alert('Nenhum item marcado para sair na planilha.'); return; }
+  var prob = L.filter(_tgProblema);
+  if (prob.length) { alert('Não dá para baixar: ' + prob.length + ' item(ns) estão sem preço (linhas vermelhas).\n\nDigite o preço à mão ou desmarque o item.\nPrimeiro: ' + prob[0].cod + ' - ' + prob[0].nome); return; }
+  if (typeof ExcelJS === 'undefined') { alert('Não foi possível gerar o Excel: biblioteca ainda carregando (sem internet). Tente novamente.'); return; }
+  var c = _tg.cols, cols = [{ k: 'cod', t: 'Cód. fábrica', w: 14 }];
+  if (c.sku) cols.push({ k: 'sku', t: 'Cód. Cliente', w: 16 });
+  cols.push({ k: 'nome', t: 'Produto', w: 44 });
+  if (c.ean) cols.push({ k: 'ean', t: 'EAN', w: 16 });
+  if (c.uncx) cols.push({ k: 'undCx', t: 'Un/cx', w: 9 });
+  if (c.pesocx) cols.push({ k: 'pesoCx', t: 'Peso cx', w: 10 });
+  cols.push({ k: 'forma', t: 'Faturar em', w: 12 }, { k: 'preco', t: 'Preço', w: 13 });
+  var BORDA = { top: { style: 'thin', color: { argb: 'FF000000' } }, left: { style: 'thin', color: { argb: 'FF000000' } }, bottom: { style: 'thin', color: { argb: 'FF000000' } }, right: { style: 'thin', color: { argb: 'FF000000' } } };
+  var wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Tabela de Preço', { views: [{ showGridLines: false }] });
+  ws.columns = cols.map(function (x) { return { width: x.w }; });
+  var n = cols.length, fornNome = _cpSemColchetes(info.forn.nome_fantasia || info.forn.razao_social || '');
+  var codForn = info.cod;
+  var linhaLogo = ws.addRow(['']); linhaLogo.height = 54;
+  var l1 = ws.addRow(['TABELA DE PREÇO - ' + fornNome.toUpperCase()]); l1.height = 26; ws.mergeCells(l1.number, 1, l1.number, n);
+  l1.getCell(1).font = { name: 'Calibri', bold: true, size: 14 }; l1.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+  var l2 = ws.addRow([info.rede.nome.toUpperCase() + (codForn ? ' - (' + codForn + ')' : '')]); l2.height = 20; ws.mergeCells(l2.number, 1, l2.number, n);
+  l2.getCell(1).font = { name: 'Calibri', bold: true, size: 11 }; l2.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+  var vig = document.getElementById('tg-vig').value;
+  var l3 = ws.addRow([vig ? 'Tabela válida a partir de ' + _tfDataBR(vig) : '']); l3.height = 16; ws.mergeCells(l3.number, 1, l3.number, n);
+  l3.getCell(1).font = { name: 'Calibri', italic: true, size: 10 }; l3.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+  ws.addRow([]);
+  var h = ws.addRow(cols.map(function (x) { return x.t; })); h.height = 20;
+  h.eachCell(function (cell) { cell.font = { name: 'Calibri', bold: true, size: 10, color: { argb: 'FFFFFFFF' } }; cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF272A4A' } }; cell.alignment = { horizontal: 'center', vertical: 'middle' }; cell.border = BORDA; });
+  L.forEach(function (l, idx) {
+    var row = ws.addRow(cols.map(function (x) {
+      if (x.k === 'preco') return l.preco;
+      if (x.k === 'undCx') return l.undCx || '';
+      if (x.k === 'pesoCx') return l.pesoCx ? Math.round(l.pesoCx * 1000) / 1000 : '';
+      return l[x.k] == null ? '' : String(l[x.k]);
+    }));
+    row.eachCell({ includeEmpty: true }, function (cell, cn) {
+      var k = cols[cn - 1].k;
+      cell.font = { name: 'Calibri', size: 10 }; cell.border = BORDA;
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx % 2 ? 'FFF8FAFC' : 'FFFFFFFF' } };
+      if (k === 'preco') { cell.numFmt = '"R$" #,##0.00'; cell.alignment = { horizontal: 'right', vertical: 'middle' }; }
+      else if (k === 'undCx' || k === 'pesoCx' || k === 'forma') cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      else cell.alignment = { horizontal: 'left', vertical: 'middle' };
+      if (k === 'cod' || k === 'sku' || k === 'ean') cell.numFmt = '@';
+    });
+  });
+  var idF = info.forn.foto ? _drCarregarImagemWorkbook(wb, info.forn.foto) : null, idR = info.rede.foto ? _drCarregarImagemWorkbook(wb, info.rede.foto) : null;
+  if (idR !== null) _xlLogosTopo(ws, wb, [idR], n, 1);
+  if (idF !== null) { var f = _xlFit(wb, idF, 140, 58); ws.addImage(idF, { tl: { nativeCol: 0, nativeColOff: Math.round(8 * 9525), nativeRow: 0, nativeRowOff: Math.round(6 * 9525) }, ext: { width: f.w, height: f.h }, editAs: 'oneCell' }); }
+  ws.views = [{ showGridLines: false, state: 'frozen', ySplit: h.number }];
+  var nome = _arqNome('Tabela Preco ' + fornNome + ' ' + info.rede.nome) + '.xlsx';
+  wb.xlsx.writeBuffer().then(function (buf) {
+    var url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    var a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  });
 }
 
 // Paleta de gradientes para avatares sem foto
