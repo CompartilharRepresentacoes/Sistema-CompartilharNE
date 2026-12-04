@@ -6334,45 +6334,49 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
           </div>
         </div>
 
-        <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 1px 3px rgba(15,23,42,.04)" id="rel-filtros">
-          <span class="rel-campo" data-campo="data" style="display:flex;align-items:center;gap:6px">
-            <span style="font-size:11px;font-weight:600;color:#64748b">Data</span>
-            <input type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" id="rel-f-data-de" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;width:90px">
-            <span style="color:#94a3b8;font-size:13px">→</span>
-            <input type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" id="rel-f-data-ate" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;width:90px">
+        <style>
+          #rel-filtros .rel-campo:not([data-campo="perfis"]) input:not([type=checkbox]),#rel-filtros .rel-campo:not([data-campo="perfis"]) select{width:100%!important;box-sizing:border-box;height:30px}
+          #rel-filtros .rel-campo[data-campo="data"] input{width:auto!important}
+          #rel-filtros .rel-campo>span[style*="position:relative"]{display:block!important}
+          #rel-chips .rel-chip{background:#eef2ff;color:#272A4A;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+          #rel-chips .rel-chip b{color:#DE7926;cursor:pointer;font-size:13px;line-height:1}
+        </style>
+        <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:10px 14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(15,23,42,.04)" id="rel-filtros">
+          <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap">
+          <span class="rel-campo" data-campo="data" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1.8 1 220px;min-width:0">
+            <span style="font-size:11px;font-weight:600;color:#64748b">Período</span>
+            <span style="display:flex;align-items:center;gap:5px">
+              <input type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" id="rel-f-data-de" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;flex:1;min-width:0">
+              <span style="color:#94a3b8;font-size:13px">→</span>
+              <input type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" id="rel-f-data-ate" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;flex:1;min-width:0">
+            </span>
           </span>
-          <span class="rel-campo" data-campo="fornecedor" style="display:flex;align-items:center;gap:6px">
-            <span style="font-size:11px;font-weight:600;color:#64748b">Fornecedor</span>
+          <span class="rel-campo" data-campo="fornecedor" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1 1 130px;min-width:0">
+            <span style="font-size:11px;font-weight:600;color:#64748b">Fábrica</span>
             <span style="position:relative;display:inline-block">
               <input id="rel-f-fornecedor" placeholder="Nome ou código..." autocomplete="off" oninput="_relFornLista()" onfocus="_relFornLista()" onblur="setTimeout(_relFornFechar,150)" onkeydown="if(event.key==='Escape')_relFornFechar()" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;width:150px">
               <div id="rel-f-fornecedor-lista" style="display:none;position:absolute;top:100%;left:0;margin-top:3px;min-width:230px;max-height:240px;overflow:auto;background:#fff;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 6px 20px rgba(39,42,74,.14);padding:4px;z-index:50"></div>
             </span>
           </span>
-          <span class="rel-campo" data-campo="vendedor" style="display:flex;align-items:center;gap:6px">
-            <span style="font-size:11px;font-weight:600;color:#64748b">Vendedor</span>
-            <select id="rel-f-vendedor" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none"><option value="">Todos</option></select>
-          </span>
-          <span class="rel-campo" data-campo="categoria" style="display:flex;align-items:center;gap:6px">
+          <span class="rel-campo" data-campo="categoria" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1 1 130px;min-width:0">
             <span style="font-size:11px;font-weight:600;color:#64748b">Rede</span>
             <select id="rel-f-categoria" onchange="_relAtualizarSubcategorias()" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none"><option value="">Todas</option></select>
           </span>
-          <span class="rel-campo" data-campo="subcategoria" style="display:flex;align-items:center;gap:6px">
-            <span style="font-size:11px;font-weight:600;color:#64748b">Sub Rede</span>
-            <select id="rel-f-subcategoria" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none"><option value="">Todas</option></select>
-          </span>
-          <span class="rel-campo" data-campo="uf" style="display:flex;align-items:center;gap:6px">
-            <span style="font-size:11px;font-weight:600;color:#64748b">UF</span>
-            <select id="rel-f-uf" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none">
-              <option value="">Todas</option>
-              <option value="AL">AL</option><option value="BA">BA</option><option value="PB">PB</option>
-              <option value="PE">PE</option><option value="RN">RN</option><option value="SE">SE</option>
-            </select>
-          </span>
-          <span class="rel-campo" data-campo="cliente" style="display:flex;align-items:center;gap:6px">
+          <span class="rel-campo" data-campo="cliente" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1 1 130px;min-width:0">
             <span style="font-size:11px;font-weight:600;color:#64748b">Cliente</span>
             <input id="rel-f-cliente" placeholder="Nome, CNPJ ou código..." style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;width:150px">
           </span>
-          <span class="rel-campo" data-campo="perfis" style="display:flex;width:100%;flex-direction:column;gap:8px">
+          <span class="rel-campo" data-campo="vendedor" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1 1 130px;min-width:0">
+            <span style="font-size:11px;font-weight:600;color:#64748b">Vendedor</span>
+            <select id="rel-f-vendedor" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none"><option value="">Todos</option></select>
+          </span>
+            <button id="rel-btn-mais" type="button" onclick="_relMaisAlt()" style="display:none;background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:7px;height:30px;padding:0 12px;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap">Mais filtros ▾</button>
+            <button onclick="limparFiltrosRelatorio()" style="background:#f1f5f9;color:#475569;font-weight:600;border:none;border-radius:7px;height:30px;padding:0 12px;font-size:11.5px;cursor:pointer;white-space:nowrap">Limpar</button>
+            <button onclick="exportarRelatorioCsv()" style="background:#fff;color:#272A4A;border:1.5px solid #272A4A;border-radius:7px;height:30px;padding:0 12px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap">Excel (CSV)</button>
+            <button id="rel-btn-pdf" onclick="relGerarPdf()" style="display:none;background:#fff;color:#272A4A;border:1.5px solid #272A4A;border-radius:7px;height:30px;padding:0 12px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap">Gerar PDF</button>
+            <button onclick="gerarRelatorio()" title="Gerar o relatório com os filtros escolhidos" style="background:#DE7926;color:#fff;font-weight:700;border:none;border-radius:7px;height:30px;padding:0 12px;font-size:11.5px;cursor:pointer;white-space:nowrap;padding:0 22px;font-size:12px">OK</button>
+          </div>
+          <span class="rel-campo" data-campo="perfis" style="display:flex;width:100%;flex-direction:column;gap:8px;margin-top:10px">
             <span style="display:grid;grid-template-columns:1fr 44px 1fr;align-items:stretch">
               <div style="border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#fff">
                 <div style="background:#272A4A;color:#fff;padding:8px 14px;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center"><span>PERFIL 1</span><span style="font-weight:400;opacity:.8;font-size:10.5px">quem a gente analisa</span></div>
@@ -6400,42 +6404,51 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
             </span>
             <span id="rel-perfis-resumo" style="font-size:12px;color:#475569;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;padding:8px 12px"></span>
           </span>
-          <span class="rel-campo" data-campo="transportadora" style="display:flex;align-items:center;gap:6px">
-            <span style="font-size:11px;font-weight:600;color:#64748b">Transportadora</span>
-            <input id="rel-f-transportadora" placeholder="Nome..." style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;width:120px">
+          <div id="rel-extra" style="display:none;flex-wrap:wrap;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed #e2e8f0">
+          <span class="rel-campo" data-campo="subcategoria" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1 1 130px;min-width:0">
+            <span style="font-size:11px;font-weight:600;color:#64748b">Sub-rede</span>
+            <select id="rel-f-subcategoria" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none"><option value="">Todas</option></select>
           </span>
-          <span class="rel-campo" data-campo="status" style="display:flex;align-items:center;gap:6px">
+          <span class="rel-campo" data-campo="uf" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1 1 130px;min-width:0">
+            <span style="font-size:11px;font-weight:600;color:#64748b">UF</span>
+            <select id="rel-f-uf" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none">
+              <option value="">Todas</option>
+              <option value="AL">AL</option><option value="BA">BA</option><option value="PB">PB</option>
+              <option value="PE">PE</option><option value="RN">RN</option><option value="SE">SE</option>
+            </select>
+          </span>
+          <span class="rel-campo" data-campo="status" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1 1 130px;min-width:0">
             <span style="font-size:11px;font-weight:600;color:#64748b">Status</span>
             <select id="rel-f-status" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none"><option value="">Todos</option></select>
           </span>
-          <span class="rel-campo" data-campo="produto" style="display:flex;align-items:center;gap:6px">
+          <span class="rel-campo" data-campo="produto" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1 1 130px;min-width:0">
             <span style="font-size:11px;font-weight:600;color:#64748b">Produto</span>
             <input id="rel-f-produto" placeholder="Código ou nome..." style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;width:140px">
           </span>
-          <span class="rel-campo" data-campo="sazonal" style="display:flex;align-items:center;gap:6px" title="Sim = com produtos sazonais; Não = sem produtos sazonais">
-            <span style="font-size:11px;font-weight:600;color:#64748b">Sazonal</span>
-            <select id="rel-f-sazonal" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none"><option value="sim">Sim</option><option value="nao">Não</option></select>
+          <span class="rel-campo" data-campo="transportadora" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1 1 130px;min-width:0">
+            <span style="font-size:11px;font-weight:600;color:#64748b">Transportadora</span>
+            <input id="rel-f-transportadora" placeholder="Nome..." style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;width:120px">
           </span>
-          <span class="rel-campo" data-campo="numero" style="display:flex;align-items:center;gap:6px">
+          <span class="rel-campo" data-campo="numero" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1 1 130px;min-width:0">
             <span style="font-size:11px;font-weight:600;color:#64748b">Nº pedido / NF</span>
             <input id="rel-f-numero" placeholder="Número..." style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;width:110px">
           </span>
-          <span class="rel-campo" data-campo="agrupar" style="display:flex;align-items:center;gap:6px">
+          <span class="rel-campo" data-campo="sazonal" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1 1 130px;min-width:0" title="Sim = com produtos sazonais; Não = sem produtos sazonais">
+            <span style="font-size:11px;font-weight:600;color:#64748b">Sazonal</span>
+            <select id="rel-f-sazonal" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none"><option value="sim">Sim</option><option value="nao">Não</option></select>
+          </span>
+          <span class="rel-campo" data-campo="agrupar" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1 1 130px;min-width:0">
             <span id="rel-lbl-agrupar" style="font-size:11px;font-weight:600;color:#64748b">Agrupar por</span>
             <select id="rel-f-agrupar" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none"><option value="pedido">Pedido</option><option value="cliente">Cliente</option><option value="fornecedor">Fábrica</option><option value="vendedor">Vendedor</option><option value="produto">Produto</option></select>
           </span>
-          <button onclick="limparFiltrosRelatorio()" style="background:#f1f5f9;color:#475569;border:none;border-radius:7px;padding:6px 12px;font-size:11px;font-weight:600;cursor:pointer">Limpar filtros</button>
-          <button onclick="exportarRelatorioCsv()" style="background:#fff;color:#272A4A;border:1px solid #272A4A;border-radius:7px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer">Exportar Excel (CSV)</button>
-          <button id="rel-btn-pdf" onclick="relGerarPdf()" style="display:none;background:#fff;color:#272A4A;border:1px solid #272A4A;border-radius:7px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer">Gerar PDF</button>
-          
-          <div style="flex:1"></div>
-          <button onclick="gerarRelatorio()" style="background:#272A4A;color:#fff;border:none;border-radius:7px;padding:8px 18px;font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-icon="graficos" style="font-size:11px"><path d="M3.5 20.5h17"/><rect x="5" y="12" width="4" height="8.5" rx="1"/><rect x="10" y="5" width="4" height="15.5" rx="1"/><rect x="15" y="9" width="4" height="11.5" rx="1"/></svg> Gerar relatório</button>
+          </div>
+          <div id="rel-chips" style="display:none;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
         </div>
 
         <div id="rel-resultado">
           <div style="background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(39,42,74,.07);padding:50px 20px;text-align:center">
             <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-icon="graficos" style="font-size:22px;color:#cbd5e1;margin-bottom:10px;display:block"><path d="M3.5 20.5h17"/><rect x="5" y="12" width="4" height="8.5" rx="1"/><rect x="10" y="5" width="4" height="15.5" rx="1"/><rect x="15" y="9" width="4" height="11.5" rx="1"/></svg>
-            <div style="font-size:12px;color:#94a3b8">Configure os filtros e clique em "Gerar relatório"</div>
+            <div style="font-size:12px;color:#94a3b8">Configure os filtros e clique em "OK"</div>
           </div>
         </div>
       </div>
@@ -36964,6 +36977,53 @@ function _relAtualizarSubcategorias() {
   if (subs.some(function(s){ return String(s.id) === String(valorAtual); })) subSel.value = valorAtual;
 }
 
+// Filtros dos relatorios: "Mais filtros" abre/fecha os campos extras e mostra etiquetas dos que estao em uso
+function _relMaisCad(bt, p) {
+  var e = document.getElementById(p + '-extra'); if (!e) return;
+  var ab = e.style.display === 'none';
+  e.style.display = ab ? 'grid' : 'none';
+  bt.textContent = ab ? 'Mais filtros ▴' : 'Mais filtros ▾';
+}
+function _relMaisAlt(forcar) {
+  var ex = document.getElementById('rel-extra'), bt = document.getElementById('rel-btn-mais');
+  if (!ex) return;
+  var abrir = typeof forcar === 'boolean' ? forcar : ex.style.display === 'none';
+  ex.style.display = abrir ? 'flex' : 'none';
+  _relMaisAtualizar();
+}
+function _relMaisAtualizar() {
+  var ex = document.getElementById('rel-extra'), bt = document.getElementById('rel-btn-mais'), ch = document.getElementById('rel-chips');
+  if (!ex || !bt || !ch) return;
+  var visiveis = [].slice.call(ex.querySelectorAll('.rel-campo')).filter(function (el) { return el.style.display !== 'none'; });
+  var usados = [];
+  visiveis.forEach(function (el) {
+    var ctl = el.querySelector('select, input'); if (!ctl) return;
+    var rot = (el.querySelector('span') || {}).textContent || '', txt = '';
+    if (ctl.tagName === 'SELECT') {
+      if (ctl.selectedIndex < 0 || ctl.selectedIndex === 0) return;
+      txt = ctl.options[ctl.selectedIndex].text;
+    } else {
+      txt = (ctl.value || '').trim(); if (!txt) return;
+    }
+    usados.push({ id: ctl.id, rot: rot, txt: txt });
+  });
+  if (!visiveis.length) { bt.style.display = 'none'; ex.style.display = 'none'; ch.style.display = 'none'; ch.innerHTML = ''; return; }
+  var aberto = ex.style.display !== 'none';
+  bt.style.display = '';
+  bt.textContent = 'Mais filtros' + (usados.length ? ' (' + usados.length + ')' : '') + (aberto ? ' ▴' : ' ▾');
+  ch.innerHTML = usados.map(function (u) {
+    return '<span class="rel-chip">' + _pedEsc(u.rot) + ': ' + _pedEsc(u.txt) + ' <b title="Tirar este filtro" onclick="_relChipTirar(\'' + u.id + '\')">×</b></span>';
+  }).join('');
+  ch.style.display = usados.length ? 'flex' : 'none';
+}
+function _relChipTirar(id) {
+  var el = document.getElementById(id); if (!el) return;
+  if (el.tagName === 'SELECT') el.selectedIndex = 0; else el.value = '';
+  if (id === 'rel-f-subcategoria') { /* nada: depende da Rede */ }
+  _relMaisAtualizar();
+}
+document.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('#rel-extra')) _relMaisAtualizar(); });
+document.addEventListener('change', function (e) { if (e.target && e.target.closest && e.target.closest('#rel-extra')) _relMaisAtualizar(); });
 function abrirRelatorio(id) {
   var r = RELATORIOS.find(function(x){ return x.id === id; });
   if (!r) return;
@@ -37015,12 +37075,13 @@ function abrirRelatorio(id) {
     if (!window._relAgrupOrig) window._relAgrupOrig = _agSel.innerHTML;
     _agSel.innerHTML = id === 'devolucoes-agrup' ? '<option value="cliente">Cliente</option><option value="produto">Produto</option><option value="fornecedor">Fábrica</option><option value="motivo">Motivo</option>' : window._relAgrupOrig;
   }
-  document.getElementById('rel-resultado').innerHTML = '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(39,42,74,.07);padding:50px 20px;text-align:center"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-icon="graficos" style="font-size:22px;color:#cbd5e1;margin-bottom:10px;display:block"><path d="M3.5 20.5h17"/><rect x="5" y="12" width="4" height="8.5" rx="1"/><rect x="10" y="5" width="4" height="15.5" rx="1"/><rect x="15" y="9" width="4" height="11.5" rx="1"/></svg><div style="font-size:12px;color:#94a3b8">Configure os filtros e clique em "Gerar relatório"</div></div>';
+  document.getElementById('rel-resultado').innerHTML = '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(39,42,74,.07);padding:50px 20px;text-align:center"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-icon="graficos" style="font-size:22px;color:#cbd5e1;margin-bottom:10px;display:block"><path d="M3.5 20.5h17"/><rect x="5" y="12" width="4" height="8.5" rx="1"/><rect x="10" y="5" width="4" height="15.5" rx="1"/><rect x="15" y="9" width="4" height="11.5" rx="1"/></svg><div style="font-size:12px;color:#94a3b8">Configure os filtros e clique em "OK"</div></div>';
   document.getElementById('rel-lista-view').style.display = 'none';
   document.getElementById('rel-tipo-view').style.display = 'none';
   document.getElementById('rel-detalhe-view').style.display = 'block';
   if (id === 'clientes-completo') { try { _rcMontar(); } catch (eRc) { console.error(eRc); } }
   if (id === 'produtos-completo') { try { _rpMontar(); } catch (eRp) { console.error(eRp); } }
+  _relMaisAlt(false);
 }
 function voltarRelatorios() {
   document.getElementById('rel-detalhe-view').style.display = 'none';
@@ -37036,6 +37097,7 @@ function limparFiltrosRelatorio() {
   var _ag = document.getElementById('rel-f-agrupar'); if (_ag) _ag.value = 'pedido';
   var _sz = document.getElementById('rel-f-sazonal'); if (_sz) _sz.value = 'sim';
   _relAtualizarSubcategorias();
+  _relMaisAtualizar();
   if (_relAtual === 'clientes-completo') { try { _rcMontar(); } catch (eRc) { console.error(eRc); } }
   if (_relAtual === 'produtos-completo') { try { _rpMontar(); } catch (eRp) { console.error(eRp); } }
 }
@@ -37107,7 +37169,7 @@ function _relToggleDet(el) {
 // ── PDF do relatorio (teste no Pedido x Faturado x Nao faturado): cabecalho com logos + exatamente o que esta na tela ──
 function relGerarPdf() {
   var res = document.getElementById('rel-resultado');
-  if (_relAtual !== 'pedido-faturado' || !res || !res.querySelector('#rel-pf-rank table')) { alert('Gere o relatório primeiro (botão "Gerar relatório") e depois clique em Gerar PDF.'); return; }
+  if (_relAtual !== 'pedido-faturado' || !res || !res.querySelector('#rel-pf-rank table')) { alert('Gere o relatório primeiro (botão "OK") e depois clique em Gerar PDF.'); return; }
   var rel = RELATORIOS.find(function (x) { return x.id === _relAtual; }) || {};
   var f = _relFiltros();
   var esc = _pedEsc;
@@ -39005,20 +39067,23 @@ function _rcMontar() {
   var redes = getCatClientes().filter(function (c) { return !c.pai; });
   var vends = getVendedoresAtivos();
   var st = _rcEstiloSel();
-  var filtros = '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">'
-    + '<div style="grid-column:1 / -1">' + _rcCampo('Buscar cliente', '<input id="rc-f-busca" placeholder="Nome, CNPJ ou código..." autocomplete="off" onkeydown="if(event.key===\'Enter\')gerarRelatorio()" oninput="_rcResumo()" style="' + st + '">') + '</div>'
+  var filtros = '<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px">'
+    + _rcCampo('Período', '<select id="rc-f-per" onchange="_rcPerMudou();_rcResumo()" style="' + st + '"><option value="">Todo o histórico</option><option value="12">Últimos 12 meses</option><option value="6">Últimos 6 meses</option><option value="3">Últimos 3 meses</option><option value="datas">Escolher datas...</option></select>')
     + _rcCampo('Fábrica', '<select id="rc-f-forn" onchange="_rcResumo()" style="' + st + '"><option value="">Todas</option>' + forns.map(function (n) { return '<option value="' + _pedEsc(n) + '">' + _pedEsc(n) + '</option>'; }).join('') + '</select>')
     + _rcCampo('Rede', '<select id="rc-f-rede" onchange="_rcSubRedes();_rcResumo()" style="' + st + '"><option value="">Todas</option>' + _ordNome(redes).map(function (c) { return '<option value="' + c.id + '">' + _pedEsc(c.nome || '') + '</option>'; }).join('') + '</select>')
-    + _rcCampo('Sub-rede', '<select id="rc-f-sub" onchange="_rcResumo()" style="' + st + '"><option value="">Todas</option></select>')
+    + _rcCampo('Buscar cliente', '<input id="rc-f-busca" placeholder="Nome, CNPJ ou código..." autocomplete="off" onkeydown="if(event.key===\'Enter\')gerarRelatorio()" oninput="_rcResumo()" style="' + st + '">')
     + _rcCampo('Vendedor', '<select id="rc-f-vend" onchange="_rcResumo()" style="' + st + '"><option value="">Todos</option>' + _ordNome(vends).map(function (v) { return '<option value="' + v.id + '">' + _pedEsc(v.nome || '') + '</option>'; }).join('') + '</select>')
-    + _rcCampo('UF', '<select id="rc-f-uf" onchange="_rcResumo()" style="' + st + '"><option value="">Todas</option><option>AL</option><option>BA</option><option>PB</option><option>PE</option><option>RN</option><option>SE</option></select>')
-    + _rcCampo('Status', '<select id="rc-f-status" onchange="_rcResumo()" style="' + st + '"><option value="ativo">Ativos</option><option value="inativo">Inativos</option><option value="">Todos</option></select>')
-    + _rcCampo('Período', '<select id="rc-f-per" onchange="_rcPerMudou();_rcResumo()" style="' + st + '"><option value="">Todo o histórico</option><option value="12">Últimos 12 meses</option><option value="6">Últimos 6 meses</option><option value="3">Últimos 3 meses</option><option value="datas">Escolher datas...</option></select>')
     + '<div id="rc-datas" style="display:none;grid-column:1 / -1;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:11px;font-weight:600;color:#64748b">De</span><input id="rc-f-de" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;width:100px"><span style="font-size:11px;font-weight:600;color:#64748b">até</span><input id="rc-f-ate" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;width:100px"></div>'
     + '</div>'
-    + '<div style="margin-top:10px;display:flex;align-items:center;gap:10px"><button onclick="gerarRelatorio()" style="background:#272A4A;color:#fff;border:none;border-radius:7px;padding:8px 18px;font-size:11.5px;font-weight:700;cursor:pointer">Gerar relatório</button>'
+    + '<div style="margin-top:8px"><button type="button" id="rc-mais" onclick="_relMaisCad(this,&quot;rc&quot;)" style="background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:7px;height:28px;padding:0 12px;font-size:11.5px;font-weight:600;cursor:pointer">Mais filtros ▾</button></div>'
+    + '<div id="rc-extra" style="display:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:8px;padding-top:8px;border-top:1px dashed #e2e8f0">'
+    + _rcCampo('Sub-rede', '<select id="rc-f-sub" onchange="_rcResumo()" style="' + st + '"><option value="">Todas</option></select>')
+    + _rcCampo('UF', '<select id="rc-f-uf" onchange="_rcResumo()" style="' + st + '"><option value="">Todas</option><option>AL</option><option>BA</option><option>PB</option><option>PE</option><option>RN</option><option>SE</option></select>')
+    + _rcCampo('Status', '<select id="rc-f-status" onchange="_rcResumo()" style="' + st + '"><option value="ativo">Ativos</option><option value="inativo">Inativos</option><option value="">Todos</option></select>')
+    + '</div>'
+    + '<div style="margin-top:10px;display:flex;align-items:center;gap:10px"><button onclick="gerarRelatorio()" style="background:#DE7926;color:#fff;border:none;border-radius:7px;height:30px;padding:0 22px;font-size:12px;font-weight:700;cursor:pointer">OK</button>'
     + '<span style="font-size:10.5px;color:#64748b">Com uma Fábrica escolhida, os números (última compra, média, prazo, mix) contam só essa fábrica.</span></div>';
-  var h = '<div id="rc-painel"></div><div id="rc-tabela" style="margin-top:12px"><div style="background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(39,42,74,.07);padding:40px 20px;text-align:center;font-size:12px;color:#94a3b8">Escolha os filtros e as colunas e clique em "Gerar relatório"</div></div>';
+  var h = '<div id="rc-painel"></div><div id="rc-tabela" style="margin-top:12px"><div style="background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(39,42,74,.07);padding:40px 20px;text-align:center;font-size:12px;color:#94a3b8">Escolha os filtros e as colunas e clique em "OK"</div></div>';
   document.getElementById('rel-resultado').innerHTML = h;
   var grupos = [{ id: 'filtros', nome: 'Filtros', corpo: filtros, resumo: '' }];
   _rcGrupos.forEach(function (g, gi) {
@@ -39339,22 +39404,25 @@ function _rpMontar() {
   var redes = getCatClientes().filter(function (c) { return !c.pai; });
   var vends = getVendedoresAtivos();
   var st = _rcEstiloSel();
-  var filtros = '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">'
-    + '<div style="grid-column:1 / -1">' + _rcCampo('Buscar produto', '<input id="rp-f-busca" placeholder="Código, nome ou EAN..." autocomplete="off" onkeydown="if(event.key===\'Enter\')gerarRelatorio()" oninput="_rpResumo()" style="' + st + '">') + '</div>'
+  var filtros = '<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px">'
+    + _rcCampo('Período', '<select id="rp-f-per" onchange="_rpPerMudou();_rpResumo()" style="' + st + '"><option value="">Todo o histórico</option><option value="12">Últimos 12 meses</option><option value="6">Últimos 6 meses</option><option value="3">Últimos 3 meses</option><option value="datas">Escolher datas...</option></select>')
     + _rcCampo('Fábrica', '<select id="rp-f-forn" onchange="_rpResumo()" style="' + st + '"><option value="">Todas</option>' + forns.map(function (n) { return '<option value="' + _pedEsc(n) + '">' + _pedEsc(n) + '</option>'; }).join('') + '</select>')
+    + _rcCampo('Rede (quem comprou)', '<select id="rp-f-rede" onchange="_rpResumo()" style="' + st + '"><option value="">Todas</option>' + _ordNome(redes).map(function (c) { return '<option value="' + c.id + '">' + _pedEsc(c.nome || '') + '</option>'; }).join('') + '</select>')
+    + _rcCampo('Buscar produto', '<input id="rp-f-busca" placeholder="Código, nome ou EAN..." autocomplete="off" onkeydown="if(event.key===\'Enter\')gerarRelatorio()" oninput="_rpResumo()" style="' + st + '">')
+    + _rcCampo('Vendedor', '<select id="rp-f-vend" onchange="_rpResumo()" style="' + st + '"><option value="">Todos</option>' + _ordNome(vends).map(function (v) { return '<option value="' + v.id + '">' + _pedEsc(v.nome || '') + '</option>'; }).join('') + '</select>')
+    + '<div id="rp-datas" style="display:none;grid-column:1 / -1;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:11px;font-weight:600;color:#64748b">De</span><input id="rp-f-de" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;width:100px"><span style="font-size:11px;font-weight:600;color:#64748b">até</span><input id="rp-f-ate" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;width:100px"></div>'
+    + '</div>'
+    + '<div style="margin-top:8px"><button type="button" id="rp-mais" onclick="_relMaisCad(this,&quot;rp&quot;)" style="background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:7px;height:28px;padding:0 12px;font-size:11.5px;font-weight:600;cursor:pointer">Mais filtros ▾</button></div>'
+    + '<div id="rp-extra" style="display:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:8px;padding-top:8px;border-top:1px dashed #e2e8f0">'
+    + _rcCampo('UF (onde vendeu)', '<select id="rp-f-uf" onchange="_rpResumo()" style="' + st + '"><option value="">Todas</option><option>AL</option><option>BA</option><option>PB</option><option>PE</option><option>RN</option><option>SE</option></select>')
     + _rcCampo('Categoria', '<select id="rp-f-cat" onchange="_rpResumo()" style="' + st + '"><option value="">Todas</option>' + cats.map(function (c) { return '<option value="' + c.id + '">' + _pedEsc(c.nome || '') + '</option>'; }).join('') + '</select>')
     + _rcCampo('Status', '<select id="rp-f-status" onchange="_rpResumo()" style="' + st + '"><option value="ativo">Ativos</option><option value="inativo">Inativos</option><option value="">Todos</option></select>')
     + _rcCampo('Sazonal', '<select id="rp-f-saz" onchange="_rpResumo()" style="' + st + '"><option value="sim">Sim</option><option value="nao">Não</option></select>')
-    + _rcCampo('Período', '<select id="rp-f-per" onchange="_rpPerMudou();_rpResumo()" style="' + st + '"><option value="">Todo o histórico</option><option value="12">Últimos 12 meses</option><option value="6">Últimos 6 meses</option><option value="3">Últimos 3 meses</option><option value="datas">Escolher datas...</option></select>')
-    + _rcCampo('UF (onde vendeu)', '<select id="rp-f-uf" onchange="_rpResumo()" style="' + st + '"><option value="">Todas</option><option>AL</option><option>BA</option><option>PB</option><option>PE</option><option>RN</option><option>SE</option></select>')
-    + _rcCampo('Rede (quem comprou)', '<select id="rp-f-rede" onchange="_rpResumo()" style="' + st + '"><option value="">Todas</option>' + _ordNome(redes).map(function (c) { return '<option value="' + c.id + '">' + _pedEsc(c.nome || '') + '</option>'; }).join('') + '</select>')
-    + _rcCampo('Vendedor', '<select id="rp-f-vend" onchange="_rpResumo()" style="' + st + '"><option value="">Todos</option>' + _ordNome(vends).map(function (v) { return '<option value="' + v.id + '">' + _pedEsc(v.nome || '') + '</option>'; }).join('') + '</select>')
     + _rcCampo('Situação no mix', '<select id="rp-f-mix" onchange="_rpResumo()" style="' + st + '"><option value="">Todas</option><option value="linha">Em linha (vendeu nos últimos 30 dias)</option><option value="semgiro">Sem giro (30+ dias sem vender)</option><option value="nunca">Nunca faturou</option></select>')
-    + '<div id="rp-datas" style="display:none;grid-column:1 / -1;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:11px;font-weight:600;color:#64748b">De</span><input id="rp-f-de" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;width:100px"><span style="font-size:11px;font-weight:600;color:#64748b">até</span><input id="rp-f-ate" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;width:100px"></div>'
     + '</div>'
-    + '<div style="margin-top:10px;display:flex;align-items:center;gap:10px"><button onclick="gerarRelatorio()" style="background:#272A4A;color:#fff;border:none;border-radius:7px;padding:8px 18px;font-size:11.5px;font-weight:700;cursor:pointer">Gerar relatório</button>'
+    + '<div style="margin-top:10px;display:flex;align-items:center;gap:10px"><button onclick="gerarRelatorio()" style="background:#DE7926;color:#fff;border:none;border-radius:7px;height:30px;padding:0 22px;font-size:12px;font-weight:700;cursor:pointer">OK</button>'
     + '<span style="font-size:10.5px;color:#64748b">Com UF, Rede ou Vendedor escolhidos, só entram produtos que foram vendidos nesse recorte.</span></div>';
-  document.getElementById('rel-resultado').innerHTML = '<div id="rp-painel"></div><div id="rp-tabela" style="margin-top:12px"><div style="background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(39,42,74,.07);padding:40px 20px;text-align:center;font-size:12px;color:#94a3b8">Escolha os filtros e as colunas e clique em "Gerar relatório"</div></div>';
+  document.getElementById('rel-resultado').innerHTML = '<div id="rp-painel"></div><div id="rp-tabela" style="margin-top:12px"><div style="background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(39,42,74,.07);padding:40px 20px;text-align:center;font-size:12px;color:#94a3b8">Escolha os filtros e as colunas e clique em "OK"</div></div>';
   var grupos = [{ id: 'filtros', nome: 'Filtros', corpo: filtros }];
   _rpGrupos.forEach(function (g, gi) {
     var corpo = '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 14px">' + g.cols.map(function (c, ci) {
@@ -39635,7 +39703,7 @@ function _relNomeLado(x) {
 function _relCalcComparativoMix(f) {
   var B = f.b || {};
   if (!B.categoria && !B.subcategoria && !B.uf && !B.cliente && !B.vendedor) {
-    return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(39,42,74,.07);padding:40px 20px;text-align:center"><div style="font-size:12px;color:#94a3b8">Escolha o Perfil 2 (rede, UF, cliente ou vendedor) e clique em "Gerar relatório".</div></div>';
+    return '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(39,42,74,.07);padding:40px 20px;text-align:center"><div style="font-size:12px;color:#94a3b8">Escolha o Perfil 2 (rede, UF, cliente ou vendedor) e clique em "OK".</div></div>';
   }
   var ate = f.dataAte || _relHojeISO(), de = f.dataDe;
   if (!de) { var d0 = new Date(ate + 'T12:00:00'); d0.setFullYear(d0.getFullYear() - 1); de = d0.getFullYear() + '-' + String(d0.getMonth()+1).padStart(2,'0') + '-' + String(d0.getDate()).padStart(2,'0'); }
