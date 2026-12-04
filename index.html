@@ -6336,7 +6336,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
 
         <style>
           #rel-filtros .rel-campo:not([data-campo="perfis"]) input:not([type=checkbox]),#rel-filtros .rel-campo:not([data-campo="perfis"]) select{width:100%!important;box-sizing:border-box;height:30px}
-          #rel-filtros .rel-campo[data-campo="data"] input{width:auto!important}
+          #rel-filtros .rel-campo[data-campo="data"] .dp-wrap{flex:1 1 0;min-width:0}
           #rel-filtros .rel-campo>span[style*="position:relative"]{display:block!important}
           #rel-chips .rel-chip{background:#eef2ff;color:#272A4A;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
           #rel-chips .rel-chip b{color:#DE7926;cursor:pointer;font-size:13px;line-height:1}
@@ -6346,9 +6346,9 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
           <span class="rel-campo" data-campo="data" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1.8 1 220px;min-width:0">
             <span style="font-size:11px;font-weight:600;color:#64748b">Período</span>
             <span style="display:flex;align-items:center;gap:5px">
-              <input type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" id="rel-f-data-de" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;flex:1;min-width:0">
+              <input type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" id="rel-f-data-de" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;width:100%">
               <span style="color:#94a3b8;font-size:13px">→</span>
-              <input type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" id="rel-f-data-ate" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;flex:1;min-width:0">
+              <input type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" id="rel-f-data-ate" oninput="_entctrlMaskData(this)" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;width:100%">
             </span>
           </span>
           <span class="rel-campo" data-campo="fornecedor" style="display:flex;flex-direction:column;gap:2px;align-items:stretch;flex:1 1 130px;min-width:0">
@@ -6372,8 +6372,13 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
           </span>
             <button id="rel-btn-mais" type="button" onclick="_relMaisAlt()" style="display:none;background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:7px;height:30px;padding:0 12px;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap">Mais filtros ▾</button>
             <button onclick="limparFiltrosRelatorio()" style="background:#f1f5f9;color:#475569;font-weight:600;border:none;border-radius:7px;height:30px;padding:0 12px;font-size:11.5px;cursor:pointer;white-space:nowrap">Limpar</button>
-            <button onclick="exportarRelatorioCsv()" style="background:#fff;color:#272A4A;border:1.5px solid #272A4A;border-radius:7px;height:30px;padding:0 12px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap">Excel (CSV)</button>
-            <button id="rel-btn-pdf" onclick="relGerarPdf()" style="display:none;background:#fff;color:#272A4A;border:1.5px solid #272A4A;border-radius:7px;height:30px;padding:0 12px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap">Gerar PDF</button>
+            <span style="position:relative;display:inline-block">
+              <button id="rel-btn-doc" type="button" onclick="_relDocMenu(event)" style="background:#272A4A;color:#fff;border:none;border-radius:7px;height:30px;padding:0 12px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-icon="documento" style="font-size:11px"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg> Gerar Documento <span style="font-size:9px">▾</span></button>
+              <div id="rel-doc-menu" style="display:none;position:absolute;right:0;top:34px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 8px 24px rgba(20,35,80,.22);min-width:180px;overflow:hidden;z-index:30">
+                <div onclick="_relDocEscolher('csv')" style="padding:9px 14px;font-size:12px;font-weight:600;color:#272A4A;cursor:pointer" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background=''">Excel (CSV)</div>
+                <div id="rel-btn-pdf" onclick="_relDocEscolher('pdf')" style="padding:9px 14px;font-size:12px;font-weight:600;color:#272A4A;cursor:pointer" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background=''">PDF</div>
+              </div>
+            </span>
             <button onclick="gerarRelatorio()" title="Gerar o relatório com os filtros escolhidos" style="background:#DE7926;color:#fff;font-weight:700;border:none;border-radius:7px;height:30px;padding:0 12px;font-size:11.5px;cursor:pointer;white-space:nowrap;padding:0 22px;font-size:12px">OK</button>
           </div>
           <span class="rel-campo" data-campo="perfis" style="display:flex;width:100%;flex-direction:column;gap:8px;margin-top:10px">
@@ -36978,6 +36983,17 @@ function _relAtualizarSubcategorias() {
 }
 
 // Filtros dos relatorios: "Mais filtros" abre/fecha os campos extras e mostra etiquetas dos que estao em uso
+function _relDocMenu(ev) {
+  if (ev) ev.stopPropagation();
+  var m = document.getElementById('rel-doc-menu'); if (m) m.style.display = m.style.display === 'none' ? 'block' : 'none';
+}
+function _relDocEscolher(tipo) {
+  var pdf = document.getElementById('rel-btn-pdf');
+  if (tipo === 'pdf' && pdf && pdf.dataset.off === '1') return;
+  var m = document.getElementById('rel-doc-menu'); if (m) m.style.display = 'none';
+  if (tipo === 'pdf') relGerarPdf(); else exportarRelatorioCsv();
+}
+document.addEventListener('click', function () { var m = document.getElementById('rel-doc-menu'); if (m && m.style.display !== 'none') m.style.display = 'none'; });
 function _relMaisCad(bt, p) {
   var e = document.getElementById(p + '-extra'); if (!e) return;
   var ab = e.style.display === 'none';
@@ -37032,7 +37048,9 @@ function abrirRelatorio(id) {
   document.getElementById('rel-detalhe-titulo').textContent = r.titulo;
   document.getElementById('rel-detalhe-desc').textContent = r.desc;
   var _btnPdf = document.getElementById('rel-btn-pdf');
-  if (_btnPdf) _btnPdf.style.display = (id === 'pedido-faturado') ? '' : 'none';   // teste: so neste relatorio por enquanto
+  if (_btnPdf) { var _temPdf = (id === 'pedido-faturado');   // so neste relatorio por enquanto
+    _btnPdf.dataset.off = _temPdf ? '' : '1'; _btnPdf.style.color = _temPdf ? '#272A4A' : '#cbd5e1'; _btnPdf.style.cursor = _temPdf ? 'pointer' : 'default'; _btnPdf.innerHTML = _temPdf ? 'PDF' : 'PDF <small style="font-weight:400">(não disponível neste relatório)</small>'; }
+  var _mn = document.getElementById('rel-doc-menu'); if (_mn) _mn.style.display = 'none';
   document.querySelectorAll('.rel-campo').forEach(function(el){
     el.style.display = r.campos.indexOf(el.getAttribute('data-campo')) !== -1 ? 'flex' : 'none';
   });
