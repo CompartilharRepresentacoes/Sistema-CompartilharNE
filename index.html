@@ -21730,9 +21730,9 @@ var _skuPage = 0;
 var _skuAbertos = {};   // redes com a cascata aberta (chave: fornId|cliId)
 function skuToggleRede(key) { _skuAbertos[key] = !_skuAbertos[key]; renderSkuList(); }
 // Painel lateral: rede escolhida (esquerda) e fornecedor escolhido (direita)
-var _skuRedeSel = '', _skuFornSel = '';
-function skuSelRede(id) { _skuRedeSel = id; _skuFornSel = ''; renderSkuList(); }
-function skuSelForn(id) { _skuFornSel = id; renderSkuList(); }
+var _skuRedeSel = '', _skuFornListaSel = '';
+function skuSelRede(id) { _skuRedeSel = id; _skuFornListaSel = ''; renderSkuList(); }
+function skuSelForn(id) { _skuFornListaSel = id; renderSkuList(); }
 // Cascata: SKUs cadastrados da rede (Cod. sistema / Produto / SKU cliente / Forma / Opcoes)
 function _skuDetalheHtml(g, itens, semMoldura) {
   var pm = {}; getProdutos().forEach(function (p) { pm[p.id] = p; });
@@ -21908,8 +21908,8 @@ function renderSkuList() {
       // Painel lateral: Redes (esquerda) | Fornecedores (botoes) + Produtos (direita)
       if (!redesMap[_skuRedeSel]) _skuRedeSel = redesLista[0].cliId;
       var redeSel = redesMap[_skuRedeSel];
-      if (!redeSel.forns.some(function (f) { return f.fornId === _skuFornSel; })) _skuFornSel = redeSel.forns[0].fornId;
-      var gSel = redeSel.forns.filter(function (f) { return f.fornId === _skuFornSel; })[0];
+      if (!redeSel.forns.some(function (f) { return f.fornId === _skuFornListaSel; })) _skuFornListaSel = redeSel.forns[0].fornId;
+      var gSel = redeSel.forns.filter(function (f) { return f.fornId === _skuFornListaSel; })[0];
       var lat = '<div class="sku-md-lat"><div style="padding:11px 14px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.65);border-bottom:1px solid rgba(255,255,255,.14)">Redes</div>';
       redesLista.forEach(function (rd) {
         var on = rd.cliId === _skuRedeSel;
@@ -21920,7 +21920,7 @@ function renderSkuList() {
       lat += '</div>';
       var dir = '<div class="sku-md-dir"><div style="padding:10px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #e2e8f0">';
       redeSel.forns.forEach(function (f) {
-        var onF = f.fornId === _skuFornSel;
+        var onF = f.fornId === _skuFornListaSel;
         dir += '<button onclick="skuSelForn(\'' + f.fornId + '\')" style="cursor:pointer;border:1px solid ' + (onF ? '#272A4A' : '#cbd5e1') + ';background:' + (onF ? '#272A4A' : '#fff') + ';color:' + (onF ? '#fff' : '#475569') + ';border-radius:16px;padding:5px 13px;font-size:11.5px;font-weight:' + (onF ? '700' : '500') + '">'
           + _skuEsc(_cpSemColchetes(f.fornNome || '')) + ' · ' + f.count + '</button>';
       });
