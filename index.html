@@ -13225,7 +13225,7 @@ function _catCarregarSB(cb) {
       _fsCache['catalogos'] = (r.data || []).filter(function (x) { return x.fornecedores && x.fornecedores.id_legado; }).map(function (x) {
         var fid = String(x.fornecedores.id_legado);
         var dt = x.data_cadastro ? String(x.data_cadastro).slice(0, 10).split('-').reverse().join('/') : '';
-        return { id: fid, fornecedor_id: fid, nome: x.nome_arquivo || '', arquivo: x.arquivo_path || '', data: dt };
+        return { id: fid + '|' + (x.arquivo_path || ''), fornecedor_id: fid, nome: x.nome_arquivo || '', arquivo: x.arquivo_path || '', data: dt };
       });
       _fsPronto['catalogos'] = true;
     }
@@ -13242,7 +13242,7 @@ function _catGravarSB(data) {
     var o = mapAnt[c.id];
     if (!o || o.nome !== c.nome || o.arquivo !== c.arquivo || o.data !== c.data) docs.push({ fornecedor_id: String(c.fornecedor_id), nome: c.nome || '', arquivo: c.arquivo || '', data: c.data || '' });
   });
-  var apagar = antigo.filter(function (o) { return o && o.id && !ids[o.id]; }).map(function (o) { return String(o.fornecedor_id); });
+  var apagar = antigo.filter(function (o) { return o && o.id && !ids[o.id]; }).map(function (o) { return String(o.fornecedor_id) + '|' + (o.arquivo || ''); });
   _fsCache['catalogos'] = (data || []).slice();
   if (!docs.length && !apagar.length) return;
   SB.rpc('gravar_catalogos', { p_docs: JSON.parse(JSON.stringify(docs)), p_apagar: apagar }).then(function (r) {
@@ -13251,12 +13251,55 @@ function _catGravarSB(data) {
 }
 function setCatalogos(data) { if (firebaseConfigurado && typeof SB !== 'undefined') { _catGravarSB(data); } else if (firebaseConfigurado) { _fsSet('catalogos', data); } else { localStorage.setItem('catalogos', JSON.stringify(data)); } }
 async function _saveCatalogEntry(entry) {
-  const atual = getCatalogos().filter(c => c.fornecedor_id !== entry.fornecedor_id);
+  const atual = getCatalogos().filter(c => !(c.fornecedor_id === entry.fornecedor_id && c.arquivo === entry.arquivo));
   atual.push(entry);
   setCatalogos(atual);
 }
-async function _deleteCatalogEntry(fornId) {
-  setCatalogos(getCatalogos().filter(c => c.fornecedor_id !== fornId));
+async function _deleteCatalogEntry(fornId, arquivo) {
+  setCatalogos(getCatalogos().filter(c => !(c.fornecedor_id === fornId && c.arquivo === arquivo)));
+}
+
+// Fornecedor com mais de 1 catalogo: Abrir / Baixar / Remover perguntam qual
+function _catAcao(acao, fornId) {
+  var lista = getCatalogos().filter(function (c) { return c.fornecedor_id === fornId; });
+  if (!lista.length) return;
+  if (lista.length === 1) { _catExecutar(acao, fornId, lista[0].arquivo); return; }
+  var forn = getFornecedores().find(function (x) { return x.id === fornId; });
+  var titulo = { abrir: 'Qual catálogo abrir?', baixar: 'Qual catálogo baixar?', remover: 'Qual catálogo remover?' }[acao] || 'Escolha o catálogo';
+  var antigo = document.getElementById('cat-escolher'); if (antigo) antigo.remove();
+  var ov = document.createElement('div');
+  ov.id = 'cat-escolher';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:100000;display:flex;align-items:center;justify-content:center';
+  ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+  var box = document.createElement('div');
+  box.style.cssText = 'background:#fff;border-radius:12px;padding:16px;width:min(420px,92vw);box-shadow:0 10px 30px rgba(0,0,0,.3)';
+  var h = document.createElement('div');
+  h.style.cssText = 'font-size:14px;font-weight:800;color:#1e293b;margin-bottom:2px';
+  h.textContent = titulo;
+  var sub = document.createElement('div');
+  sub.style.cssText = 'font-size:11px;color:#64748b;margin-bottom:10px';
+  sub.textContent = forn ? forn.nome_fantasia : '';
+  box.appendChild(h); box.appendChild(sub);
+  lista.forEach(function (c) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 12px;margin-bottom:6px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;font-size:12px;font-weight:600;color:#334155;cursor:pointer';
+    b.textContent = c.nome || c.arquivo;
+    b.onmouseover = function () { b.style.background = '#eff6ff'; };
+    b.onmouseout = function () { b.style.background = '#f8fafc'; };
+    b.onclick = function () { ov.remove(); _catExecutar(acao, fornId, c.arquivo); };
+    box.appendChild(b);
+  });
+  var x = document.createElement('button');
+  x.type = 'button'; x.textContent = 'Cancelar';
+  x.style.cssText = 'width:100%;padding:8px;border:none;background:transparent;color:#64748b;font-size:12px;font-weight:600;cursor:pointer';
+  x.onclick = function () { ov.remove(); };
+  box.appendChild(x); ov.appendChild(box); document.body.appendChild(ov);
+}
+function _catExecutar(acao, fornId, arquivo) {
+  if (acao === 'abrir') abrirCartilha(fornId, arquivo);
+  else if (acao === 'baixar') baixarCatalogo(fornId, arquivo);
+  else if (acao === 'remover') removerCatalogo(fornId, arquivo);
 }
 
 async function renderCatalogoList() {
@@ -13285,27 +13328,29 @@ async function renderCatalogoList() {
     return;
   }
   tbody.innerHTML = rows.map((f, i) => {
-    const cat     = catalogos.find(c => c.fornecedor_id === f.id);
+    const cats    = catalogos.filter(c => c.fornecedor_id === f.id);
+    const cat     = cats[cats.length - 1];
     const grad    = _FORN_GRADIENTS[i % _FORN_GRADIENTS.length];
     const inicial = (f.nome_fantasia||'?')[0].toUpperCase();
     const avatarHtml = f.foto
       ? `<div style="width:60px;height:60px;border-radius:10px;overflow:hidden;flex-shrink:0;background:#fff;display:flex;align-items:center;justify-content:center;padding:3px"><img src="${f.foto}" style="width:100%;height:100%;object-fit:contain;display:block"></div>`
       : `<div style="width:60px;height:60px;background:${grad};border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;color:#fff;flex-shrink:0">${inicial}</div>`;
     const temCat     = !!cat;
-    const arquivo    = cat ? cat.nome : '—';
+    const arquivoTxt = cats.length ? cats.map(x => x.nome).join(' | ') : '—';
+    const arquivo    = cats.length > 1 ? cats.map(x => '• ' + x.nome).join('<br>') : arquivoTxt;
     const dataUpload = cat ? cat.data : '—';
     const statusHtml = temCat
-      ? `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:5px 10px;border-radius:20px;background:#dcfce7;color:#15803d"><i class="ti ti-circle-check" style="font-size:11px"></i> Disponível</span>`
+      ? `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:5px 10px;border-radius:20px;background:#dcfce7;color:#15803d"><i class="ti ti-circle-check" style="font-size:11px"></i> ${cats.length > 1 ? cats.length + ' catálogos' : 'Disponível'}</span>`
       : `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:5px 10px;border-radius:20px;background:#f1f5f9;color:#94a3b8"><i class="ti ti-circle-x" style="font-size:11px"></i> Sem catálogo</span>`;
     const btnAbrir = temCat
-      ? `<button onclick="abrirCartilha('${f.id}')" style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;background:#eff6ff;color:#2563eb;border:none;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer" onmouseover="this.style.background='#dbeafe'" onmouseout="this.style.background='#eff6ff'"><i class="ti ti-book-2" style="font-size:12px"></i> Abrir</button>`
+      ? `<button onclick="_catAcao('abrir','${f.id}')" style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;background:#eff6ff;color:#2563eb;border:none;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer" onmouseover="this.style.background='#dbeafe'" onmouseout="this.style.background='#eff6ff'"><i class="ti ti-book-2" style="font-size:12px"></i> Abrir</button>`
       : `<button disabled style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;background:#f1f5f9;color:#c0ccd8;border:none;border-radius:7px;font-size:11px;font-weight:700;cursor:not-allowed"><i class="ti ti-book-2" style="font-size:12px"></i> Abrir</button>`;
     const btnDown = temCat
-      ? `<button onclick="baixarCatalogo('${f.id}')" title="Baixar PDF" style="padding:7px 10px;background:#f0fdf4;color:#15803d;border:none;border-radius:7px;font-size:13px;cursor:pointer" onmouseover="this.style.background='#dcfce7'" onmouseout="this.style.background='#f0fdf4'"><i class="ti ti-download"></i></button>`
+      ? `<button onclick="_catAcao('baixar','${f.id}')" title="Baixar PDF" style="padding:7px 10px;background:#f0fdf4;color:#15803d;border:none;border-radius:7px;font-size:13px;cursor:pointer" onmouseover="this.style.background='#dcfce7'" onmouseout="this.style.background='#f0fdf4'"><i class="ti ti-download"></i></button>`
       : `<button disabled title="Baixar PDF" style="padding:7px 10px;background:#f1f5f9;color:#c0ccd8;border:none;border-radius:7px;font-size:13px;cursor:not-allowed"><i class="ti ti-download"></i></button>`;
     const btnUp = `<label title="Enviar catálogo" style="padding:7px 10px;background:#fff7ed;color:#DE7926;border-radius:7px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center" onmouseover="this.style.background='#fed7aa'" onmouseout="this.style.background='#fff7ed'"><i class="ti ti-upload"></i><input type="file" accept=".pdf" style="display:none" onchange="uploadCatalogo('${f.id}',this)"></label>`;
     const btnDel = temCat
-      ? `<button onclick="removerCatalogo('${f.id}')" title="Remover catálogo" style="padding:7px 10px;background:#fff5f5;color:#dc2626;border:none;border-radius:7px;font-size:13px;cursor:pointer" onmouseover="this.style.background='#fecaca'" onmouseout="this.style.background='#fff5f5'"><i class="ti ti-trash"></i></button>`
+      ? `<button onclick="_catAcao('remover','${f.id}')" title="Remover catálogo" style="padding:7px 10px;background:#fff5f5;color:#dc2626;border:none;border-radius:7px;font-size:13px;cursor:pointer" onmouseover="this.style.background='#fecaca'" onmouseout="this.style.background='#fff5f5'"><i class="ti ti-trash"></i></button>`
       : `<button disabled title="Remover catálogo" style="padding:7px 10px;background:#f1f5f9;color:#c0ccd8;border:none;border-radius:7px;font-size:13px;cursor:not-allowed"><i class="ti ti-trash"></i></button>`;
     return `<div class="mc-row" style="display:grid;grid-template-columns:1.5fr 2.5fr 120px 140px 220px;padding:14px 16px;align-items:center;border-bottom:1px solid #f1f5f9;transition:background .12s,box-shadow .12s"
         onmouseover="this.style.background='#f8fbff';this.style.boxShadow='inset 3px 0 0 #DE7926'"
@@ -13314,7 +13359,7 @@ async function renderCatalogoList() {
         <div class="mc-primary" style="font-size:14px;font-weight:800;color:#1e293b">${f.nome_fantasia}</div>
       </div>
       <div>
-        <div class="mc-secondary mc-hide" style="font-size:12px;font-weight:600;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${arquivo}">${arquivo}</div>
+        <div class="mc-secondary mc-hide" style="font-size:12px;font-weight:600;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${arquivoTxt}">${arquivo}</div>
       </div>
       <div class="mc-meta" style="font-size:13px;font-weight:600;color:#475569">${temCat ? dataUpload : 'Sem catalogo'}</div>
       <div class="mc-badge mc-hide">${statusHtml}</div>
@@ -13330,27 +13375,30 @@ async function uploadCatalogo(fornId, input) {
   if (file.type !== 'application/pdf') { alert('Selecione um arquivo PDF.'); return; }
   const forn = getFornecedores().find(f => f.id === fornId);
   const slug = _catSlug(forn ? forn.nome_fantasia : file.name);
-  const caminho = 'catalogos/' + slug + '.pdf';
+  const jaTem = getCatalogos().filter(c => c.fornecedor_id === fornId);
+  const slugArq = jaTem.length && !jaTem.some(c => c.arquivo === 'catalogos/' + slug + '.pdf') ? slug : (jaTem.length ? slug + '-' + _catSlug(file.name.replace(/[.]pdf$/i, '')) : slug);
+  const caminho = 'catalogos/' + slugArq + '.pdf';
   const ok = confirm(
     'Este catálogo vai ficar disponível para todo mundo depois de publicado.\n\n' +
     'Coloque o arquivo "' + file.name + '" na pasta "catalogos" do projeto com o nome:\n' +
-    slug + '.pdf\n\n' +
+    slugArq + '.pdf\n\n' +
     'Depois rode o atualizar_github.bat para publicar.\n\nConfirmar o cadastro agora?'
   );
   if (!ok) return;
   try {
-    await _saveCatalogEntry({ id: fornId, fornecedor_id: fornId, nome: file.name, arquivo: caminho, data: new Date().toLocaleDateString('pt-BR') });
+    await _saveCatalogEntry({ id: fornId + '|' + caminho, fornecedor_id: fornId, nome: file.name, arquivo: caminho, data: new Date().toLocaleDateString('pt-BR') });
     renderCatalogoList();
   } catch(err) { alert('Erro ao salvar catálogo: ' + (err.message||err)); }
 }
-async function removerCatalogo(fornId) {
-  if (!confirm('Remover o catálogo deste fornecedor?')) return;
-  await _deleteCatalogEntry(fornId);
+async function removerCatalogo(fornId, arquivo) {
+  const c0 = getCatalogos().find(c => c.fornecedor_id === fornId && c.arquivo === arquivo);
+  if (!confirm('Remover o catálogo' + (c0 && c0.nome ? ' (' + c0.nome + ')' : ' deste fornecedor') + '?')) return;
+  await _deleteCatalogEntry(fornId, arquivo);
   renderCatalogoList();
 }
-async function baixarCatalogo(fornId) {
+async function baixarCatalogo(fornId, arquivo) {
   const cats = getCatalogos();
-  const cat  = cats.find(c => c.fornecedor_id === fornId);
+  const cat  = cats.find(c => c.fornecedor_id === fornId && (!arquivo || c.arquivo === arquivo));
   if (!cat || !cat.arquivo) return;
   const a = document.createElement('a'); a.href = _catUrl(cat.arquivo); a.download = cat.nome || 'catalogo.pdf'; a.click();
 }
@@ -13627,12 +13675,12 @@ async function _cartIniciarPF() {
     return true;
   } catch (e) { _cartDestruirPF(); return false; }
 }
-async function abrirCartilha(fornId) {
+async function abrirCartilha(fornId, arquivo) {
   const cats = getCatalogos();
-  const cat  = cats.find(c => c.fornecedor_id === fornId);
+  const cat  = cats.find(c => c.fornecedor_id === fornId && (!arquivo || c.arquivo === arquivo));
   const forn = getFornecedores().find(f => f.id === fornId);
   if (!cat || !forn) return;
-  window._cartilhaFornId = fornId;
+  window._cartilhaFornId = fornId; window._cartilhaArq = cat.arquivo;
   window._cartilhaPagAtual = 1;
   window._cartilhaAnimating = false;
   window._cartilhaModo = window.innerWidth < 700 ? 'vertical' : 'horizontal';
@@ -13720,7 +13768,7 @@ function fecharCartilha() {
   if (cl) { cl.width = 0; cl.height = 0; } if (cr) { cr.width = 0; cr.height = 0; }
   if (cv) { cv.width = 0; cv.height = 0; }
 }
-function baixarCatalogoAtual() { if (window._cartilhaFornId) baixarCatalogo(window._cartilhaFornId); }
+function baixarCatalogoAtual() { if (window._cartilhaFornId) baixarCatalogo(window._cartilhaFornId, window._cartilhaArq); }
 
 // ═══════════════════════════════════════════════════
 // FOTOS PRODUTOS (navegação em pastas: Fornecedor › Categoria › Subcategoria › Fotos)
