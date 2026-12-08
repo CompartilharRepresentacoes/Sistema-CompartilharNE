@@ -25868,6 +25868,22 @@ function _pedImportDetalheHtml(r) {
     + '</div>';
 }
 
+// Marcado/desmarcado de cada pedido fica guardado no resultado, para nao voltar a marcar quando a tela e redesenhada
+function _pedImportMarcado(r) {
+  if (!r || !r.cliente || !r.itensOk.some(function (it) { return !it._excluidoImport; })) return false;
+  if (r._marcado !== undefined) return r._marcado;
+  return !(r.conferencia && !r.conferencia.ok);
+}
+function _pedImportMarcar(ri, marcado) {
+  var r = _pedImportResultados[ri]; if (!r) return;
+  r._marcado = !!marcado;
+  _pedImportAtualizarResumo();
+}
+function _pedImportAtualizarResumo() {
+  var resumo = document.getElementById('ped-import-resumo');
+  if (resumo) resumo.textContent = _pedImportResultados.filter(_pedImportMarcado).length + ' pedido(s) pronto(s) pra importar.';
+}
+
 function _pedRenderRevisaoImportacao() {
   var wrap = document.getElementById('ped-import-lista');
   if (!wrap) return;
@@ -25952,7 +25968,7 @@ function _pedRenderRevisaoImportacao() {
 
     return '<div style="padding:12px;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:8px">'
       + '<div style="display:flex;align-items:flex-start;gap:10px">'
-      + '<input type="checkbox" id="ped-import-check-' + ri + '" ' + (podeMarcar ? ((r.conferencia && !r.conferencia.ok) ? '' : 'checked') : 'disabled') + ' style="margin-top:3px">'
+      + '<input type="checkbox" id="ped-import-check-' + ri + '" onchange="_pedImportMarcar(' + ri + ', this.checked)" ' + (podeMarcar ? (_pedImportMarcado(r) ? 'checked' : '') : 'disabled') + ' style="margin-top:3px">'
       + '<div style="flex:1">'
       + '<div style="font-size:12.5px;font-weight:700;color:#1e293b">' + _pedEsc((r.cliente.codigo || '') + ' ' + (r.cliente.nome_fantasia || r.cliente.razao_social || '')) + '</div>'
       + '<div style="font-size:11px;color:#64748b;margin-top:2px">Pedido nº ' + _pedEsc(r.numero) + ' · ' + itensAtivos.length + ' item(ns) reconhecido(s)' + (removidosCount ? ' · ' + removidosCount + ' removido(s)' : '') + (outrosPendentes.length ? ' · ' + outrosPendentes.length + ' pendente(s)' : '') + (bloqueios.length ? ' · ' + bloqueios.length + ' bloqueado(s)' : '') + ' · Total: ' + _pedFmtMoeda(valorTotal) + '</div>'
@@ -25968,11 +25984,7 @@ function _pedRenderRevisaoImportacao() {
       + pendentesHtml
       + '</div></div></div>';
   }).join('');
-  var resumo = document.getElementById('ped-import-resumo');
-  if (resumo) {
-    var importaveis = _pedImportResultados.filter(function (r) { return r.cliente && r.itensOk.some(function (it) { return !it._excluidoImport; }); }).length;
-    resumo.textContent = importaveis + ' pedido(s) pronto(s) pra importar.';
-  }
+  _pedImportAtualizarResumo();
 }
 
 function _pedConfirmarImportacaoPdf() {
