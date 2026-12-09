@@ -12113,7 +12113,11 @@ function _tgRender() {
     + '<div id="tg-tabela"></div>'
     + '<div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap"><span style="font-size:12px;color:#64748b">Confira a tela. Linha amarela = preço digitado à mão (o % mostra quanto isso representa); linha vermelha = precisa de atenção. Itens desmarcados não saem na planilha.</span>'
     + '<button onclick="_tgDesfazer()" style="margin-left:auto;background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:8px;padding:9px 16px;font-size:12px;font-weight:700;cursor:pointer">Desfazer edições</button>'
-    + '<button onclick="_tgBaixar()" style="background:#DE7926;color:#fff;border:0;border-radius:8px;padding:9px 20px;font-size:12px;font-weight:700;cursor:pointer">Baixar Excel</button></div></div>';
+    + '<div style="position:relative"><button type="button" onclick="_tgDocMenu(event)" style="background:#DE7926;color:#fff;border:0;border-radius:8px;padding:9px 20px;font-size:12px;font-weight:700;cursor:pointer">Gerar Documento <span style="font-size:9px">▾</span></button>'
+    + '<div id="tg-doc-menu" style="display:none;position:absolute;right:0;bottom:100%;margin-bottom:6px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 6px 20px rgba(20,35,80,.18);min-width:150px;overflow:hidden;z-index:50">'
+    + '<button type="button" onclick="_tgDocEscolher(&quot;excel&quot;)" style="display:flex;align-items:center;gap:8px;width:100%;background:#fff;border:0;padding:10px 14px;font-size:12.5px;font-weight:600;color:#272A4A;cursor:pointer;text-align:left"><i class="ti ti-file-spreadsheet" style="font-size:14px;color:#15803d"></i> Excel</button>'
+    + '<button type="button" onclick="_tgDocEscolher(&quot;pdf&quot;)" style="display:flex;align-items:center;gap:8px;width:100%;background:#fff;border:0;border-top:1px solid #e2e8f0;padding:10px 14px;font-size:12.5px;font-weight:600;color:#272A4A;cursor:pointer;text-align:left"><i class="ti ti-file-type-pdf" style="font-size:14px;color:#b91c1c"></i> PDF</button>'
+    + '</div></div></div></div>';
   _tgRenderTabela();
   var n = document.getElementById('tg-lista-rol'); if (n) n.scrollTop = rol;
 }
@@ -12185,15 +12189,106 @@ function _tgDesfazer() {
   _tg.linhas.forEach(function (l) { l.editado = false; l.pct = 0; l.forma = l.formaOrig; _tgAplicar(l); });
   _tgRefazer();
 }
-function _tgBaixar() {
+function _tgDocMenu(ev) {
+  if (ev) ev.stopPropagation();
+  var m = document.getElementById('tg-doc-menu'); if (m) m.style.display = m.style.display === 'none' ? 'block' : 'none';
+}
+function _tgDocEscolher(tipo) {
+  var m = document.getElementById('tg-doc-menu'); if (m) m.style.display = 'none';
+  _tgBaixar(tipo);
+}
+document.addEventListener('click', function () { var m = document.getElementById('tg-doc-menu'); if (m && m.style.display !== 'none') m.style.display = 'none'; });
+function _tgBaixar(tipoDoc) {
   var L = (_tg.linhas || []).filter(function (l) { return l.inc; });
   if (!L.length) { alert('Nenhum item marcado para sair na planilha.'); return; }
   var prob = L.filter(_tgProblema);
   if (prob.length) { alert('Não dá para baixar: ' + prob.length + ' item(ns) estão sem preço (linhas vermelhas).\n\nDigite o preço à mão ou desmarque o item.\nPrimeiro: ' + prob[0].cod + ' - ' + prob[0].nome); return; }
-  if (typeof ExcelJS === 'undefined') { alert('Não foi possível gerar o Excel: biblioteca ainda carregando (sem internet). Tente novamente.'); return; }
+  if (tipoDoc !== 'pdf' && typeof ExcelJS === 'undefined') { alert('Não foi possível gerar o Excel: biblioteca ainda carregando (sem internet). Tente novamente.'); return; }
   var d = { linhas: _tg.linhas, cols: _tg.cols, info: _tg.info, vig: document.getElementById('tg-vig').value, ajusteGeral: _tg.ajusteGeral, forn: _tg.forn, tipo: _tg.tipo };
-  _tgGerarExcel(d);
+  if (tipoDoc === 'pdf') { d.doc = 'PDF'; _tgGerarPdf(d); } else _tgGerarExcel(d);
   _tgSalvarHist(d);
+}
+// PDF da tabela: prévia na tela (A4) com Retrato/Paisagem e botão Salvar PDF / Imprimir
+function _tgGerarPdf(d) {
+  var L = d.linhas.filter(function (l) { return l.inc; }), info = d.info, c = d.cols, esc = _tfEsc;
+  var fornNome = _cpSemColchetes(info.forn.nome_fantasia || info.forn.razao_social || '');
+  var cols = [{ k: 'cod', t: 'Cód. fábrica', a: 'left' }];
+  if (c.sku) cols.push({ k: 'sku', t: 'Cód. Cliente', a: 'left' });
+  cols.push({ k: 'nome', t: 'Produto', a: 'left' });
+  if (c.ean) cols.push({ k: 'ean', t: 'EAN', a: 'left' });
+  if (c.uncx) cols.push({ k: 'undCx', t: 'Un/cx', a: 'center' });
+  if (c.pesocx) cols.push({ k: 'pesoCx', t: 'Peso cx', a: 'center' });
+  cols.push({ k: 'forma', t: 'Faturar em', a: 'center' }, { k: 'preco', t: 'Preço', a: 'right' });
+  var th = cols.map(function (x) { return '<th style="text-align:' + x.a + '">' + x.t + '</th>'; }).join('');
+  var tr = L.map(function (l, i) {
+    return '<tr' + (i % 2 ? ' class="z"' : '') + '>' + cols.map(function (x) {
+      var v;
+      if (x.k === 'preco') v = 'R$ ' + _tfBR(l.preco, 2);
+      else if (x.k === 'undCx') v = l.undCx || '';
+      else if (x.k === 'pesoCx') v = l.pesoCx ? _tfBR(Math.round(l.pesoCx * 1000) / 1000, 3) : '';
+      else v = l[x.k] == null ? '' : String(l[x.k]);
+      return '<td style="text-align:' + x.a + '">' + esc(v) + '</td>';
+    }).join('') + '</tr>';
+  }).join('');
+  var agora = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  var dataTxt = p2(agora.getDate()) + '/' + p2(agora.getMonth() + 1) + '/' + agora.getFullYear();
+  var horaTxt = p2(agora.getHours()) + ':' + p2(agora.getMinutes());
+  var logoF = info.forn.foto ? '<img src="' + esc(info.forn.foto) + '">' : '', logoR = info.rede.foto ? '<img src="' + esc(info.rede.foto) + '">' : '';
+  var titulo = _arqNome('Tabela Preco ' + fornNome + ' ' + info.rede.nome);
+  var css = '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Segoe UI,Arial,sans-serif;color:#1e293b;font-size:12px}'
+    + '@media screen{body{padding:10mm;background:#fff}}'
+    + '.cab{display:grid;grid-template-columns:110px 1fr 110px;align-items:center;gap:10px;padding-bottom:10px;border-bottom:3px solid #DE7926;margin-bottom:12px}'
+    + '.cab .l img{max-width:110px;max-height:56px;object-fit:contain}.cab .r{display:flex;justify-content:flex-end}.cab .r img{max-width:110px;max-height:56px;object-fit:contain}'
+    + '.cab .c{text-align:center}.cab .c h1{margin:0;font-size:18px;color:#272A4A}.cab .c p{margin:3px 0 0;font-size:12px;font-weight:700}.cab .c small{display:block;margin-top:3px;font-size:11px;color:#64748b;font-style:italic}'
+    + '.pdf-tab{width:100%;border-collapse:collapse;font-size:10.5px}.pdf-tab th{background:#272A4A;color:#fff;font-size:9px;text-transform:uppercase;letter-spacing:.04em;padding:6px 8px}'
+    + '.pdf-tab td{padding:5px 8px;border:1px solid #cbd5e1;vertical-align:middle}.pdf-tab tr.z td{background:#f8fafc}.pdf-tab tr{break-inside:avoid}.pdf-tab thead{display:table-header-group}'
+    + '.rod{font-size:9.5px;color:#94a3b8;border-top:1px solid #e2e8f0;padding-top:4px;margin-top:14px}@media print{.rod{position:fixed;bottom:-9mm;left:0;right:0;margin:0}}';
+  var html = '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(titulo) + '</title><style id="pg-or">@page{size:A4 portrait;margin:10mm 10mm 14mm}</style><style>' + css + '</style></head><body>'
+    + '<div class="cab"><div class="l">' + logoF + '</div><div class="c"><h1>TABELA DE PREÇO - ' + esc(fornNome.toUpperCase()) + '</h1><p>' + esc(info.rede.nome.toUpperCase() + (info.cod ? ' - (' + info.cod + ')' : '')) + '</p>'
+    + (d.vig ? '<small>Tabela válida a partir de ' + _tfDataBR(d.vig) + '</small>' : '') + '</div><div class="r">' + logoR + '</div></div>'
+    + '<table class="pdf-tab"><thead><tr>' + th + '</tr></thead><tbody>' + tr + '</tbody></table>'
+    + '<div class="rod">Emitido em ' + dataTxt + ' às ' + horaTxt + ' por ' + esc(_appNomeUsuarioAtual()) + ' · Sistema Compartilhar</div></body></html>';
+  var velho = document.getElementById('tg-pdf-prev'); if (velho) velho.parentNode.removeChild(velho);
+  var ov = document.createElement('div');
+  ov.id = 'tg-pdf-prev';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.65);display:flex;flex-direction:column';
+  var escPdf = function (ev) { if (ev.key === 'Escape') fechar(); };
+  var fechar = function () { document.removeEventListener('keydown', escPdf); if (ov.parentNode) ov.parentNode.removeChild(ov); };
+  document.addEventListener('keydown', escPdf);
+  ov.innerHTML = '<div style="display:flex;align-items:center;gap:10px;padding:10px 18px;background:#272A4A;color:#fff;font-size:13px;font-weight:700"><span style="flex:1">Prévia do PDF — confira antes de salvar</span>'
+    + '<span style="display:inline-flex;border-radius:7px;overflow:hidden;border:1px solid rgba(255,255,255,.5)"><button type="button" id="tg-pdf-ret" style="border:none;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer">Retrato</button><button type="button" id="tg-pdf-pai" style="border:none;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer">Paisagem</button></span>'
+    + '<button type="button" id="tg-pdf-imp" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer">Salvar PDF / Imprimir</button>'
+    + '<button type="button" id="tg-pdf-fch" style="background:#fff;color:#272A4A;border:none;border-radius:7px;padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer">Fechar</button></div>'
+    + '<div style="flex:1;overflow:auto;padding:18px;display:flex;justify-content:center;align-items:flex-start"><div id="tg-pdf-wrap" style="background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.4);width:794px;flex:none"><iframe id="tg-pdf-fr" style="width:794px;height:1123px;border:0;display:block;background:#fff"></iframe></div></div>';
+  document.body.appendChild(ov);
+  document.getElementById('tg-pdf-fch').onclick = fechar;
+  var fr = document.getElementById('tg-pdf-fr'), wrap = document.getElementById('tg-pdf-wrap'), largura = 794;
+  var dc = fr.contentWindow.document;
+  dc.open(); dc.write(html); dc.close();
+  var ajustar = function () {
+    var e2 = Math.min(1, (window.innerWidth - 60) / largura);
+    wrap.style.zoom = e2 < 1 ? e2 : '';
+    try { fr.style.height = Math.max(largura === 794 ? 1123 : 794, dc.documentElement.scrollHeight + 4) + 'px'; } catch (er) {}
+  };
+  var orientar = function (retrato) {
+    largura = retrato ? 794 : 1123;
+    wrap.style.width = fr.style.width = largura + 'px';
+    var st = dc.getElementById('pg-or');
+    if (st) st.textContent = '@page{size:A4 ' + (retrato ? 'portrait' : 'landscape') + ';margin:10mm 10mm 14mm}';
+    var bR = document.getElementById('tg-pdf-ret'), bP = document.getElementById('tg-pdf-pai');
+    bR.style.cssText += retrato ? ';background:#fff;color:#272A4A' : ';background:transparent;color:#fff';
+    bP.style.cssText += retrato ? ';background:transparent;color:#fff' : ';background:#fff;color:#272A4A';
+    ajustar();
+  };
+  document.getElementById('tg-pdf-ret').onclick = function () { orientar(true); };
+  document.getElementById('tg-pdf-pai').onclick = function () { orientar(false); };
+  orientar(true);
+  Array.prototype.forEach.call(dc.images || [], function (im) { if (!im.complete) im.onload = im.onerror = ajustar; });
+  setTimeout(ajustar, 500);
+  document.getElementById('tg-pdf-imp').onclick = function () {
+    var ir = function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (er) { alert('Não foi possível abrir a impressão: ' + er.message); } };
+    if (dc.fonts && dc.fonts.ready) dc.fonts.ready.then(ir); else ir();
+  };
 }
 // Monta e baixa o Excel a partir de uma tabela (a da tela ou uma do histórico)
 function _tgGerarExcel(d) {
@@ -12210,14 +12305,13 @@ function _tgGerarExcel(d) {
   ws.columns = cols.map(function (x) { return { width: x.w }; });
   var n = cols.length, fornNome = _cpSemColchetes(info.forn.nome_fantasia || info.forn.razao_social || '');
   var codForn = info.cod;
-  var linhaLogo = ws.addRow(['']); linhaLogo.height = 54;
-  var l1 = ws.addRow(['TABELA DE PREÇO - ' + fornNome.toUpperCase()]); l1.height = 26; ws.mergeCells(l1.number, 1, l1.number, n);
-  l1.getCell(1).font = { name: 'Calibri', bold: true, size: 14 }; l1.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
-  var l2 = ws.addRow([info.rede.nome.toUpperCase() + (codForn ? ' - (' + codForn + ')' : '')]); l2.height = 20; ws.mergeCells(l2.number, 1, l2.number, n);
-  l2.getCell(1).font = { name: 'Calibri', bold: true, size: 11 }; l2.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+  var l1 = ws.addRow(['', 'TABELA DE PREÇO - ' + fornNome.toUpperCase()]); l1.height = 26; ws.mergeCells(l1.number, 2, l1.number, n - 1);
+  l1.getCell(2).font = { name: 'Calibri', bold: true, size: 14 }; l1.getCell(2).alignment = { horizontal: 'center', vertical: 'middle' };
+  var l2 = ws.addRow(['', info.rede.nome.toUpperCase() + (codForn ? ' - (' + codForn + ')' : '')]); l2.height = 20; ws.mergeCells(l2.number, 2, l2.number, n - 1);
+  l2.getCell(2).font = { name: 'Calibri', bold: true, size: 11 }; l2.getCell(2).alignment = { horizontal: 'center', vertical: 'middle' };
   var vig = d.vig;
-  var l3 = ws.addRow([vig ? 'Tabela válida a partir de ' + _tfDataBR(vig) : '']); l3.height = 16; ws.mergeCells(l3.number, 1, l3.number, n);
-  l3.getCell(1).font = { name: 'Calibri', italic: true, size: 10 }; l3.getCell(1).alignment = { horizontal: 'center', vertical: 'middle' };
+  var l3 = ws.addRow(['', vig ? 'Tabela válida a partir de ' + _tfDataBR(vig) : '']); l3.height = 18; ws.mergeCells(l3.number, 2, l3.number, n - 1);
+  l3.getCell(2).font = { name: 'Calibri', italic: true, size: 10 }; l3.getCell(2).alignment = { horizontal: 'center', vertical: 'middle' };
   ws.addRow([]);
   var h = ws.addRow(cols.map(function (x) { return x.t; })); h.height = 20;
   h.eachCell(function (cell) { cell.font = { name: 'Calibri', bold: true, size: 10, color: { argb: 'FFFFFFFF' } }; cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF272A4A' } }; cell.alignment = { horizontal: 'center', vertical: 'middle' }; cell.border = BORDA; });
@@ -12239,8 +12333,11 @@ function _tgGerarExcel(d) {
     });
   });
   var idF = info.forn.foto ? _drCarregarImagemWorkbook(wb, info.forn.foto) : null, idR = info.rede.foto ? _drCarregarImagemWorkbook(wb, info.rede.foto) : null;
-  if (idR !== null) _xlLogosTopo(ws, wb, [idR], n, 1);
-  if (idF !== null) { var f = _xlFit(wb, idF, 140, 58); ws.addImage(idF, { tl: { nativeCol: 0, nativeColOff: Math.round(8 * 9525), nativeRow: 0, nativeRowOff: Math.round(6 * 9525) }, ext: { width: f.w, height: f.h }, editAs: 'oneCell' }); }
+  var pxCol = function (i) { return Math.round((ws.getColumn(i).width || 8.43) * 7 + 5); };
+  var altTopoPx = Math.round((26 + 20 + 18) / 0.75);
+  if (idF !== null) { var f = _xlFit(wb, idF, pxCol(1) - 14, 58); ws.addImage(idF, { tl: { nativeCol: 0, nativeColOff: Math.round(7 * 9525), nativeRow: 0, nativeRowOff: Math.round(Math.max(2, (altTopoPx - f.h) / 2) * 9525) }, ext: { width: f.w, height: f.h }, editAs: 'oneCell' }); }
+  if (idR !== null) { var g = _xlFit(wb, idR, pxCol(n) - 14, 58); ws.addImage(idR, { tl: { nativeCol: n - 1, nativeColOff: Math.round(Math.max(0, pxCol(n) - g.w - 7) * 9525), nativeRow: 0, nativeRowOff: Math.round(Math.max(2, (altTopoPx - g.h) / 2) * 9525) }, ext: { width: g.w, height: g.h }, editAs: 'oneCell' }); }
+  ws.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, printTitlesRow: h.number + ':' + h.number, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
   ws.views = [{ showGridLines: false, state: 'frozen', ySplit: h.number }];
   var nome = _arqNome('Tabela Preco ' + fornNome + ' ' + info.rede.nome) + '.xlsx';
   wb.xlsx.writeBuffer().then(function (buf) {
@@ -12278,9 +12375,9 @@ function _tgSalvarHist(d) {
     })
   };
   SB.rpc('gravar_tabela_cliente_gerada', { p_fornecedor: d.forn, p_dados: dados, p_usuario: (_appUsuarioAtual && _appUsuarioAtual.nome) || '' }).then(function (r) {
-    if (r.error) _tgMsg('O Excel foi baixado, mas não foi possível guardar no histórico: ' + _tgErroHist(r.error), true);
-    else _tgMsg('Excel baixado e guardado no histórico (' + dados.resumo + ').');
-  }, function (e) { _tgMsg('O Excel foi baixado, mas não foi possível guardar no histórico: ' + _tgErroHist(e), true); });
+    if (r.error) _tgMsg((d.doc === 'PDF' ? 'O PDF' : 'O Excel') + ' foi baixado, mas não foi possível guardar no histórico: ' + _tgErroHist(r.error), true);
+    else _tgMsg((d.doc === 'PDF' ? 'PDF gerado' : 'Excel baixado') + ' e guardado no histórico (' + dados.resumo + ').');
+  }, function (e) { _tgMsg((d.doc === 'PDF' ? 'O PDF' : 'O Excel') + ' foi baixado, mas não foi possível guardar no histórico: ' + _tgErroHist(e), true); });
 }
 var _tgHist = { lista: [], carregando: false, erro: '' };
 function _tgHistAbrir() {
