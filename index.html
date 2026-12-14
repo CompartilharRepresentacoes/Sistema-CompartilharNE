@@ -25600,6 +25600,92 @@ function _pedParsePedidoTextoTotvs(paginasItens) {
   return blocos;
 }
 
+// ── Layout "TOTVS Varejo / RELPEDSUPRIM" da Rede Compras (ex.: Rede Compras -> Nova Mix) ──
+// Colunas: Cod Forn (codigo do produto na REDE) | Seq | Produtos (o codigo da FABRICA vem no fim do nome: "REF: 1113") | Emb ("CX 16"/"KG 1") | Qtde | Valor Unit. | Valor Item.
+// Valor Unit. e o preco da embalagem (CX 16 -> preco da caixa; KG 1 -> preco por kg). Cada pedido e uma loja (CNPJ de "DADOS PARA FATURAMENTO", lado direito);
+// o pedido pode passar para a pagina seguinte (a ultima linha "REF:" do item pode cair na pagina de baixo).
+function _pedParsePedidoTextoTotvsRC(paginasItens) {
+  var blocos = [], ultimo = null, atual = null;
+  var ehNum = function (s) { return /^-?[0-9][0-9.]*,[0-9]+$/.test(String(s || '').trim()); };
+  var cnpjDe = function (txt) { var m = /([0-9]{2}[.][0-9]{3}[.][0-9]{3}[/][0-9]{4}) *- *([0-9]{2})/.exec(txt); return m ? _pedNormCnpjDigits(m[1] + m[2]) : ''; };
+  var fechar = function (it) {
+    var t = (it._desc || []).join(' ').replace(/ +/g, ' ').trim();
+    var m = /REF: *([0-9]+)/i.exec(t);
+    var cli = it._codCli;
+    if (m) {
+      it.codigo = m[1]; it.codigoDaFabrica = true;
+      it.codigoCandidatos = _pedCandidatosCodigoPedido(m[1]).concat(_pedCandidatosCodigoPedido(cli));
+    } else { it.codigo = cli; it.codigoDaFabrica = false; it.codigoCandidatos = _pedCandidatosCodigoPedido(cli); }
+    it.codigoNormalizado = _pedNormCodigoPedido(it.codigo);
+    it.descricao = t.replace(/ *-? *REF: *[0-9]*/ig, '').replace(/ *- *$/, '').trim();
+    delete it._desc; delete it._codCli;
+  };
+  var itensAbertos = [];
+  (paginasItens || []).forEach(function (items) {
+    var txt = items.map(function (it) { return it.str; }).join(' ').replace(/ +/g, ' ');
+    var mN = /PEDIDO DE COMPRAS *[^0-9]*([0-9]+)/.exec(txt);
+    var linhas = _pedAgruparLinhasPdf(items);
+    var ys = Object.keys(linhas).map(Number).sort(function (a, b) { return b - a; });
+    var cnpjForn = '', cnpjLoja = '';
+    ys.forEach(function (y) {
+      var tk = linhas[y];
+      var esq = tk.filter(function (t) { return t.x < 400; }).map(function (t) { return t.str; }).join(' ');
+      var dir = tk.filter(function (t) { return t.x >= 400; }).map(function (t) { return t.str; }).join(' ');
+      if (/CNPJ/.test(esq + ' ' + dir)) { if (!cnpjForn) cnpjForn = cnpjDe(esq); if (!cnpjLoja) cnpjLoja = cnpjDe(dir); }
+    });
+    var itens = [];
+    ys.forEach(function (y) {
+      var tk = linhas[y];
+      var emb = tk.filter(function (t) { return t.x >= 200 && t.x < 260 && /^(CX|CXA|KG|UN|UND|PC|PCT|FD) +[0-9]+$/i.test(t.str.trim()); })[0];
+      var codTok = tk.filter(function (t) { return t.x >= 80 && t.x < 120 && /^[0-9]+$/.test(t.str.trim()); })[0];
+      if (emb && codTok) {
+        if (atual) fechar(atual);
+        var nums = tk.filter(function (t) { return t.x > emb.x + 5 && ehNum(t.str); }).map(function (t) { return _pedParseMoeda(t.str); });
+        if (nums.length < 3) { atual = null; return; }
+        var un = /^[A-Za-z]+/.exec(emb.str.trim())[0].toUpperCase();
+        atual = {
+          descricao: '', dataEnt: null, qtd: nums[0], unitario: nums[1], codigo: '', codigoNormalizado: '', codigoCandidatos: [],
+          unidade: (un === 'CX' || un === 'CXA') ? 'CXA' : (un === 'KG' ? 'KG' : 'UN'),
+          embalagem: emb.str.trim(), totalPdf: nums[2], codigoDaFabrica: false,
+          _desc: tk.filter(function (t) { return t.x >= 120 && t.x < 215; }).map(function (t) { return t.str.trim(); }), _codCli: codTok.str.trim()
+        };
+        itens.push(atual);
+        return;
+      }
+      if (atual) {
+        if (tk.some(function (t) { return /^(EANs|TOTAIS)/i.test(t.str.trim()); })) { fechar(atual); atual = null; return; }
+        var cont = tk.filter(function (t) { return t.x >= 120 && t.x < 215 && !/^(Prezado|- Informar|OBSERVA|TOTVS)/i.test(t.str.trim()); }).map(function (t) { return t.str.trim(); });
+        if (cont.length) atual._desc = atual._desc.concat(cont);
+      }
+    });
+    if (!mN) return;
+    var ehContinuacao = ultimo && ultimo.numero === mN[1] && ultimo.localEntregaCnpj === cnpjLoja;
+    if (ehContinuacao) { ultimo.itens = ultimo.itens.concat(itens); }
+    else {
+      if (!cnpjForn || !cnpjLoja) return;
+      ultimo = { numero: mN[1], fornecedorCnpj: cnpjForn, localEntregaCnpj: cnpjLoja, itens: itens, origem: '', _totalPdf: 0 };
+      blocos.push(ultimo);
+    }
+    items.forEach(function (it) {
+      if (/^Valor +total +do +pedido/i.test((it.str || '').trim()) && ultimo) {
+        var d = items.filter(function (o) { return Math.abs(o.transform[5] - it.transform[5]) < 3 && o.transform[4] > it.transform[4] && ehNum(o.str); })[0];
+        if (d) ultimo._totalPdf = _pedParseMoeda(d.str);
+      }
+    });
+  });
+  if (atual) fechar(atual);
+  blocos = blocos.filter(function (b) { return b.itens.length; });
+  blocos.forEach(function (b) {
+    b.origem = 'Importado de PDF Rede Compras "Pedido de Compras" nº ' + b.numero + ' (' + b.itens.length + ' itens).';
+    var soma = Math.round(b.itens.reduce(function (a, it) { return a + it.qtd * it.unitario; }, 0) * 100) / 100;
+    if (b._totalPdf > 0) {
+      var ok = Math.abs(soma - b._totalPdf) < 0.05;
+      b.conferencia = { ok: ok, somaItens: soma, totalPdf: b._totalPdf, problemas: ok ? [] : ['A soma dos itens (' + soma + ') não bate com o Valor total do pedido do PDF (' + b._totalPdf + ').'] };
+    }
+  });
+  return blocos;
+}
+
 // ── Layout "Mateus Supermercados" ("PEDIDO DE COMPRAS", "PEDIDO DE NUMERO ...", "FILIAL PEDIDO" / "FORNECEDOR"; ex.: Mateus BA -> Sao Vicente) ──
 // O PDF vem GIRADO (usa as posicoes como se ve na tela, ver _pedPaginasItensVisuais). Cada PAGINA e uma loja (CNPJ da FILIAL PEDIDO
 // a esquerda, CNPJ do FORNECEDOR a direita), todas com o mesmo numero de pedido. Colunas de cada item:
@@ -25734,6 +25820,8 @@ function _pedDetectarLayoutPdf(textoCompleto) {
   if (/FILIAL\s+PEDIDO/.test(textoCompleto) && /REF\s+FORN/.test(textoCompleto) && /PEDIDO\s+DE\s+N\S{0,3}MERO/i.test(textoCompleto)) return 'mateus';
   // "TOTVS Varejo / RELPEDSUPRIMATAK" (Atakarejo -> Allfood): colunas diferentes do Bemais, por isso vem antes do 'totvs'
   if (/TOTVS\s+Varejo/i.test(textoCompleto) && /RELPEDSUPRIMATAK/i.test(textoCompleto) && /PEDIDO\s+DE\s+COMPRAS/.test(textoCompleto)) return 'totvs_atak';
+  // "TOTVS Varejo Supermercados / RELPEDSUPRIM" com colunas "Cod Forn | Seq | Produtos | Emb | Qtde | Qtd.Canc." (ex.: Rede Compras -> Nova Mix)
+  if (/TOTVS\s+Varejo/i.test(textoCompleto) && /RELPEDSUPRIM/i.test(textoCompleto) && /PEDIDO\s+DE\s+COMPRAS/.test(textoCompleto) && /Qtd[.]\s*Canc/i.test(textoCompleto)) return 'totvs_rc';
   // "TOTVS Varejo Supermercados / RELPEDSUPRIM" (ex.: Bemais -> Sao Vicente)
   if (/TOTVS\s+Varejo/i.test(textoCompleto) && /RELPEDSUPRIM/i.test(textoCompleto) && /PEDIDO\s+DE\s+COMPRAS/.test(textoCompleto)) return 'totvs';
   if (/Consinco/.test(textoCompleto) && /C[oó]digo\s+Produtos\s+a\s+Receber/i.test(textoCompleto)) return 'consinco_cod';
@@ -26374,6 +26462,8 @@ function _pedLerPdfBuffer(buffer, lib) {
         resultados = _pedParsePedidoTextoMateus(paginasItensVis).map(_pedProcessarBlocoImportadoPdf);
       } else if (layout === 'totvs_atak') {
         resultados = _pedParsePedidoTextoTotvsAtak(paginasItens).map(_pedProcessarBlocoImportadoPdf);
+      } else if (layout === 'totvs_rc') {
+        resultados = _pedParsePedidoTextoTotvsRC(paginasItens).map(_pedProcessarBlocoImportadoPdf);
       } else if (layout === 'totvs') {
         resultados = _pedParsePedidoTextoTotvs(paginasItens).map(_pedProcessarBlocoImportadoPdf);
       } else if (layout === 'rp_one') {
