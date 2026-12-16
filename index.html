@@ -26127,8 +26127,11 @@ function _pedImportDetalheHtml(r) {
 }
 
 // Marcado/desmarcado de cada pedido fica guardado no resultado, para nao voltar a marcar quando a tela e redesenhada
+function _pedImportClienteInativo(r) {
+  return !!(r && r.cliente && String(r.cliente.ativo || 'Sim') === 'Não');
+}
 function _pedImportMarcado(r) {
-  if (!r || !r.cliente || !r.itensOk.some(function (it) { return !it._excluidoImport; })) return false;
+  if (!r || !r.cliente || _pedImportClienteInativo(r) || !r.itensOk.some(function (it) { return !it._excluidoImport; })) return false;
   if (r._marcado !== undefined) return r._marcado;
   return !(r.conferencia && !r.conferencia.ok);
 }
@@ -26158,6 +26161,9 @@ function _pedRenderRevisaoImportacao() {
       return '<div style="padding:10px 12px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;margin-bottom:8px;font-size:11.5px;color:#991b1b">Pedido nº ' + _pedEsc(r.numero) + ': Cliente/loja (CNPJ ' + _pedEsc(r.localEntregaCnpj) + ') não encontrado no cadastro — não é possível importar.</div>';
     }
 
+    if (_pedImportClienteInativo(r)) {
+      return '<div style="padding:10px 12px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;margin-bottom:8px;font-size:11.5px;color:#991b1b">Loja ' + _pedEsc(((r.cliente.codigo || '') + ' ' + (r.cliente.nome_fantasia || r.cliente.razao_social || '')).trim()) + ': cliente INATIVO no sistema — pedido nº ' + _pedEsc(r.numero) + ' não importado.</div>';
+    }
     var itensAtivos = r.itensOk.filter(function (it) { return !it._excluidoImport; });
     var valorTotal = itensAtivos.reduce(function (acc, it) { return acc + (Number(it.valorTotal) || 0); }, 0);
     var podeMarcar = itensAtivos.length > 0;
@@ -26262,6 +26268,7 @@ function _pedConfirmarImportacaoPdf() {
     if (!chk || chk.disabled || !chk.checked) return;
     var itensAtivos = r.itensOk.filter(function (it) { return !it._excluidoImport; });
     if (!r.cliente || !r.fornecedor || !itensAtivos.length) return;
+    if (_pedImportClienteInativo(r)) return;   // loja inativa: nao importa
 
     var duplicado = dados.find(function (p) {
       return String(p.fornecedorId || '') === String(r.fornecedor.id)
