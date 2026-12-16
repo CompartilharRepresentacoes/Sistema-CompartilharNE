@@ -26461,8 +26461,9 @@ async function _pedLerPdfHiperidealAgora(pdf) {
       for (var k = 0; k < dados.length; k += 4) { if (dados[k] < 140) escuros++; }
       tintas.push(escuros / tot);
     }
-    var maxTinta = Math.max.apply(null, tintas);
-    tintas.forEach(function (t, ix) { if (t > Math.max(0.01, maxTinta * 0.5)) paginas.push(ix + 1); });   // pagina com tabela tem bem mais tinta que a de assinatura
+    // so pula a pagina de assinatura (meio da pagina em branco, tinta perto de 0). Limite fixo: comparar com a pagina
+    // mais cheia do PDF fazia pular paginas de itens quando alguma outra pagina tinha muitos itens (ex.: QUATA 15.12)
+    tintas.forEach(function (t, ix) { if (t > 0.003) paginas.push(ix + 1); });
     if (!paginas.length) return null;
     // 2) OCR da pagina com tabela, sem o rodape
     var Tess = await _pifCarregarTesseract();
