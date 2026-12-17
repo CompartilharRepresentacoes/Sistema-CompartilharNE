@@ -45502,14 +45502,17 @@ function _cpiCompararComSistema(fornecedorId, parseResult) {
   pedidos.forEach(function (pedido) {
     if (pedido.status === 'Bonificado') return;
     (pedido.faturas || []).forEach(function (fatura) {
-      if (fatura.status === 'Cancelado' || _nfRemessa(fatura)) return;
+      if (_nfRemessa(fatura)) return;
+      var cancelada = fatura.status === 'Cancelado';
       var nfNorm = _pfatNormNumNF(fatura.numDuplicata);
       if (!nfNorm) return;
-      var comissao = _finValorComissaoFatura(fatura, pedido);
+      // NF cancelada tambem entra (a fabrica pode ter pago); se existir uma NF ativa com o mesmo numero, ela tem prioridade
+      if (cancelada && sistemaPorNf[nfNorm]) return;
+      var comissao = cancelada ? 0 : _finValorComissaoFatura(fatura, pedido);
       var faturado = (fatura.itens || []).reduce(function (s, it) { return s + (it.qtd || 0) * (it.precoFat || 0); }, 0);
       var cli = clientes.find(function (c) { return c.id === pedido.clienteId; });
       sistemaPorNf[nfNorm] = {
-        comissaoSistema: comissao, faturado: faturado, pedidoId: pedido.id, faturaId: fatura.id,
+        comissaoSistema: comissao, faturado: faturado, pedidoId: pedido.id, faturaId: fatura.id, cancelada: cancelada,
         numPedido: pedido.numPedidoCliente || pedido.lancamento || '',
         numDuplicata: fatura.numDuplicata, dataIso: fatura.data,
         clienteNome: cli ? (cli.nome_fantasia || cli.razao_social || '') : ''
@@ -45543,11 +45546,13 @@ function _cpiCompararComSistema(fornecedorId, parseResult) {
     var pdfV = vendasPdf[nf];
     var pdfD = devolucoesPdf[nf];
     var soDev = !!(sis && !pdfV && pdfD);
+    var cancel = !!(sis && sis.cancelada && pdfV);
     var comissaoSistema = (sis && !soDev) ? sis.comissaoSistema : 0;
     var comissaoPdfLiquida = _n2((pdfV ? pdfV.comissao : 0) - (pdfD ? pdfD.comissao : 0));
     var diferenca = soDev ? 0 : (comissaoSistema - comissaoPdfLiquida);
     var status;
     if (soDev) status = 'so_devolucao';
+    else if (cancel) status = 'cancelada';
     else if (sis && !pdfV) status = 'nf_nao_no_pdf';
     else if (!sis && pdfV) status = 'nf_nao_no_sistema';
     else if (Math.abs(diferenca) <= 0.05) status = 'bate';
@@ -45562,7 +45567,7 @@ function _cpiCompararComSistema(fornecedorId, parseResult) {
       diferenca: diferenca,
       status: status,
       gravavel: !!(sis && (pdfV || pdfD)),
-      temVenda: !!pdfV,
+      temVenda: !!pdfV && !cancel,
       comissaoVenda: pdfV ? _n2(pdfV.comissao) : 0,
       pdfNf: pdfV ? pdfV.nfOriginal : '', pdfPedido: pdfV ? pdfV.pedido : '', pdfCliente: pdfV ? pdfV.cliente : '', pdfData: pdfV ? pdfV.data : '', pdfValorProduto: pdfV ? pdfV.valorProduto : 0,
       comissaoDev: pdfD ? _n2(pdfD.comissao) : 0,
@@ -45599,6 +45604,7 @@ function _cpiStatusBadge(status) {
   if (status === 'bate') return '<span class="com-badge recebido">&#9679; Bate</span>';
   if (status === 'pago_a_menos') return '<span class="com-badge aVencer">&#9679; Pago a menos</span>';
   if (status === 'pago_a_mais') return '<span class="com-badge vencido">&#9679; Pago a mais</span>';
+  if (status === 'cancelada') return '<span class="com-badge vencido">&#9679; Cancelada no sistema</span>';
   if (status === 'so_devolucao') return '<span class="com-badge" style="background:#f1f5f9;color:#64748b">&#9679; S&oacute; devolu&ccedil;&atilde;o</span>';
   if (status === 'nf_nao_no_pdf') return '<span class="com-badge" style="background:#f1f5f9;color:#64748b">&#9679; NF n&atilde;o no PDF</span>';
   return '<span class="com-badge" style="background:#f1f5f9;color:#64748b">&#9679; NF n&atilde;o no sistema</span>';
