@@ -45149,13 +45149,26 @@ function renderComissoes() {
   var lista = _finListaComissoes(deIso, ateIso, fornFiltro, statusFiltro);
   _comUltimaLista = lista;
 
+  // Cartoes somam NF por NF (antes a fabrica inteira entrava no status da pior NF).
+  // "Ja recebido" usa o valor liquido que a fabrica pagou, quando o relatorio dela foi importado.
   var totalPrevisto = 0, totalVencer = 0, totalVencido = 0, totalRecebido = 0;
   lista.forEach(function(g){
     totalPrevisto += g.comissao;
-    if (g.status === 'a_vencer') totalVencer += g.comissao;
-    if (g.status === 'vencido') totalVencido += g.comissao;
-    if (g.status === 'recebido') totalRecebido += g.comissao;
+    g.faturasDetalhe.forEach(function(d){
+      if (d.status === 'a_vencer') totalVencer += d.comissao;
+      else if (d.status === 'vencido') totalVencido += d.comissao;
+      else if (d.status === 'recebido') {
+        var pagos = _cpiPagoDaFatura(d.pedidoId, d.faturaId);
+        if (pagos.length) totalRecebido += pagos.reduce(function(a, p){ return a + (Number(p.valor) || 0); }, 0);
+        else totalRecebido += d.comissao;
+      }
+    });
   });
+  totalVencer = Math.round(totalVencer * 100) / 100; totalVencido = Math.round(totalVencido * 100) / 100; totalRecebido = Math.round(totalRecebido * 100) / 100;
+  if (_cpiRelatorios === null && !_cpiRelCarregando) {
+    _cpiRelCarregando = true;
+    _cpiCarregarRelatorios(function () { if (_cpiRelatorios !== null) renderComissoes(); });
+  }
   document.getElementById('com-kpi-previsto').textContent = _finMoeda(totalPrevisto);
   document.getElementById('com-kpi-vencer').textContent = _finMoeda(totalVencer);
   document.getElementById('com-kpi-vencido').textContent = _finMoeda(totalVencido);
