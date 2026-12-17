@@ -45775,10 +45775,28 @@ function _cpiGravar() {
       if (forma === 'liquidez_nf' && !fat.dataLiquidezReal) { fat.dataLiquidezReal = iso; mudou = true; }
       if (mudou) marcadas++;
     });
-    if (marcadas) setPedidos(data);
-    _cpiCarregarRelatorios(function () { renderComissoes(); });
-    _cpiFecharModal();
-    alert('Valores gravados em ' + gravaveis.length + ' NFs e relatório registrado. ' + marcadas + ' NF(s) marcadas como Recebido.');
+    // O salvamento dos pedidos roda em segundo plano (lotes de 100). Espera terminar antes de avisar,
+    // senao um F5 logo depois do aviso perde o "Recebido".
+    function _concluir() {
+      var dep = getPedidos(), ok = 0;
+      gravaveis.forEach(function (l) {
+        if (!l.temVenda) return;
+        var p2 = dep.find(function (p) { return p.id === l.pedidoId; });
+        var f2 = p2 && (p2.faturas || []).find(function (f) { return f.id === l.faturaId; });
+        if (f2 && f2.comissaoRecebidaEm) ok++;
+      });
+      _cpiCarregarRelatorios(function () { renderComissoes(); });
+      _cpiFecharModal();
+      if (marcadas && !ok) { alert('O relatório foi registrado, mas as NFs NÃO foram marcadas como Recebido (o banco não aceitou a alteração dos pedidos). Tente de novo.'); return; }
+      alert('Valores gravados em ' + gravaveis.length + ' NFs e relatório registrado. ' + marcadas + ' NF(s) marcadas como Recebido e salvas no banco.');
+    }
+    if (marcadas) {
+      if (btn) btn.textContent = 'Salvando ' + marcadas + ' NFs... não feche nem atualize a página';
+      setPedidos(data);
+      _sbGravandoPedidos.then(_concluir, _concluir);
+    } else {
+      _concluir();
+    }
   }, function (e) {
     if (btn) { btn.disabled = false; btn.textContent = 'Gravar valores pagos (' + c.qtdGravar + ' NFs)'; }
     alert('Não foi possível gravar: ' + ((e && e.message) || 'erro de conexão') + '. Nada foi marcado como recebido.');
