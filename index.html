@@ -1414,7 +1414,7 @@
   .cpi-c-cliente::before{content:'Cliente: ';color:#94a3b8;font-weight:400}
   .cpi-c-data::before{content:'Data: ';color:#94a3b8;font-weight:400}
   .cpi-c-sist::before{content:'Comiss\00e3o Sistema: ';color:#94a3b8;font-weight:400}
-  .cpi-c-pdfv::before{content:'Comiss\00e3o PDF: ';color:#94a3b8;font-weight:400}
+  .cpi-c-pdfv::before{content:'L\00edquido pago: ';color:#94a3b8;font-weight:400}
   .cpi-c-dif::before{content:'Diferen\00e7a: ';color:#94a3b8;font-weight:400}
   #modal-cpi-resultado .cpi-kpi-grid{grid-template-columns:1fr 1fr!important}
 }
@@ -7832,6 +7832,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
       </select>
       <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
         <button onclick="_cpiAbrirModal()" style="background:#ffffff;color:#272A4A;border:1px solid #cbd5e1;border-radius:7px;padding:6px 13px;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-icon="importar" style="font-size:10px"><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15M12 15V4M7.5 8.5 12 4l4.5 4.5"/></svg> Importar</button>
+        <button onclick="_cpiAbrirRelatorios()" style="background:#ffffff;color:#272A4A;border:1px solid #cbd5e1;border-radius:7px;padding:6px 13px;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="font-size:10px"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg> Relatórios importados</button>
         <button onclick="_comLimparFiltros()" style="background:#eef2f9;color:#1c2f66;border:none;border-radius:7px;padding:6px 12px;font-size:11.5px;font-weight:700;cursor:pointer">Limpar</button>
       </div>
     </div>
@@ -7905,7 +7906,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
           <div style="font-size:16px;font-weight:800;color:#272A4A" id="cpi-kpi-sistema">R$ 0,00</div>
         </div>
         <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px">
-          <div style="font-size:9.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin-bottom:5px">Total PDF (líquido)</div>
+          <div style="font-size:9.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin-bottom:5px">Total líquido pago</div>
           <div style="font-size:16px;font-weight:800;color:#272A4A" id="cpi-kpi-pdf">R$ 0,00</div>
         </div>
         <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px">
@@ -7919,13 +7920,36 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
       </div>
       <div style="border:1px solid #e5e7eb;border-radius:10px;overflow:hidden">
         <div class="cpi-header-row">
-          <span>NF</span><span>Cliente</span><span>Data</span><span>Comissão Sistema</span><span>Comissão PDF</span><span>Diferença</span><span>Status</span>
+          <span>NF</span><span>Cliente</span><span>Data</span><span>Comissão Sistema</span><span>Líquido pago</span><span>Diferença</span><span>Status</span>
         </div>
         <div id="cpi-res-tbody"></div>
       </div>
+      <div id="cpi-res-aviso" style="display:none;background:#fef3c7;color:#92400e;border-radius:8px;padding:9px 12px;font-size:12px;margin-top:12px"></div>
+      <div id="cpi-res-resumo" style="display:none;border:1px solid #e5e7eb;border-radius:10px;margin-top:12px;padding:10px 14px;font-size:12.5px"></div>
     </div>
-    <div style="padding:12px 20px;border-top:1px solid #f1f5f9;display:flex;justify-content:flex-end;flex-shrink:0">
+    <div style="padding:12px 20px;border-top:1px solid #f1f5f9;display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;flex-shrink:0">
+      <div id="cpi-res-gravar-wrap" style="display:none;align-items:center;gap:8px">
+        <label for="cpi-data-pgto" style="font-size:12px;color:#64748b">Data do pagamento</label>
+        <input type="text" id="cpi-data-pgto" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" oninput="_entctrlMaskData(this)" style="border:1px solid #cbd5e1;border-radius:7px;padding:8px 10px;font-size:12px;width:96px">
+      </div>
       <button onclick="_cpiFecharModal()" style="background:#f1f5f9;color:#475569;border:none;border-radius:7px;padding:9px 16px;font-size:12px;font-weight:600;cursor:pointer">Fechar</button>
+      <button id="cpi-btn-gravar" onclick="_cpiGravar()" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:9px 16px;font-size:12px;font-weight:700;cursor:pointer">Gravar valores pagos</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-cpi-relatorios" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:12px;width:100%;max-width:980px;max-height:90vh;box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden;display:flex;flex-direction:column">
+    <div style="background:linear-gradient(90deg,#D82621,#DE7926) bottom/100% 3px no-repeat,linear-gradient(135deg,#272A4A,#3d4180);padding:14px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:14px;font-weight:700;color:#fff">Relatórios de comissão importados</div>
+        <div style="font-size:10.5px;color:rgba(255,255,255,.6)">Um por fábrica e período, gravados pelo botão Gravar valores pagos</div>
+      </div>
+      <button onclick="_cpiFecharRelatorios()" style="background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:13px;flex-shrink:0">&times;</button>
+    </div>
+    <div id="cpi-rel-corpo" style="overflow:auto;flex:1"></div>
+    <div style="padding:12px 20px;border-top:1px solid #f1f5f9;display:flex;justify-content:flex-end;flex-shrink:0">
+      <button onclick="_cpiFecharRelatorios()" style="background:#f1f5f9;color:#475569;border:none;border-radius:7px;padding:9px 16px;font-size:12px;font-weight:600;cursor:pointer">Fechar</button>
     </div>
   </div>
 </div>
@@ -45224,7 +45248,7 @@ function _comRenderDetalheRow(g, d) {
   return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:12px">'
     + '<div><div style="font-weight:700;color:#272A4A">Pedido n\u00ba '+(d.numPedido||'\u2014')+' \u00b7 NF '+(d.numDuplicata||'\u2014')+'</div>'
     + '<div style="font-size:10.5px;color:#94a3b8">Faturado em '+_finBr(d.data)+' \u00b7 '+_finMoeda(d.faturado)+' \u00b7 Comiss\u00e3o '+_finMoeda(d.comissao)+'</div>'
-    + '<div style="font-size:10.5px;color:#1c2f66;margin-top:3px">'+_comPctResumo(d.pcts)+'</div></div>'
+    + '<div style="font-size:10.5px;color:#1c2f66;margin-top:3px">'+_comPctResumo(d.pcts)+'</div>' + _cpiPagoHtml(d) + '</div>'
     + '<div>'+acaoHtml+'</div>'
     + '</div>';
 }
@@ -45234,6 +45258,13 @@ function _comAbrirDetalhe(fornecedorId) {
   document.getElementById('com-detalhe-tit').textContent = g.fornecedorNome + ' \u2014 Faturas no per\u00edodo';
   document.getElementById('com-detalhe-body').innerHTML = g.faturasDetalhe.map(function(d){ return _comRenderDetalheRow(g, d); }).join('');
   document.getElementById('modal-com-detalhe').style.display = 'flex';
+  if (_cpiRelatorios === null && !_cpiRelCarregando) {
+    _cpiRelCarregando = true;
+    _cpiCarregarRelatorios(function () {
+      var m = document.getElementById('modal-com-detalhe');
+      if (_cpiRelatorios !== null && m && m.style.display === 'flex') _comAbrirDetalhe(fornecedorId);
+    });
+  }
 }
 function _comConfirmarFatura(pedidoId, faturaId, forma, fornecedorId, semModal) {
   var data = getPedidos();
@@ -45348,7 +45379,30 @@ function _cpiParsearRelatorio(texto) {
     devolucoes.push({ nfOrigem: s2.nfOrigem, valorProduto: _comParseNum(tm2[1]), comissao: _comParseNum(tm2[2]) });
   }
 
-  return { periodo: periodo, vendas: vendas, devolucoes: devolucoes };
+  // Demonstrativo "A RECEBER" do fim do relatorio: comissao, devolucao, debitos, creditos, impostos e liquido
+  var demonstrativo = null;
+  var iDem = texto.search(/D\s*E\s*M\s*O\s*N\s*S\s*T\s*R\s*A\s*T\s*I\s*V\s*O\s*A\s*R\s*E\s*C\s*E\s*B\s*E\s*R/);
+  if (iDem >= 0) {
+    var segDem = texto.slice(iDem);
+    var iFimDem = segDem.search(/D\s*E\s*M\s*O\s*N\s*S\s*T\s*R\s*A\s*T\s*I\s*V\s*O\s*P\s*A\s*R\s*A/);
+    if (iFimDem > 0) segDem = segDem.slice(0, iFimDem);
+    var dm = { comissao: null, devolucao: null, debitos: null, creditos: null, impostos: null, liquido: null };
+    var reDem = /([^>\d]{3,40}?)\.{2,}>\s*([\d.,]+)/g;
+    var md;
+    while ((md = reDem.exec(segDem)) !== null) {
+      var rot = md[1].replace(/[\s.]/g, '').toUpperCase();
+      var val = _comParseNum(md[2]);
+      if (/COMISS/.test(rot)) dm.comissao = val;
+      else if (/DEVOLU/.test(rot)) dm.devolucao = val;
+      else if (/CR.DITOS/.test(rot)) dm.creditos = val;
+      else if (/BITOS/.test(rot)) dm.debitos = val;
+      else if (/IMPOSTOS/.test(rot)) dm.impostos = val;
+      else if (/QUIDO/.test(rot)) dm.liquido = val;
+    }
+    if (dm.liquido !== null) demonstrativo = dm;
+  }
+
+  return { periodo: periodo, vendas: vendas, devolucoes: devolucoes, demonstrativo: demonstrativo };
 }
 var _cpiFornecedorEscolhido = null;
 function _cpiProcessarArquivo(input) {
@@ -45404,9 +45458,16 @@ function _cpiProcessarArquivo(input) {
 // sistema calcula de comissao (_finValorComissaoFatura) e o que a fabrica
 // informou (Vendas - Devolucoes daquela NF origem, conforme confirmado com o
 // usuario). Tolerancia de R$0,05 p/ considerar "bate".
+function _cpiIsoDeBr(s) {
+  var m = String(s || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  return m ? (m[3] + '-' + m[2] + '-' + m[1]) : '';
+}
+var _cpiUltimaComparacao = null;
 function _cpiCompararComSistema(fornecedorId, parseResult) {
   var pedidos = getPedidos().filter(function (p) { return p.fornecedorId === fornecedorId; });
   var clientes = getClientes();
+  var deIso = parseResult.periodo ? _cpiIsoDeBr(parseResult.periodo.de) : '';
+  var ateIso = parseResult.periodo ? _cpiIsoDeBr(parseResult.periodo.ate) : '';
   var sistemaPorNf = {};
   pedidos.forEach(function (pedido) {
     if (pedido.status === 'Bonificado') return;
@@ -45418,7 +45479,7 @@ function _cpiCompararComSistema(fornecedorId, parseResult) {
       var faturado = (fatura.itens || []).reduce(function (s, it) { return s + (it.qtd || 0) * (it.precoFat || 0); }, 0);
       var cli = clientes.find(function (c) { return c.id === pedido.clienteId; });
       sistemaPorNf[nfNorm] = {
-        comissaoSistema: comissao, faturado: faturado, pedidoId: pedido.id,
+        comissaoSistema: comissao, faturado: faturado, pedidoId: pedido.id, faturaId: fatura.id,
         numPedido: pedido.numPedidoCliente || pedido.lancamento || '',
         numDuplicata: fatura.numDuplicata, dataIso: fatura.data,
         clienteNome: cli ? (cli.nome_fantasia || cli.razao_social || '') : ''
@@ -45439,19 +45500,25 @@ function _cpiCompararComSistema(fornecedorId, parseResult) {
     devolucoesPdf[nfNorm].comissao += d.comissao;
   });
 
+  // So entram na lista as NFs do PDF e as NFs do sistema que estao dentro do periodo do relatorio
   var todasNfs = {};
-  Object.keys(sistemaPorNf).forEach(function (nf) { todasNfs[nf] = true; });
+  Object.keys(sistemaPorNf).forEach(function (nf) {
+    var dentro = !deIso || !ateIso || (sistemaPorNf[nf].dataIso >= deIso && sistemaPorNf[nf].dataIso <= ateIso);
+    if (dentro || vendasPdf[nf] || devolucoesPdf[nf]) todasNfs[nf] = true;
+  });
   Object.keys(vendasPdf).forEach(function (nf) { todasNfs[nf] = true; });
 
   var linhas = Object.keys(todasNfs).map(function (nf) {
     var sis = sistemaPorNf[nf];
     var pdfV = vendasPdf[nf];
     var pdfD = devolucoesPdf[nf];
-    var comissaoSistema = sis ? sis.comissaoSistema : 0;
-    var comissaoPdfLiquida = (pdfV ? pdfV.comissao : 0) - (pdfD ? pdfD.comissao : 0);
-    var diferenca = comissaoSistema - comissaoPdfLiquida;
+    var soDev = !!(sis && !pdfV && pdfD);
+    var comissaoSistema = (sis && !soDev) ? sis.comissaoSistema : 0;
+    var comissaoPdfLiquida = _n2((pdfV ? pdfV.comissao : 0) - (pdfD ? pdfD.comissao : 0));
+    var diferenca = soDev ? 0 : (comissaoSistema - comissaoPdfLiquida);
     var status;
-    if (sis && !pdfV) status = 'nf_nao_no_pdf';
+    if (soDev) status = 'so_devolucao';
+    else if (sis && !pdfV) status = 'nf_nao_no_pdf';
     else if (!sis && pdfV) status = 'nf_nao_no_sistema';
     else if (Math.abs(diferenca) <= 0.05) status = 'bate';
     else if (diferenca > 0.05) status = 'pago_a_menos';
@@ -45463,7 +45530,11 @@ function _cpiCompararComSistema(fornecedorId, parseResult) {
       comissaoSistema: comissaoSistema,
       comissaoPdf: comissaoPdfLiquida,
       diferenca: diferenca,
-      status: status
+      status: status,
+      gravavel: !!(sis && (pdfV || pdfD)),
+      temVenda: !!pdfV,
+      pedidoId: sis ? sis.pedidoId : '',
+      faturaId: sis ? sis.faturaId : ''
     };
   });
 
@@ -45471,24 +45542,32 @@ function _cpiCompararComSistema(fornecedorId, parseResult) {
 
   var totalSistema = linhas.reduce(function (s, l) { return s + l.comissaoSistema; }, 0);
   var totalPdf = linhas.reduce(function (s, l) { return s + l.comissaoPdf; }, 0);
-  var qtdDivergencias = linhas.filter(function (l) { return l.status !== 'bate'; }).length;
+  var qtdDivergencias = linhas.filter(function (l) { return l.status !== 'bate' && l.status !== 'so_devolucao'; }).length;
 
-  return {
+  var comparacao = {
     periodo: parseResult.periodo,
+    periodoDeIso: deIso,
+    periodoAteIso: ateIso,
+    demonstrativo: parseResult.demonstrativo || null,
+    fornecedorId: fornecedorId,
     linhas: linhas,
     totalSistema: totalSistema,
     totalPdf: totalPdf,
     diferencaTotal: totalSistema - totalPdf,
     qtdDivergencias: qtdDivergencias,
+    qtdGravar: linhas.filter(function (l) { return l.gravavel; }).length,
     fornecedorNome: (_cpiFornecedorEscolhido && (_cpiFornecedorEscolhido.nome_fantasia || _cpiFornecedorEscolhido.razao_social)) || ''
   };
+  _cpiUltimaComparacao = comparacao;
+  return comparacao;
 }
 function _cpiStatusBadge(status) {
   if (status === 'bate') return '<span class="com-badge recebido">&#9679; Bate</span>';
   if (status === 'pago_a_menos') return '<span class="com-badge aVencer">&#9679; Pago a menos</span>';
   if (status === 'pago_a_mais') return '<span class="com-badge vencido">&#9679; Pago a mais</span>';
-  if (status === 'nf_nao_no_pdf') return '<span class="com-badge" style="background:#f1f5f9;color:#64748b">&#9679; NF não no PDF</span>';
-  return '<span class="com-badge" style="background:#f1f5f9;color:#64748b">&#9679; NF não no sistema</span>';
+  if (status === 'so_devolucao') return '<span class="com-badge" style="background:#f1f5f9;color:#64748b">&#9679; S&oacute; devolu&ccedil;&atilde;o</span>';
+  if (status === 'nf_nao_no_pdf') return '<span class="com-badge" style="background:#f1f5f9;color:#64748b">&#9679; NF n&atilde;o no PDF</span>';
+  return '<span class="com-badge" style="background:#f1f5f9;color:#64748b">&#9679; NF n&atilde;o no sistema</span>';
 }
 function _cpiRenderResultado(comparacao) {
   var sub = document.getElementById('cpi-res-subtitulo');
@@ -45520,9 +45599,169 @@ function _cpiRenderResultado(comparacao) {
         + '</div>';
     }).join('') : '<div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">Nenhuma NF encontrada para comparar.</div>';
   }
+
+  // Aviso das NFs com diferenca
+  var avisoEl = document.getElementById('cpi-res-aviso');
+  if (avisoEl) {
+    if (comparacao.qtdDivergencias > 0) {
+      avisoEl.innerHTML = comparacao.qtdDivergencias + ' NF(s) com diferença entre o sistema e o PDF. O valor gravado será o do PDF, o que a fábrica pagou.';
+      avisoEl.style.display = 'block';
+    } else { avisoEl.style.display = 'none'; }
+  }
+  // Resumo do demonstrativo (comissao, devolucoes, debitos, impostos, liquido)
+  var resEl = document.getElementById('cpi-res-resumo');
+  if (resEl) {
+    var dm = comparacao.demonstrativo;
+    if (dm) {
+      var conta = _n2((dm.comissao || 0) - (dm.devolucao || 0) - (dm.debitos || 0) + (dm.creditos || 0) - (dm.impostos || 0));
+      var confere = Math.abs(conta - (dm.liquido || 0)) <= 0.05;
+      var lin = function (rot, v) { return '<div style="display:flex;justify-content:space-between;padding:3px 0"><span style="color:#64748b">' + rot + '</span><span>' + _finMoeda(v || 0) + '</span></div>'; };
+      resEl.innerHTML = lin('Comissão das vendas', dm.comissao) + lin('(-) Devoluções', dm.devolucao) + lin('(-) Débitos', dm.debitos)
+        + (dm.creditos ? lin('(+) Créditos', dm.creditos) : '') + lin('(-) Impostos', dm.impostos)
+        + '<div style="display:flex;justify-content:space-between;border-top:1px solid #e5e7eb;margin-top:5px;padding-top:7px;font-weight:700;color:#272A4A"><span>Líquido a receber' + (confere ? ' (confere com o PDF)' : '') + '</span><span>' + _finMoeda(dm.liquido) + '</span></div>'
+        + (confere ? '' : '<div style="color:#b45309;font-size:11px;padding-top:4px">A conta das linhas acima não fecha com o líquido do PDF (' + _finMoeda(conta) + '). Confira o relatório.</div>')
+        + '<div style="font-size:11px;color:#94a3b8;padding-top:4px">Devoluções, débitos e impostos ficam guardados no registro do relatório (botão Relatórios importados), não em cada NF.</div>';
+      resEl.style.display = 'block';
+    } else { resEl.style.display = 'none'; }
+  }
+  // Rodape: data do pagamento + botao Gravar
+  var wrap = document.getElementById('cpi-res-gravar-wrap');
+  if (wrap) wrap.style.display = comparacao.qtdGravar > 0 ? 'flex' : 'none';
+  var btnG = document.getElementById('cpi-btn-gravar');
+  if (btnG) { btnG.disabled = false; btnG.textContent = 'Gravar valores pagos (' + comparacao.qtdGravar + ' NFs)'; }
+  var dataEl = document.getElementById('cpi-data-pgto');
+  if (dataEl) dataEl.value = _finBr(_finIso(new Date()));
   var modal = document.getElementById('modal-cpi-resultado');
   if (modal) modal.style.display = 'flex';
 }
+
+// ── Gravar os valores pagos (botao "Gravar valores pagos" da tela de conferencia) ──
+// 1) guarda o relatorio no banco (RPC gravar_comissao_relatorio: 1 linha por fabrica+periodo,
+//    reimportar o mesmo periodo substitui); 2) so se deu certo, marca cada NF encontrada
+//    como Recebido (comissaoRecebidaEm; p/ forma "liquidez_nf" tambem dataLiquidezReal),
+//    sem sobrescrever uma data de recebimento que ja existia.
+var _cpiRelatorios = null;
+var _cpiRelatoriosErro = '';
+function _cpiCarregarRelatorios(cb) {
+  SB.rpc('listar_comissao_relatorios').then(function (r) {
+    if (r.error) { _cpiRelatoriosErro = r.error.message || 'erro'; }
+    else { _cpiRelatorios = r.data || []; _cpiRelatoriosErro = ''; }
+    if (cb) cb();
+  }, function (e) {
+    _cpiRelatoriosErro = (e && e.message) || 'erro';
+    if (cb) cb();
+  });
+}
+// Valores pagos gravados p/ uma NF (lista de {valor, de, ate}); usado na tela de detalhe das faturas
+function _cpiPagoDaFatura(pedidoId, faturaId) {
+  var out = [];
+  (_cpiRelatorios || []).forEach(function (rel) {
+    (rel.nfs || []).forEach(function (n) {
+      if (n && n.faturaId === faturaId && n.pedidoId === pedidoId) out.push({ valor: n.valor, de: rel.periodoDe, ate: rel.periodoAte });
+    });
+  });
+  return out;
+}
+function _cpiGravar() {
+  var c = _cpiUltimaComparacao;
+  if (!c) return;
+  var dataEl = document.getElementById('cpi-data-pgto');
+  var raw = dataEl ? dataEl.value : '';
+  var iso = _entctrlParseDataBR(raw);
+  if (!iso) { alert('Data do pagamento inválida. Use o formato dd/mm/aaaa.'); return; }
+  if (!c.periodoDeIso || !c.periodoAteIso) { alert('Não foi possível ler o período do relatório, por isso não dá para gravar.'); return; }
+  var gravaveis = c.linhas.filter(function (l) { return l.gravavel; });
+  if (!gravaveis.length) { alert('Nenhuma NF do PDF foi encontrada no sistema.'); return; }
+  if (!confirm('Gravar o valor líquido pago em ' + gravaveis.length + ' NFs (' + (c.fornecedorNome || 'fábrica') + ') e marcar como Recebido em ' + raw + '?')) return;
+  var dm = c.demonstrativo || {};
+  var dados = {
+    periodoDe: c.periodoDeIso, periodoAte: c.periodoAteIso, dataPagamento: iso,
+    comissaoVendas: _n2(dm.comissao != null ? dm.comissao : 0), devolucoes: _n2(dm.devolucao || 0),
+    debitos: _n2(dm.debitos || 0), creditos: _n2(dm.creditos || 0), impostos: _n2(dm.impostos || 0),
+    liquidoReceber: _n2(dm.liquido != null ? dm.liquido : 0),
+    nfs: c.linhas.filter(function (l) { return l.gravavel || l.status === 'nf_nao_no_sistema'; }).map(function (l) {
+      return { nf: l.nf, pedidoId: l.pedidoId || null, faturaId: l.faturaId || null, valor: l.comissaoPdf, comissaoSistema: _n2(l.comissaoSistema) };
+    })
+  };
+  var btn = document.getElementById('cpi-btn-gravar');
+  if (btn) { btn.disabled = true; btn.textContent = 'Gravando...'; }
+  SB.rpc('gravar_comissao_relatorio', { p_fornecedor: c.fornecedorId, p_dados: dados, p_usuario: (_appUsuarioAtual && _appUsuarioAtual.nome) || '' }).then(function (r) {
+    if (r.error) {
+      if (btn) { btn.disabled = false; btn.textContent = 'Gravar valores pagos (' + c.qtdGravar + ' NFs)'; }
+      var msg = r.error.message || '';
+      alert(/gravar_comissao_relatorio|schema cache|does not exist/i.test(msg)
+        ? 'O banco ainda não está preparado para guardar os relatórios de comissão (falta rodar o SQL no Supabase). Nada foi gravado.'
+        : 'Não foi possível gravar: ' + msg + '. Nada foi marcado como recebido.');
+      return;
+    }
+    var data = getPedidos();
+    var forn = getFornecedores().find(function (f) { return f.id === c.fornecedorId; });
+    var forma = (forn && forn.comissaoFormaPagamento) || 'fechamento_mes';
+    var marcadas = 0;
+    gravaveis.forEach(function (l) {
+      if (!l.temVenda) return;
+      var ped = data.find(function (p) { return p.id === l.pedidoId; });
+      var fat = ped && (ped.faturas || []).find(function (f) { return f.id === l.faturaId; });
+      if (!fat) return;
+      var mudou = false;
+      if (!fat.comissaoRecebidaEm) { fat.comissaoRecebidaEm = iso; mudou = true; }
+      if (forma === 'liquidez_nf' && !fat.dataLiquidezReal) { fat.dataLiquidezReal = iso; mudou = true; }
+      if (mudou) marcadas++;
+    });
+    if (marcadas) setPedidos(data);
+    _cpiCarregarRelatorios(function () { renderComissoes(); });
+    _cpiFecharModal();
+    alert('Valores gravados em ' + gravaveis.length + ' NFs e relatório registrado. ' + marcadas + ' NF(s) marcadas como Recebido.');
+  }, function (e) {
+    if (btn) { btn.disabled = false; btn.textContent = 'Gravar valores pagos (' + c.qtdGravar + ' NFs)'; }
+    alert('Não foi possível gravar: ' + ((e && e.message) || 'erro de conexão') + '. Nada foi marcado como recebido.');
+  });
+}
+
+// ── Lista "Relatorios importados" (botao ao lado de Importar, em Comissoes) ──
+function _cpiAbrirRelatorios() {
+  var modal = document.getElementById('modal-cpi-relatorios');
+  if (modal) modal.style.display = 'flex';
+  var corpo = document.getElementById('cpi-rel-corpo');
+  if (corpo) corpo.innerHTML = '<div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">Carregando...</div>';
+  _cpiCarregarRelatorios(_cpiRenderRelatorios);
+}
+function _cpiFecharRelatorios() {
+  var modal = document.getElementById('modal-cpi-relatorios');
+  if (modal) modal.style.display = 'none';
+}
+function _cpiRenderRelatorios() {
+  var corpo = document.getElementById('cpi-rel-corpo');
+  if (!corpo) return;
+  if (_cpiRelatoriosErro) {
+    corpo.innerHTML = '<div style="padding:30px;text-align:center;color:#b45309;font-size:12px">Não foi possível carregar os relatórios. Se o SQL ainda não foi rodado no Supabase, peça ao Marcos.</div>';
+    return;
+  }
+  var lista = _cpiRelatorios || [];
+  if (!lista.length) { corpo.innerHTML = '<div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">Nenhum relatório gravado ainda.</div>'; return; }
+  var iso2br = function (s) { return s ? _finBr(s) : '—'; };
+  corpo.innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#f8fafc;color:#94a3b8;font-size:9.5px;text-transform:uppercase;letter-spacing:.05em">'
+    + '<th style="text-align:left;padding:8px 10px">Fábrica</th><th style="text-align:left;padding:8px 10px">Período</th><th style="text-align:left;padding:8px 10px">Pago em</th>'
+    + '<th style="text-align:right;padding:8px 10px">Comissão</th><th style="text-align:right;padding:8px 10px">Devoluções</th><th style="text-align:right;padding:8px 10px">Débitos</th>'
+    + '<th style="text-align:right;padding:8px 10px">Impostos</th><th style="text-align:right;padding:8px 10px">Líquido</th><th style="text-align:right;padding:8px 10px">NFs</th></tr></thead><tbody>'
+    + lista.map(function (r) {
+      return '<tr style="border-top:1px solid #f1f5f9"><td style="padding:8px 10px;font-weight:700;color:#272A4A">' + _pedEsc(r.fornecedorNome || '') + '</td>'
+        + '<td style="padding:8px 10px">' + iso2br(r.periodoDe) + ' a ' + iso2br(r.periodoAte) + '</td><td style="padding:8px 10px">' + iso2br(r.dataPagamento) + '</td>'
+        + '<td style="padding:8px 10px;text-align:right">' + _finMoeda(r.comissaoVendas) + '</td><td style="padding:8px 10px;text-align:right">' + _finMoeda(r.devolucoes) + '</td>'
+        + '<td style="padding:8px 10px;text-align:right">' + _finMoeda(r.debitos) + '</td><td style="padding:8px 10px;text-align:right">' + _finMoeda(r.impostos) + '</td>'
+        + '<td style="padding:8px 10px;text-align:right;font-weight:700">' + _finMoeda(r.liquidoReceber) + '</td><td style="padding:8px 10px;text-align:right">' + (r.qtdNfs || 0) + '</td></tr>';
+    }).join('') + '</tbody></table>'
+    + '<div style="font-size:11px;color:#64748b;padding:10px">Se o mesmo período for importado de novo, a linha é substituída (não duplica).</div>';
+}
+
+function _cpiPagoHtml(d) {
+  var pagos = _cpiPagoDaFatura(d.pedidoId, d.faturaId);
+  if (!pagos.length) return '';
+  return pagos.map(function (p) {
+    return '<div style="font-size:10.5px;color:#1c2f66;margin-top:3px;font-weight:700">L\u00edquido pago ' + _finMoeda(p.valor) + ' \u00b7 relat\u00f3rio ' + _finBr(p.de) + ' a ' + _finBr(p.ate) + '</div>';
+  }).join('');
+}
+var _cpiRelCarregando = false;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Importar foto de Pedido (Whatsapp) -- mesmo botao "Importar" de Pedidos.
