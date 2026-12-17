@@ -7870,7 +7870,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
     <div style="background:linear-gradient(90deg,#D82621,#DE7926) bottom/100% 3px no-repeat,linear-gradient(135deg,#272A4A,#3d4180);padding:14px 18px;display:flex;align-items:center;gap:10px">
       <div style="flex:1;min-width:0">
         <div style="font-size:13px;font-weight:700;color:#fff">Importar relatório de comissão (PDF)</div>
-        <div style="font-size:10.5px;color:rgba(255,255,255,.6)">Escolha a fábrica antes de selecionar o PDF</div>
+        <div style="font-size:10.5px;color:rgba(255,255,255,.6)">Escolha a fábrica e envie o PDF</div>
       </div>
       <button onclick="_cpiFecharModalForn()" style="background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:13px;flex-shrink:0">&times;</button>
     </div>
@@ -7881,8 +7881,15 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
       </div>
       <div id="cpi-forn-erro" style="display:none;font-size:11px;color:#D82621;margin-bottom:10px"></div>
       <input type="file" id="cpi-pdf-file" accept="application/pdf" style="display:none" onchange="_cpiProcessarArquivo(this)">
-      <div style="display:flex;gap:10px">
-        <button onclick="_cpiEscolherFornecedor()" style="background:#272A4A;color:#fff;border:none;border-radius:7px;padding:9px 20px;font-size:12px;font-weight:700;cursor:pointer">Selecionar PDF</button>
+      <div id="cpi-dropzone" onclick="_cpiEscolherFornecedor()"
+        ondragover="_cpiDragOver(event)" ondragenter="_cpiDragOver(event)"
+        ondragleave="_cpiDragLeave(event)" ondrop="_cpiDrop(event)"
+        style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1.5px dashed #cbd5e1;border-radius:9px;padding:20px 16px;cursor:pointer;color:#64748b;font-size:12px;font-weight:600;text-align:center;transition:background .15s,border-color .15s">
+        <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-icon="backup" style="color:#DE7926;font-size:20px"><path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.75 3.75 0 0 1 18.5 18z"/><path d="M12 16.5V11M9.5 13.5 12 11l2.5 2.5"/></svg>
+        <span>Arraste o PDF aqui ou clique para selecionar</span>
+        <span style="font-size:10px;color:#94a3b8;font-weight:400">Relatório de comissão da fábrica (um arquivo PDF)</span>
+      </div>
+      <div style="margin-top:12px">
         <button onclick="_cpiFecharModalForn()" style="background:#f1f5f9;color:#475569;border:none;border-radius:7px;padding:9px 16px;font-size:12px;font-weight:600;cursor:pointer">Cancelar</button>
       </div>
       <div id="cpi-loading" style="display:none;padding:14px 0 0;text-align:center;color:#64748b;font-size:12px">Lendo o PDF e comparando com o sistema...</div>
@@ -45321,12 +45328,34 @@ function _cpiFecharModal() {
   var modal = document.getElementById('modal-cpi-resultado');
   if (modal) modal.style.display = 'none';
 }
+function _cpiDragOver(ev) {
+  ev.preventDefault();
+  var z = document.getElementById('cpi-dropzone');
+  if (z) { z.style.borderColor = '#DE7926'; z.style.background = '#fff7ed'; }
+}
+function _cpiDragLeave(ev) {
+  ev.preventDefault();
+  var z = document.getElementById('cpi-dropzone');
+  if (z) { z.style.borderColor = '#cbd5e1'; z.style.background = 'transparent'; }
+}
+function _cpiDrop(ev) {
+  _cpiDragLeave(ev);
+  var sel = document.getElementById('cpi-forn-select');
+  var erro = document.getElementById('cpi-forn-erro');
+  var arqs = ev.dataTransfer && ev.dataTransfer.files ? ev.dataTransfer.files : [];
+  function aviso(t) { if (erro) { erro.textContent = t; erro.style.display = 'block'; } }
+  if (!sel || !sel.value) { aviso('Selecione a fábrica antes de enviar o PDF.'); return; }
+  if (arqs.length !== 1) { aviso('Envie um arquivo PDF de cada vez.'); return; }
+  if (!/\.pdf$/i.test(arqs[0].name || '')) { aviso('O arquivo precisa ser um PDF.'); return; }
+  if (erro) erro.style.display = 'none';
+  _cpiProcessarArquivo({ files: [arqs[0]], value: '' });
+}
 function _cpiEscolherFornecedor() {
   var sel = document.getElementById('cpi-forn-select');
   var fornId = sel ? sel.value : '';
   var erro = document.getElementById('cpi-forn-erro');
   if (!fornId) {
-    if (erro) { erro.textContent = 'Selecione a fábrica antes de continuar.'; erro.style.display = 'block'; }
+    if (erro) { erro.textContent = 'Selecione a fábrica antes de enviar o PDF.'; erro.style.display = 'block'; }
     return;
   }
   if (erro) erro.style.display = 'none';
