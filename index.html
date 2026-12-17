@@ -45562,6 +45562,8 @@ function _cpiCompararComSistema(fornecedorId, parseResult) {
       status: status,
       gravavel: !!(sis && (pdfV || pdfD)),
       temVenda: !!pdfV,
+      comissaoVenda: pdfV ? _n2(pdfV.comissao) : 0,
+      comissaoDev: pdfD ? _n2(pdfD.comissao) : 0,
       pedidoId: sis ? sis.pedidoId : '',
       faturaId: sis ? sis.faturaId : ''
     };
@@ -45686,7 +45688,7 @@ function _cpiPagoDaFatura(pedidoId, faturaId) {
   var out = [];
   (_cpiRelatorios || []).forEach(function (rel) {
     (rel.nfs || []).forEach(function (n) {
-      if (n && n.faturaId === faturaId && n.pedidoId === pedidoId) out.push({ valor: n.valor, de: rel.periodoDe, ate: rel.periodoAte });
+      if (n && n.faturaId === faturaId && n.pedidoId === pedidoId) out.push({ valor: n.valor, venda: n.venda, devolucao: n.devolucao, de: rel.periodoDe, ate: rel.periodoAte });
     });
   });
   return out;
@@ -45709,7 +45711,7 @@ function _cpiGravar() {
     debitos: _n2(dm.debitos || 0), creditos: _n2(dm.creditos || 0), impostos: _n2(dm.impostos || 0),
     liquidoReceber: _n2(dm.liquido != null ? dm.liquido : 0),
     nfs: c.linhas.filter(function (l) { return l.gravavel || l.status === 'nf_nao_no_sistema'; }).map(function (l) {
-      return { nf: l.nf, pedidoId: l.pedidoId || null, faturaId: l.faturaId || null, valor: l.comissaoPdf, comissaoSistema: _n2(l.comissaoSistema) };
+      return { nf: l.nf, pedidoId: l.pedidoId || null, faturaId: l.faturaId || null, valor: l.comissaoPdf, venda: l.comissaoVenda, devolucao: l.comissaoDev, comissaoSistema: _n2(l.comissaoSistema) };
     })
   };
   var btn = document.getElementById('cpi-btn-gravar');
@@ -45786,9 +45788,23 @@ function _cpiRenderRelatorios() {
 function _cpiPagoHtml(d) {
   var pagos = _cpiPagoDaFatura(d.pedidoId, d.faturaId);
   if (!pagos.length) return '';
-  return pagos.map(function (p) {
-    return '<div style="font-size:10.5px;color:#1c2f66;margin-top:3px;font-weight:700">L\u00edquido pago ' + _finMoeda(p.valor) + ' \u00b7 relat\u00f3rio ' + _finBr(p.de) + ' a ' + _finBr(p.ate) + '</div>';
-  }).join('');
+  var lin = function (rot, v, cor, negrito) {
+    return '<div style="display:flex;justify-content:space-between;gap:12px;font-size:10.5px;margin-top:3px;max-width:380px;color:' + cor + (negrito ? ';font-weight:700' : '') + '"><span>' + rot + '</span><span>' + _finMoeda(v) + '</span></div>';
+  };
+  var html = '';
+  var total = 0;
+  var temPagaOrigem = false;
+  pagos.forEach(function (p) {
+    var per = ' \u00b7 relat\u00f3rio ' + _finBr(p.de) + ' a ' + _finBr(p.ate);
+    var venda = p.venda, dev = p.devolucao;
+    if (venda == null && dev == null) { if (p.valor >= 0) { venda = p.valor; dev = 0; } else { venda = 0; dev = -p.valor; } }
+    if (venda > 0) { html += lin('Comiss\u00e3o paga' + per, venda, '#1c2f66'); temPagaOrigem = true; }
+    if (dev > 0) html += lin('Devolu\u00e7\u00e3o descontada' + per, -dev, '#b91c1c');
+    total += p.valor;
+  });
+  html += '<div style="display:flex;justify-content:space-between;gap:12px;font-size:10.5px;margin-top:4px;padding-top:4px;border-top:1px solid #e5e7eb;max-width:380px;font-weight:700;color:#272A4A"><span>Total l\u00edquido da NF</span><span>' + _finMoeda(_n2(total)) + '</span></div>';
+  if (!temPagaOrigem) html += '<div style="font-size:10px;color:#94a3b8;margin-top:3px">Relat\u00f3rio em que esta NF foi paga ainda n\u00e3o importado</div>';
+  return html;
 }
 var _cpiRelCarregando = false;
 
