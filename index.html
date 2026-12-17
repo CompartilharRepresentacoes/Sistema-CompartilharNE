@@ -45303,6 +45303,7 @@ function _comConfirmarFatura(pedidoId, faturaId, forma, fornecedorId, semModal) 
   var data = getPedidos();
   var idxP = data.findIndex(function(p){ return p.id === pedidoId; });
   if (idxP < 0) return;
+  data[idxP] = JSON.parse(JSON.stringify(data[idxP]));   // copia: alterar o objeto do cache direto faz o salvamento achar que nada mudou
   var fatura = (data[idxP].faturas||[]).find(function(f){ return f.id === faturaId; });
   if (!fatura) return;
   var hojeIso = _finIso(new Date());
@@ -45764,10 +45765,15 @@ function _cpiGravar() {
     var data = getPedidos();
     var forn = getFornecedores().find(function (f) { return f.id === c.fornecedorId; });
     var forma = (forn && forn.comissaoFormaPagamento) || 'fechamento_mes';
-    var marcadas = 0;
+    var marcadas = 0, clonados = {};
     gravaveis.forEach(function (l) {
       if (!l.temVenda) return;
-      var ped = data.find(function (p) { return p.id === l.pedidoId; });
+      // getPedidos() devolve os MESMOS objetos do cache; alterar direto faz o salvamento achar que nada mudou.
+      // Por isso o pedido e copiado antes de alterar.
+      var idxP = data.findIndex(function (p) { return p.id === l.pedidoId; });
+      if (idxP < 0) return;
+      if (!clonados[l.pedidoId]) { data[idxP] = JSON.parse(JSON.stringify(data[idxP])); clonados[l.pedidoId] = true; }
+      var ped = data[idxP];
       var fat = ped && (ped.faturas || []).find(function (f) { return f.id === l.faturaId; });
       if (!fat) return;
       var mudou = false;
