@@ -7939,6 +7939,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
         <label for="cpi-data-pgto" style="font-size:12px;color:#64748b">Data do pagamento</label>
         <input type="text" id="cpi-data-pgto" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" oninput="_entctrlMaskData(this)" style="border:1px solid #cbd5e1;border-radius:7px;padding:8px 10px;font-size:12px;width:96px">
       </div>
+      <button id="cpi-btn-pdf-fora" onclick="_cpiPdfForaSistema()" style="display:none;margin-right:auto;background:#fff;color:#272A4A;border:1px solid #cbd5e1;border-radius:7px;padding:9px 14px;font-size:12px;font-weight:600;cursor:pointer">PDF das NFs fora do sistema</button>
       <button onclick="_cpiFecharModal()" style="background:#f1f5f9;color:#475569;border:none;border-radius:7px;padding:9px 16px;font-size:12px;font-weight:600;cursor:pointer">Fechar</button>
       <button id="cpi-btn-gravar" onclick="_cpiGravar()" style="background:#DE7926;color:#fff;border:none;border-radius:7px;padding:9px 16px;font-size:12px;font-weight:700;cursor:pointer">Gravar valores pagos</button>
     </div>
@@ -45375,11 +45376,11 @@ function _cpiParsearRelatorio(texto) {
   var mPeriodo = texto.match(/PER[ÍI]ODO:\s*(\d{2}\/\d{2}\/\d{4})\s*A\s*(\d{2}\/\d{2}\/\d{4})/);
   if (mPeriodo) periodo = { de: mPeriodo[1], ate: mPeriodo[2] };
 
-  var reStartVenda = /(\d{2})\s+(\d{2}\/\d{2}\/\d{4})\s+(\d{6,10})-(\d{1,4})\s+([A-Z0-9]{3,10})\s+(\d+\/\d+-)/g;
+  var reStartVenda = /(\d{2})\s+(\d{2}\/\d{2}\/\d{4})\s+(\d{6,10})-(\d{1,4})\s+([A-Z0-9]{3,10})\s+(\d+\/\d+-)(.{0,90}?(?=\s\d{6}-))?/g;
   var startsVenda = [];
   var m;
   while ((m = reStartVenda.exec(texto)) !== null) {
-    startsVenda.push({ index: m.index, nf: m[3], data: m[2] });
+    startsVenda.push({ index: m.index, nf: m[3], data: m[2], pedido: m[5], cliente: (m[6] + (m[7] || '')).replace(/\s+/g, ' ').trim() });
   }
   var reTotalNF = /T\s*O\s*T\s*A\s*L\s*NF\s*-+>\s*([\d.,]+)\s+([\d.,]+)/g;
   var vendas = [];
@@ -45388,7 +45389,7 @@ function _cpiParsearRelatorio(texto) {
     reTotalNF.lastIndex = s.index;
     var tm = reTotalNF.exec(texto);
     if (!tm) continue;
-    vendas.push({ nf: s.nf, data: s.data, valorProduto: _comParseNum(tm[1]), comissao: _comParseNum(tm[2]) });
+    vendas.push({ nf: s.nf, data: s.data, pedido: s.pedido, cliente: s.cliente, valorProduto: _comParseNum(tm[1]), comissao: _comParseNum(tm[2]) });
   }
 
   var idxDevStart = texto.search(/D\s*E\s*V\s*O\s*L\s*U\s*[ÇC]\s*[ÕO]\s*E\s*S/);
@@ -45519,7 +45520,7 @@ function _cpiCompararComSistema(fornecedorId, parseResult) {
   var vendasPdf = {};
   parseResult.vendas.forEach(function (v) {
     var nfNorm = _pfatNormNumNF(v.nf);
-    vendasPdf[nfNorm] = { valorProduto: v.valorProduto, comissao: v.comissao, data: v.data };
+    vendasPdf[nfNorm] = { valorProduto: v.valorProduto, comissao: v.comissao, data: v.data, pedido: v.pedido, cliente: v.cliente, nfOriginal: v.nf };
   });
   var devolucoesPdf = {};
   parseResult.devolucoes.forEach(function (d) {
@@ -45563,6 +45564,7 @@ function _cpiCompararComSistema(fornecedorId, parseResult) {
       gravavel: !!(sis && (pdfV || pdfD)),
       temVenda: !!pdfV,
       comissaoVenda: pdfV ? _n2(pdfV.comissao) : 0,
+      pdfNf: pdfV ? pdfV.nfOriginal : '', pdfPedido: pdfV ? pdfV.pedido : '', pdfCliente: pdfV ? pdfV.cliente : '', pdfData: pdfV ? pdfV.data : '', pdfValorProduto: pdfV ? pdfV.valorProduto : 0,
       comissaoDev: pdfD ? _n2(pdfD.comissao) : 0,
       pedidoId: sis ? sis.pedidoId : '',
       faturaId: sis ? sis.faturaId : ''
@@ -45587,6 +45589,7 @@ function _cpiCompararComSistema(fornecedorId, parseResult) {
     diferencaTotal: totalSistema - totalPdf,
     qtdDivergencias: qtdDivergencias,
     qtdGravar: linhas.filter(function (l) { return l.gravavel; }).length,
+    qtdForaSistema: linhas.filter(function (l) { return l.status === 'nf_nao_no_sistema'; }).length,
     fornecedorNome: (_cpiFornecedorEscolhido && (_cpiFornecedorEscolhido.nome_fantasia || _cpiFornecedorEscolhido.razao_social)) || ''
   };
   _cpiUltimaComparacao = comparacao;
@@ -45658,6 +45661,8 @@ function _cpiRenderResultado(comparacao) {
   // Rodape: data do pagamento + botao Gravar
   var wrap = document.getElementById('cpi-res-gravar-wrap');
   if (wrap) wrap.style.display = comparacao.qtdGravar > 0 ? 'flex' : 'none';
+  var btnPdf = document.getElementById('cpi-btn-pdf-fora');
+  if (btnPdf) { btnPdf.style.display = comparacao.qtdForaSistema > 0 ? 'inline-block' : 'none'; btnPdf.textContent = 'PDF das NFs fora do sistema (' + comparacao.qtdForaSistema + ')'; }
   var btnG = document.getElementById('cpi-btn-gravar');
   if (btnG) { btnG.disabled = false; btnG.textContent = 'Gravar valores pagos (' + comparacao.qtdGravar + ' NFs)'; }
   var dataEl = document.getElementById('cpi-data-pgto');
@@ -45747,6 +45752,47 @@ function _cpiGravar() {
     if (btn) { btn.disabled = false; btn.textContent = 'Gravar valores pagos (' + c.qtdGravar + ' NFs)'; }
     alert('Não foi possível gravar: ' + ((e && e.message) || 'erro de conexão') + '. Nada foi marcado como recebido.');
   });
+}
+
+// ── PDF das NFs do relatorio que nao existem no sistema ──
+function _cpiPdfForaSistema() {
+  var c = _cpiUltimaComparacao;
+  if (!c) return;
+  var itens = c.linhas.filter(function (l) { return l.status === 'nf_nao_no_sistema'; });
+  if (!itens.length) { alert('Nenhuma NF fora do sistema neste relat\u00f3rio.'); return; }
+  var jsPDFCtor = window.jspdf && window.jspdf.jsPDF;
+  if (!jsPDFCtor || !jsPDFCtor.API || !jsPDFCtor.API.autoTable) { alert('N\u00e3o foi poss\u00edvel gerar o PDF: biblioteca ainda carregando. Aguarde alguns segundos e tente novamente.'); return; }
+  itens.sort(function (a, b) { return String(a.pdfData).split('/').reverse().join('').localeCompare(String(b.pdfData).split('/').reverse().join('')) || a.nf.localeCompare(b.nf); });
+  var periodo = c.periodo ? (c.periodo.de + ' a ' + c.periodo.ate) : '';
+  var doc = new jsPDFCtor('l', 'mm', 'a4');
+  var W = doc.internal.pageSize.getWidth(), M = 12;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(39, 42, 74);
+  doc.text('NFs do relat\u00f3rio de comiss\u00e3o que n\u00e3o est\u00e3o no sistema', M, 15);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(100, 116, 139);
+  doc.text((c.fornecedorNome || '') + (periodo ? ' \u00b7 Per\u00edodo ' + periodo : '') + ' \u00b7 Gerado em ' + _finBr(_finIso(new Date())) + ' \u00b7 ' + itens.length + ' NFs', M, 21);
+  var totProd = 0, totCom = 0, totLiq = 0;
+  var corpo = itens.map(function (l) {
+    totProd += l.pdfValorProduto; totCom += l.comissaoVenda; totLiq += l.comissaoPdf;
+    return [l.pdfNf || l.nf, l.pdfData, l.pdfPedido || '', l.pdfCliente || '', _finMoeda(l.pdfValorProduto).replace('R$ ', ''), _finMoeda(l.comissaoVenda).replace('R$ ', ''), l.comissaoDev ? _finMoeda(-l.comissaoDev).replace('R$ ', '') : '', _finMoeda(l.comissaoPdf).replace('R$ ', '')];
+  });
+  doc.autoTable({
+    startY: 25, margin: { left: M, right: M, bottom: 14 },
+    head: [['NF', 'Emiss\u00e3o', 'Pedido', 'Cliente (como est\u00e1 no PDF)', 'Valor produtos', 'Comiss\u00e3o', 'Devolu\u00e7\u00e3o', 'L\u00edquido pago']],
+    body: corpo,
+    foot: [['Total (' + itens.length + ' NFs)', '', '', '', _finMoeda(totProd).replace('R$ ', ''), _finMoeda(totCom).replace('R$ ', ''), '', _finMoeda(totLiq).replace('R$ ', '')]],
+    showHead: 'everyPage', showFoot: 'lastPage',
+    styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.8, textColor: [30, 41, 59] },
+    headStyles: { fillColor: [39, 42, 74], textColor: 255, fontStyle: 'bold' },
+    footStyles: { fillColor: [241, 245, 249], textColor: [39, 42, 74], fontStyle: 'bold' },
+    columnStyles: { 0: { cellWidth: 24 }, 1: { cellWidth: 22 }, 2: { cellWidth: 22 }, 4: { halign: 'right', cellWidth: 28 }, 5: { halign: 'right', cellWidth: 24 }, 6: { halign: 'right', cellWidth: 24 }, 7: { halign: 'right', cellWidth: 28 } },
+    didDrawPage: function () {
+      var pg = doc.internal.getNumberOfPages();
+      doc.setFontSize(8); doc.setTextColor(148, 163, 184);
+      doc.text('P\u00e1gina ' + doc.internal.getCurrentPageInfo().pageNumber, W - M, doc.internal.pageSize.getHeight() - 6, { align: 'right' });
+    }
+  });
+  var nome = 'NFs fora do sistema - ' + (c.fornecedorNome || 'fabrica') + (periodo ? ' - ' + periodo.replace(/\//g, '-') : '') + '.pdf';
+  doc.save(nome);
 }
 
 // ── Lista "Relatorios importados" (botao ao lado de Importar, em Comissoes) ──
