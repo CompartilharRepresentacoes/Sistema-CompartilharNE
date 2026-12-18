@@ -44850,7 +44850,8 @@ function _finProximoCorte(iso, diaCorte) {
   var dia = parseInt(diaCorte,10) || 26;
   var diaEsteMes = Math.min(dia, _finUltimoDiaDoMesNum(d.getFullYear(), d.getMonth()));
   var corteEsteMes = new Date(d.getFullYear(), d.getMonth(), diaEsteMes, 12,0,0);
-  if (d.getDate() <= dia) return _finIso(corteEsteMes);
+  // NF emitida NO dia do corte ja pertence ao periodo seguinte (ex.: corte 26: 26/10 a 25/11 paga em dezembro; 26/11 a 25/12 paga em janeiro)
+  if (d.getDate() < dia) return _finIso(corteEsteMes);
   var diaProxMes = Math.min(dia, _finUltimoDiaDoMesNum(d.getFullYear(), d.getMonth()+1));
   var corteProxMes = new Date(d.getFullYear(), d.getMonth()+1, diaProxMes, 12,0,0);
   return _finIso(corteProxMes);
