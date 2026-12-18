@@ -7815,7 +7815,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
     <div class="cm-c"><div class="cm-l">Previsto no Período</div><div class="cm-v" id="com-kpi-previsto">R$ 0,00</div></div>
     <div class="cm-c"><div class="cm-l">A Vencer</div><div class="cm-v" id="com-kpi-vencer">R$ 0,00</div></div>
     <div class="cm-c"><div class="cm-l">Vencido</div><div class="cm-v cm-r" id="com-kpi-vencido">R$ 0,00</div></div>
-    <div class="cm-c"><div class="cm-l">Já Recebido</div><div class="cm-v cm-g" id="com-kpi-recebido">R$ 0,00</div></div>
+    <div class="cm-c"><div class="cm-l">Já Recebido</div><div class="cm-v cm-g" id="com-kpi-recebido">R$ 0,00</div><div class="cm-s" id="com-kpi-dev" style="color:#fca5a5"></div></div>
     <div class="cm-c"><div class="cm-l">Diferença</div><div class="cm-v" id="com-kpi-dif">R$ 0,00</div><div class="cm-s" id="com-kpi-dif-pct"></div></div>
   </div>
 
@@ -45162,12 +45162,13 @@ function renderComissoes() {
 
   // Cartoes somam NF por NF (antes a fabrica inteira entrava no status da pior NF).
   // "Ja recebido" usa o valor liquido que a fabrica pagou, quando o relatorio dela foi importado.
-  var totalPrevisto = 0, totalVencer = 0, totalVencido = 0, totalRecebido = 0, totalDif = 0, totalComDif = 0;
+  var totalPrevisto = 0, totalVencer = 0, totalVencido = 0, totalRecebido = 0, totalDif = 0, totalComDif = 0, totalDev = 0;
   lista.forEach(function(g){
     totalPrevisto += g.comissao;
     g.faturasDetalhe.forEach(function(d){
       var _pd = _comPagoDif(d);
       if (_pd) { totalDif += _pd.dif; totalComDif += d.comissao; }
+      totalDev += _comDevolucaoDaNF(d);
       if (d.status === 'a_vencer') totalVencer += d.comissao;
       else if (d.status === 'vencido') totalVencido += d.comissao;
       else if (d.status === 'recebido') {
@@ -45187,6 +45188,9 @@ function renderComissoes() {
   document.getElementById('com-kpi-vencer').textContent = _finMoeda(totalVencer);
   document.getElementById('com-kpi-vencido').textContent = _finMoeda(totalVencido);
   document.getElementById('com-kpi-recebido').textContent = _finMoeda(totalRecebido);
+  totalDev = Math.round(totalDev * 100) / 100;
+  var elDev = document.getElementById('com-kpi-dev');
+  if (elDev) elDev.textContent = totalDev > 0 ? 'Devolu\u00e7\u00e3o \u2212 ' + _finMoeda(totalDev) : '';
   totalDif = Math.round(totalDif * 100) / 100;
   var difPct = totalComDif ? totalDif / totalComDif * 100 : 0;
   var elDif = document.getElementById('com-kpi-dif'), elDifP = document.getElementById('com-kpi-dif-pct');
