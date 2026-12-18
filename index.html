@@ -45241,9 +45241,16 @@ function renderComissoes() {
 // ── Gerar Documento (Excel / PDF) da tela de Comissoes: leva TODAS as NFs do filtro (nao so a pagina da tela) ──
 var _comDocDados = null;
 function _comPagoDif(d) {
-  var pagos = _cpiPagoDaFatura(d.pedidoId, d.faturaId);
-  if (!pagos.length) return null;
-  var pago = Math.round(pagos.reduce(function (a, p) { return a + (Number(p.valor) || 0); }, 0) * 100) / 100;
+  // Vlr Pago = o que a fabrica pagou da VENDA (sem a devolucao, que aparece separada embaixo do pedido).
+  // NF so com linha de devolucao (venda ainda nao paga em nenhum relatorio) fica sem Vlr Pago.
+  var pagos = _cpiPagoDaFatura(d.pedidoId, d.faturaId), pago = 0, temVenda = false;
+  pagos.forEach(function (p) {
+    var venda = p.venda;
+    if (venda == null && p.devolucao == null) venda = p.valor >= 0 ? p.valor : 0;
+    if (venda > 0) { pago += Number(venda) || 0; temVenda = true; }
+  });
+  if (!temVenda) return null;
+  pago = Math.round(pago * 100) / 100;
   var dif = Math.round((pago - d.comissao) * 100) / 100;
   return { pago: pago, dif: dif, pct: d.comissao ? dif / d.comissao * 100 : 0 };
 }
