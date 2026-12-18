@@ -45172,8 +45172,9 @@ function renderComissoes() {
       else if (d.status === 'vencido') totalVencido += d.comissao;
       else if (d.status === 'recebido') {
         var pagos = _cpiPagoDaFatura(d.pedidoId, d.faturaId);
-        if (pagos.length) totalRecebido += pagos.reduce(function(a, p){ return a + (Number(p.valor) || 0); }, 0);
-        else totalRecebido += d.comissao;
+        // so a venda paga (a devolucao nao e descontada aqui, igual a coluna Vlr Pago)
+        if (_pd) totalRecebido += _pd.pago;
+        else if (!pagos.length) totalRecebido += d.comissao;
       }
     });
   });
