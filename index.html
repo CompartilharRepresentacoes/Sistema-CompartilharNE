@@ -381,10 +381,10 @@
     #page-comissoes-list .com-nf-row { padding:9px 14px; border-bottom:1px solid #f1f5f9; font-size:12px; }
     #page-comissoes-list .com-nf-row:hover { background:#cfe3fb; }
     #page-comissoes-list .com-th { cursor:pointer; user-select:none; display:inline-flex; align-items:center; gap:5px; }
-    #page-comissoes-list .com-th:hover { color:#fdba74; }
+    #page-comissoes-list .com-th:hover .com-ord b { opacity:.8; }
     #page-comissoes-list .com-ord { display:inline-flex; flex-direction:column; font-style:normal; font-size:7px; line-height:7px; }
     #page-comissoes-list .com-ord b { font-weight:400; opacity:.35; }
-    #page-comissoes-list .com-th.asc .com-ord b:first-child, #page-comissoes-list .com-th.desc .com-ord b:last-child { opacity:1; color:#fdba74; }   /* mesmo azul das linhas de Pedidos */
+    #page-comissoes-list .com-th.asc .com-ord b:first-child, #page-comissoes-list .com-th.desc .com-ord b:last-child { opacity:1; color:#ffffff; }   /* mesmo azul das linhas de Pedidos */
     #page-comissoes-list .com-tg { display:inline-block; border-radius:999px; padding:1px 8px; font-size:10px; font-weight:800; margin-right:4px; }
     @media (max-width:900px) { #page-comissoes-list #com-fab { flex-wrap:wrap; } #page-comissoes-list .com-fab-b { flex:1 1 30%; } }
     @media (max-width:900px) { #page-comissoes-list .com-nf-grid { grid-template-columns:1fr 1fr; } #page-comissoes-list .com-header-row { display:none !important; } }
@@ -45241,9 +45241,16 @@ function renderComissoes() {
 // ── Gerar Documento (Excel / PDF) da tela de Comissoes: leva TODAS as NFs do filtro (nao so a pagina da tela) ──
 var _comDocDados = null;
 function _comPagoDif(d) {
-  var pagos = _cpiPagoDaFatura(d.pedidoId, d.faturaId);
-  if (!pagos.length) return null;
-  var pago = Math.round(pagos.reduce(function (a, p) { return a + (Number(p.valor) || 0); }, 0) * 100) / 100;
+  // Vlr Pago = o que a fabrica pagou da VENDA (sem a devolucao, que aparece separada embaixo do pedido).
+  // NF so com linha de devolucao (venda ainda nao paga em nenhum relatorio) fica sem Vlr Pago.
+  var pagos = _cpiPagoDaFatura(d.pedidoId, d.faturaId), pago = 0, temVenda = false;
+  pagos.forEach(function (p) {
+    var venda = p.venda;
+    if (venda == null && p.devolucao == null) venda = p.valor >= 0 ? p.valor : 0;
+    if (venda > 0) { pago += Number(venda) || 0; temVenda = true; }
+  });
+  if (!temVenda) return null;
+  pago = Math.round(pago * 100) / 100;
   var dif = Math.round((pago - d.comissao) * 100) / 100;
   return { pago: pago, dif: dif, pct: d.comissao ? dif / d.comissao * 100 : 0 };
 }
