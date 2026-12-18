@@ -379,7 +379,12 @@
     #page-comissoes-list .com-fi b { color:#272A4A; }
     #page-comissoes-list .com-nf-grid { display:grid; grid-template-columns:90px 1.8fr 80px 105px 105px 105px 150px 100px 105px; gap:8px; align-items:center; }
     #page-comissoes-list .com-nf-row { padding:9px 14px; border-bottom:1px solid #f1f5f9; font-size:12px; }
-    #page-comissoes-list .com-nf-row:hover { background:#cfe3fb; }   /* mesmo azul das linhas de Pedidos */
+    #page-comissoes-list .com-nf-row:hover { background:#cfe3fb; }
+    #page-comissoes-list .com-th { cursor:pointer; user-select:none; display:inline-flex; align-items:center; gap:5px; }
+    #page-comissoes-list .com-th:hover { color:#fdba74; }
+    #page-comissoes-list .com-ord { display:inline-flex; flex-direction:column; font-style:normal; font-size:7px; line-height:7px; }
+    #page-comissoes-list .com-ord b { font-weight:400; opacity:.35; }
+    #page-comissoes-list .com-th.asc .com-ord b:first-child, #page-comissoes-list .com-th.desc .com-ord b:last-child { opacity:1; color:#fdba74; }   /* mesmo azul das linhas de Pedidos */
     #page-comissoes-list .com-tg { display:inline-block; border-radius:999px; padding:1px 8px; font-size:10px; font-weight:800; margin-right:4px; }
     @media (max-width:900px) { #page-comissoes-list #com-fab { flex-wrap:wrap; } #page-comissoes-list .com-fab-b { flex:1 1 30%; } }
     @media (max-width:900px) { #page-comissoes-list .com-nf-grid { grid-template-columns:1fr 1fr; } #page-comissoes-list .com-header-row { display:none !important; } }
@@ -7850,7 +7855,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
   <div style="background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(39,42,74,.07);overflow:hidden">
     <div id="com-fi"></div>
     <div class="com-header-row com-nf-grid" style="padding:9px 14px;background:linear-gradient(135deg,#272A4A 0%,#3d4180 60%,#2e4a7a 100%);font-size:10px;font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:.07em">
-      <span>NF</span><span>Cliente</span><span>Data</span><span>Faturado</span><span>Comissão</span><span>Vlr Pago</span><span>Diferença</span><span>Status</span><span></span>
+      <span class="com-th" data-col="nf" onclick="_comOrdenar('nf')">NF <i class="com-ord"><b>▲</b><b>▼</b></i></span><span class="com-th" data-col="cliente" onclick="_comOrdenar('cliente')">Cliente <i class="com-ord"><b>▲</b><b>▼</b></i></span><span class="com-th" data-col="data" onclick="_comOrdenar('data')">Data <i class="com-ord"><b>▲</b><b>▼</b></i></span><span class="com-th" data-col="faturado" onclick="_comOrdenar('faturado')">Faturado <i class="com-ord"><b>▲</b><b>▼</b></i></span><span class="com-th" data-col="comissao" onclick="_comOrdenar('comissao')">Comissão <i class="com-ord"><b>▲</b><b>▼</b></i></span><span class="com-th" data-col="vlrpago" onclick="_comOrdenar('vlrpago')">Vlr Pago <i class="com-ord"><b>▲</b><b>▼</b></i></span><span class="com-th" data-col="dif" onclick="_comOrdenar('dif')">Diferença <i class="com-ord"><b>▲</b><b>▼</b></i></span><span class="com-th" data-col="status" onclick="_comOrdenar('status')">Status <i class="com-ord"><b>▲</b><b>▼</b></i></span><span></span>
     </div>
     <div id="com-tbody" style="min-height:60px"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#f8fafc;font-size:11.5px;color:#1c2f66;font-weight:700"><div id="com-rodape" style="display:flex;justify-content:space-between;gap:16px;flex:1"></div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0"><span style="font-size:10px;color:#94a3b8;font-weight:400">Mostrar</span><select id="com-qtd" onchange="renderComissoes()" style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:3px 7px;font-size:11px;color:#1e293b;font-weight:600;cursor:pointer"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="todos">Todas</option></select></div></div>
@@ -45223,7 +45228,7 @@ function renderComissoes() {
   document.getElementById('com-fi').innerHTML = fi;
   var linhas = [];
   lista.forEach(function(g){ g.faturasDetalhe.forEach(function(d){ linhas.push(d); }); });
-  linhas.sort(function(a,b){ return a.data < b.data ? 1 : (a.data > b.data ? -1 : 0); });
+  _comOrdenarLinhas(linhas);
   var _fornSel = fornFiltro ? _comFornDe(fornFiltro) : null;
   _comDocDados = { linhas: linhas, deRaw: deRaw, ateRaw: ateRaw, fornId: fornFiltro, fornNome: _fornSel ? (_fornSel.nome_fantasia || '') : '', fornFoto: _fornSel ? (_fornSel.foto || '') : '',
     kpis: { previsto: totalPrevisto, vencer: totalVencer, vencido: totalVencido, recebido: totalRecebido, dif: totalDif, difPct: difPct, temDif: !!totalComDif } };
@@ -45241,6 +45246,56 @@ function _comPagoDif(d) {
   var pago = Math.round(pagos.reduce(function (a, p) { return a + (Number(p.valor) || 0); }, 0) * 100) / 100;
   var dif = Math.round((pago - d.comissao) * 100) / 100;
   return { pago: pago, dif: dif, pct: d.comissao ? dif / d.comissao * 100 : 0 };
+}
+// Devolucao descontada nesta NF nos relatorios importados (valor positivo)
+function _comDevolucaoDaNF(d) {
+  var pagos = _cpiPagoDaFatura(d.pedidoId, d.faturaId), tot = 0;
+  pagos.forEach(function (p) {
+    var dev = p.devolucao;
+    if (p.venda == null && dev == null) dev = p.valor < 0 ? -p.valor : 0;
+    if (dev > 0) tot += dev;
+  });
+  return Math.round(tot * 100) / 100;
+}
+// Ordenar a lista clicando no titulo da coluna (1o clique: crescente ▲, 2o: decrescente ▼)
+var _comOrd = { col: 'data', dir: 'desc' };
+function _comOrdenar(col) {
+  if (_comOrd.col === col) _comOrd.dir = _comOrd.dir === 'asc' ? 'desc' : 'asc';
+  else { _comOrd.col = col; _comOrd.dir = 'asc'; }
+  renderComissoes();
+}
+function _comChaveOrd(d, col) {
+  var pd;
+  switch (col) {
+    case 'nf': return parseInt(String(d.numDuplicata || '').replace(/\D/g, ''), 10) || 0;
+    case 'cliente': return String(d.clienteNome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    case 'data': return d.data || '';
+    case 'faturado': return d.faturado;
+    case 'comissao': return d.comissao;
+    case 'vlrpago': pd = _comPagoDif(d); return pd ? pd.pago : null;
+    case 'dif': pd = _comPagoDif(d); return pd ? pd.dif : null;
+    case 'status': return ({ vencido: 0, a_vencer: 1, recebido: 2 })[d.status];
+  }
+  return 0;
+}
+function _comOrdenarLinhas(linhas) {
+  var c = _comOrd.col, sinal = _comOrd.dir === 'asc' ? 1 : -1;
+  var chaves = new Map();
+  linhas.forEach(function (d) { chaves.set(d, _comChaveOrd(d, c)); });
+  linhas.sort(function (a, b) {
+    var x = chaves.get(a), y = chaves.get(b);
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;      // sem valor vai sempre para o fim
+    if (y == null) return -1;
+    var r = (typeof x === 'string') ? x.localeCompare(y, 'pt-BR') : (x < y ? -1 : (x > y ? 1 : 0));
+    if (r) return r * sinal;
+    return a.data < b.data ? 1 : (a.data > b.data ? -1 : 0);
+  });
+  document.querySelectorAll('#page-comissoes-list .com-th').forEach(function (el) {
+    var ativo = el.getAttribute('data-col') === c;
+    el.classList.toggle('asc', ativo && _comOrd.dir === 'asc');
+    el.classList.toggle('desc', ativo && _comOrd.dir === 'desc');
+  });
 }
 function _comFmtDif(dif, pct) {
   var s = dif < 0 ? '\u2212 ' : (dif > 0 ? '+ ' : '');
@@ -45272,10 +45327,10 @@ function _comGerarPdf(dd) {
   var th = '<th>NF</th>' + (umaFabrica ? '' : '<th>F\u00e1brica</th>') + '<th>Cliente</th><th>Data</th><th style="text-align:right">Faturado</th><th style="text-align:right">Comiss\u00e3o</th><th style="text-align:right">Vlr Pago</th><th style="text-align:right">Diferen\u00e7a</th><th>Status</th>';
   var totFat = 0, totCom = 0, totPago = 0, totDif = 0, totComDif = 0;
   var tr = dd.linhas.map(function (d, i) {
-    var pd = _comPagoDif(d), st = ST[d.status] || [d.status, ''];
+    var pd = _comPagoDif(d), st = ST[d.status] || [d.status, ''], dev = _comDevolucaoDaNF(d);
     totFat += d.faturado; totCom += d.comissao;
     if (pd) { totPago += pd.pago; totDif += pd.dif; totComDif += d.comissao; }
-    return '<tr' + (i % 2 ? ' class="z"' : '') + '><td><b>' + esc(d.numDuplicata || '\u2014') + '</b></td>' + (umaFabrica ? '' : '<td>' + esc(d.fornecedorNome || '') + '</td>')
+    return '<tr' + (i % 2 ? ' class="z"' : '') + '><td><b>' + esc(d.numDuplicata || '\u2014') + '</b>' + (dev > 0 ? '<div class="dv">Devolu\u00e7\u00e3o \u2212 ' + _finMoeda(dev) + '</div>' : '') + '</td>' + (umaFabrica ? '' : '<td>' + esc(d.fornecedorNome || '') + '</td>')
       + '<td>' + esc(d.clienteNome || '\u2014') + '</td><td>' + _finBr(d.data) + '</td><td style="text-align:right">' + _finMoeda(d.faturado) + '</td><td style="text-align:right"><b>' + _finMoeda(d.comissao) + '</b></td>'
       + '<td style="text-align:right">' + (pd ? _finMoeda(pd.pago) : '\u2014') + '</td>'
       + '<td style="text-align:right" class="' + (pd ? (pd.dif < 0 ? 'rd' : (pd.dif > 0 ? 'gr' : '')) : '') + '">' + (pd ? _comFmtDif(pd.dif, pd.pct) : '\u2014') + '</td>'
@@ -45299,7 +45354,7 @@ function _comGerarPdf(dd) {
     + '.k .v{font-size:15px;font-weight:800;color:#fff;white-space:nowrap}.k .r{color:#fca5a5}.k .g{color:#86efac}.k .sb{font-size:8.5px;font-weight:600;color:#cbd5e1;margin-top:1px;white-space:nowrap}'
     + '.pdf-tab{width:100%;border-collapse:collapse;font-size:10px}.pdf-tab th{background:#272A4A;color:#fff;font-size:8.5px;text-transform:uppercase;letter-spacing:.04em;padding:6px;text-align:left}'
     + '.pdf-tab td{padding:5px 6px;border-top:1px solid #e2e8f0;vertical-align:middle}.pdf-tab tr.z td{background:#f8fafc}.pdf-tab tr{break-inside:avoid}.pdf-tab thead{display:table-header-group}.pdf-tab tr.tot td{font-weight:800;border-top:2px solid #94a3b8;background:#eef2fb}'
-    + '.rd{color:#dc2626;font-weight:700}.gr{color:#16a34a;font-weight:700}.bd{display:inline-block;border-radius:10px;padding:1px 8px;font-size:9px;font-weight:700;white-space:nowrap}.b-r{background:#dcfce7;color:#15803d}.b-v{background:#fee2e2;color:#b91c1c}.b-a{background:#fff7ed;color:#c2410c}'
+    + '.dv{font-size:8.5px;color:#dc2626;font-weight:700;margin-top:1px}.rd{color:#dc2626;font-weight:700}.gr{color:#16a34a;font-weight:700}.bd{display:inline-block;border-radius:10px;padding:1px 8px;font-size:9px;font-weight:700;white-space:nowrap}.b-r{background:#dcfce7;color:#15803d}.b-v{background:#fee2e2;color:#b91c1c}.b-a{background:#fff7ed;color:#c2410c}'
     + '.rod{font-size:9.5px;color:#94a3b8;border-top:1px solid #e2e8f0;padding-top:4px;margin-top:14px}@media print{.rod{display:none}}'
     + '@media print{@page{@bottom-left{content:"Emitido em ' + dataTxt + ' \u00e0s ' + horaTxt + ' por ' + esc(_appNomeUsuarioAtual()).replace(/[\\"<>\n\r]/g, ' ') + ' \u00b7 Sistema Compartilhar";font-size:9px;color:#94a3b8}@bottom-right{content:"P\u00e1gina " counter(page) " de " counter(pages);font-size:9px;color:#94a3b8}}}';
   var html = '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(titulo) + '</title><style id="pg-or">@page{size:A4 landscape;margin:10mm 10mm 14mm}</style><style>' + css + '</style></head><body>'
@@ -45367,9 +45422,9 @@ function _comGerarExcel(dd) {
   if (typeof ExcelJS === 'undefined') { alert('N\u00e3o foi poss\u00edvel gerar o Excel: biblioteca ainda carregando (sem internet). Tente novamente.'); return; }
   var cab = _comDocCabecalho(dd), K = dd.kpis, umaFabrica = !!dd.fornId;
   var cols = [['NF', 11]]; if (!umaFabrica) cols.push(['F\u00e1brica', 18]);
-  cols.push(['Cliente', 40], ['Data', 11], ['Faturado', 15], ['Comiss\u00e3o', 14], ['Vlr Pago', 14], ['Diferen\u00e7a (R$)', 15], ['Diferen\u00e7a (%)', 12], ['Status', 15]);
+  cols.push(['Cliente', 40], ['Data', 11], ['Faturado', 15], ['Comiss\u00e3o', 14], ['Vlr Pago', 14], ['Devolu\u00e7\u00e3o', 14], ['Diferen\u00e7a (R$)', 15], ['Diferen\u00e7a (%)', 12], ['Status', 15]);
   var N = cols.length;   // posicoes (1..N) das colunas, contando do fim
-  var iFat = N - 5, iComm = N - 4, iPago = N - 3, iDif = N - 2, iPct = N - 1, iSt = N;
+  var iFat = N - 6, iComm = N - 5, iPago = N - 4, iDev = N - 3, iDif = N - 2, iPct = N - 1, iSt = N;
   var F = function (o) { return Object.assign({ name: 'Calibri', size: 10 }, o); };
   var BORDA = { top: { style: 'thin', color: { argb: 'FF000000' } }, left: { style: 'thin', color: { argb: 'FF000000' } }, bottom: { style: 'thin', color: { argb: 'FF000000' } }, right: { style: 'thin', color: { argb: 'FF000000' } } };
   var wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Comiss\u00f5es', { views: [{ showGridLines: false }] });
@@ -45399,11 +45454,11 @@ function _comGerarExcel(dd) {
   dd.linhas.forEach(function (d, idx) {
     var pd = _comPagoDif(d);
     var vals = [d.numDuplicata || '']; if (!umaFabrica) vals.push(d.fornecedorNome || '');
-    vals.push(d.clienteNome || '', _finBr(d.data), Math.round(d.faturado * 100) / 100, Math.round(d.comissao * 100) / 100, pd ? pd.pago : '', pd ? pd.dif : '', pd ? Math.round(pd.pct * 10) / 1000 : '', ST[d.status] || d.status);
+    vals.push(d.clienteNome || '', _finBr(d.data), Math.round(d.faturado * 100) / 100, Math.round(d.comissao * 100) / 100, pd ? pd.pago : '', _comDevolucaoDaNF(d) || '', pd ? pd.dif : '', pd ? Math.round(pd.pct * 10) / 1000 : '', ST[d.status] || d.status);
     var row = ws.addRow(vals);
     row.eachCell({ includeEmpty: true }, function (c, cn) {
       c.font = F({}); c.border = BORDA; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx % 2 ? 'FFF8FAFC' : 'FFFFFFFF' } };
-      var moeda = (cn === iFat || cn === iComm || cn === iPago || cn === iDif);
+      var moeda = (cn === iFat || cn === iComm || cn === iPago || cn === iDev || cn === iDif);
       c.alignment = { horizontal: (moeda || cn === iPct) ? 'right' : 'center', vertical: 'middle' };
       if (moeda) c.numFmt = '"R$" #,##0.00;[Red]-"R$" #,##0.00';
       if (cn === iPct) c.numFmt = '0.0%;[Red]-0.0%';
@@ -45418,12 +45473,12 @@ function _comGerarExcel(dd) {
   var L = function (n) { return ws.getColumn(n).letter; };
   var tv = []; for (var q = 1; q <= N; q++) tv.push('');
   tv[0] = 'TOTAL \u2014 ' + dd.linhas.length + ' NF' + (dd.linhas.length === 1 ? '' : 's');
-  [iFat, iComm, iPago, iDif].forEach(function (n) { tv[n - 1] = { formula: 'SUM(' + L(n) + first + ':' + L(n) + last + ')' }; });
+  [iFat, iComm, iPago, iDev, iDif].forEach(function (n) { tv[n - 1] = { formula: 'SUM(' + L(n) + first + ':' + L(n) + last + ')' }; });
   var t = ws.addRow(tv);
   ws.mergeCells(t.number, 1, t.number, iFat - 1);
   t.eachCell({ includeEmpty: true }, function (c, cn) {
     c.font = F({ bold: true }); c.border = BORDA; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF2FB' } };
-    if (cn === iFat || cn === iComm || cn === iPago || cn === iDif) { c.numFmt = '"R$" #,##0.00;[Red]-"R$" #,##0.00'; c.alignment = { horizontal: 'right' }; }
+    if (cn === iFat || cn === iComm || cn === iPago || cn === iDev || cn === iDif) { c.numFmt = '"R$" #,##0.00;[Red]-"R$" #,##0.00'; c.alignment = { horizontal: 'right' }; }
   });
   t.getCell(iPct).value = { formula: 'IFERROR(' + L(iDif) + t.number + '/SUMIF(' + L(iPago) + first + ':' + L(iPago) + last + ',">0",' + L(iComm) + first + ':' + L(iComm) + last + '),0)' };
   t.getCell(iPct).numFmt = '0.0%;[Red]-0.0%'; t.getCell(iPct).alignment = { horizontal: 'right' };
@@ -45473,6 +45528,7 @@ function _comRenderNF(d) {
     difHtml = '<span style="font-weight:700;color:' + corDif + '">' + sinal + _finMoeda(Math.abs(dif)) + ' (' + sinal.trim() + String(pctDif).replace('.', ',') + '%)</span>';
   }
   var pctAplicadoHtml = _comPctResumo(d.pcts);
+  var devNF = _comDevolucaoDaNF(d);
   var itensHtml = (d.itens && d.itens.length)
     ? '<div style="display:grid;grid-template-columns:90px 1fr 70px 100px 100px;gap:8px;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;padding:4px 0;border-bottom:1px solid #cbd5e1"><span>C\u00f3digo</span><span>Produto</span><span style="text-align:right">Qtd</span><span style="text-align:right">Pre\u00e7o</span><span style="text-align:right">Total</span></div>'
       + d.itens.map(function(it){
@@ -45481,7 +45537,7 @@ function _comRenderNF(d) {
         }).join('')
     : '<div style="font-size:11.5px;color:#94a3b8;padding:4px 0">Sem itens lan\u00e7ados nesta NF.</div>';
   return '<div class="com-nf-wrap"><div class="com-nf-row com-nf-grid">'
-    + '<div style="font-weight:700;color:#272A4A;cursor:pointer" title="Ver produtos desta NF" onclick="_comToggleNF(this)"><span class="com-seta">\u25b8</span> '+(d.numDuplicata||'\u2014')+'<div style="font-size:9.5px;color:#94a3b8;font-weight:600">'+(d.numPedido?'Ped. '+d.numPedido:'')+'</div></div>'
+    + '<div style="font-weight:700;color:#272A4A;cursor:pointer" title="Ver produtos desta NF" onclick="_comToggleNF(this)"><span class="com-seta">\u25b8</span> '+(d.numDuplicata||'\u2014')+'<div style="font-size:9.5px;color:#94a3b8;font-weight:600">'+(d.numPedido?'Ped. '+d.numPedido:'')+'</div>'+(devNF > 0 ? '<div style="font-size:9.5px;color:#dc2626;font-weight:700;margin-top:1px">Devolu\u00e7\u00e3o \u2212 '+_finMoeda(devNF)+'</div>' : '')+'</div>'
     + '<div>'+(d.clienteNome||'\u2014')+(!document.getElementById('com-fornecedor').value ? '<div style="font-size:10px;color:#64748b">'+(d.fornecedorNome||'')+'</div>' : '')+'</div>'
     + '<div>'+_finBr(d.data)+'</div>'
     + '<div>'+_finMoeda(d.faturado)+'</div>'
