@@ -45179,6 +45179,22 @@ function renderComissoes() {
       }
     });
   });
+  // NF cancelada no sistema que a fabrica pagou (esta no relatorio importado): conta no Ja recebido
+  if (!statusFiltro || statusFiltro === 'recebido') {
+    getPedidos().forEach(function(pedido){
+      if (fornFiltro && pedido.fornecedorId !== fornFiltro) return;
+      (pedido.faturas || []).forEach(function(fatura){
+        if (fatura.status !== 'Cancelado') return;
+        if (deIso && fatura.data < deIso) return;
+        if (ateIso && fatura.data > ateIso) return;
+        _cpiPagoDaFatura(pedido.id, fatura.id).forEach(function(p){
+          var v = p.venda;
+          if (v == null && p.devolucao == null) v = p.valor >= 0 ? p.valor : 0;
+          if (v > 0) totalRecebido += Number(v) || 0;
+        });
+      });
+    });
+  }
   totalVencer = Math.round(totalVencer * 100) / 100; totalVencido = Math.round(totalVencido * 100) / 100; totalRecebido = Math.round(totalRecebido * 100) / 100;
   if (_cpiRelatorios === null && !_cpiRelCarregando) {
     _cpiRelCarregando = true;
