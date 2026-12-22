@@ -6380,7 +6380,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
             <span style="position:relative;display:inline-block">
               <button id="rel-btn-doc" type="button" onclick="_relDocMenu(event)" style="background:#272A4A;color:#fff;border:none;border-radius:7px;height:30px;padding:0 12px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-icon="documento" style="font-size:11px"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg> Gerar Documento <span style="font-size:9px">▾</span></button>
               <div id="rel-doc-menu" style="display:none;position:absolute;right:0;top:34px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 8px 24px rgba(20,35,80,.22);min-width:180px;overflow:hidden;z-index:30">
-                <div onclick="_relDocEscolher('csv')" style="padding:9px 14px;font-size:12px;font-weight:600;color:#272A4A;cursor:pointer" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background=''">Excel (CSV)</div>
+                <div id="rel-btn-xls" onclick="_relDocEscolher('csv')" style="padding:9px 14px;font-size:12px;font-weight:600;color:#272A4A;cursor:pointer" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background=''">Excel (CSV)</div>
                 <div id="rel-btn-pdf" onclick="_relDocEscolher('pdf')" style="padding:9px 14px;font-size:12px;font-weight:600;color:#272A4A;cursor:pointer" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background=''">PDF</div>
               </div>
             </span>
@@ -37804,7 +37804,7 @@ function _relDocEscolher(tipo) {
   var pdf = document.getElementById('rel-btn-pdf');
   if (tipo === 'pdf' && pdf && pdf.dataset.off === '1') return;
   var m = document.getElementById('rel-doc-menu'); if (m) m.style.display = 'none';
-  if (tipo === 'pdf') relGerarPdf(); else exportarRelatorioCsv();
+  if (tipo === 'pdf') relGerarPdf(); else if (_REL_XLSX.indexOf(_relAtual) >= 0) relGerarExcel(); else exportarRelatorioCsv();
 }
 document.addEventListener('click', function () { var m = document.getElementById('rel-doc-menu'); if (m && m.style.display !== 'none') m.style.display = 'none'; });
 function _relMaisCad(bt, p) {
@@ -37863,6 +37863,7 @@ function abrirRelatorio(id) {
   var _btnPdf = document.getElementById('rel-btn-pdf');
   if (_btnPdf) { var _temPdf = ['clientes-completo', 'produtos-completo'].indexOf(id) === -1;   // telas proprias ficam para a segunda etapa
     _btnPdf.dataset.off = _temPdf ? '' : '1'; _btnPdf.style.color = _temPdf ? '#272A4A' : '#cbd5e1'; _btnPdf.style.cursor = _temPdf ? 'pointer' : 'default'; _btnPdf.innerHTML = _temPdf ? 'PDF' : 'PDF <small style="font-weight:400">(não disponível neste relatório)</small>'; }
+  var _btnXls = document.getElementById('rel-btn-xls'); if (_btnXls) _btnXls.textContent = _REL_XLSX.indexOf(id) >= 0 ? 'Excel' : 'Excel (CSV)';
   var _mn = document.getElementById('rel-doc-menu'); if (_mn) _mn.style.display = 'none';
   document.querySelectorAll('.rel-campo').forEach(function(el){
     el.style.display = r.campos.indexOf(el.getAttribute('data-campo')) !== -1 ? 'flex' : 'none';
@@ -38068,6 +38069,181 @@ function _relPdfTabelas(cp) {
     }
   });
 }
+// ── Excel (.xlsx) no mesmo padrao do PDF: logos, titulo, filtros, cards, tabelas completas e totais ──
+// Relatorios que ja usam o Excel novo (os outros seguem em CSV ate serem conferidos)
+var _REL_XLSX = ['pedido-faturado', 'comparativo-mix'];
+// texto da tela -> valor de Excel (numero, data ou texto), para somar e filtrar na planilha
+function _relXlsValor(t, direita) {
+  var num = function (x) { return Number(x.replace(/\./g, '').replace(',', '.')); }, m;
+  if ((m = t.match(/^([-−]?)\s*R\$\s*([-−]?)\s*([\d.]+,\d{2})$/))) return { v: (m[1] || m[2] ? -1 : 1) * num(m[3]), f: '"R$" #,##0.00' };
+  if ((m = t.match(/^(-?[\d.]*\d(?:,\d+)?)%$/))) return { v: Math.round(num(m[1]) * 100) / 10000, f: '0.0%' };
+  if ((m = t.match(/^(-?[\d.]*\d(?:,\d+)?) kg$/))) return { v: num(m[1]), f: '#,##0.00 "kg"' };
+  if (/^-?\d{1,3}(\.\d{3})*,\d+$/.test(t)) return { v: num(t), f: '#,##0.00' };
+  if (direita && /^-?\d{1,3}(\.\d{3})*$/.test(t)) return { v: num(t), f: '#,##0' };
+  if ((m = t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/))) return { v: new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])), f: 'dd/mm/yyyy' };
+  return { v: t, f: null };
+}
+function _relXlsTexto(el) {
+  var c = el.cloneNode(true);
+  Array.prototype.forEach.call(c.querySelectorAll('br'), function (b) { b.parentNode.replaceChild(document.createTextNode(' '), b); });
+  Array.prototype.forEach.call(c.querySelectorAll('span[style*="width:26px"]'), function (n) { n.textContent += ' '; });   // posicao do ranking separada do nome
+  return (c.textContent || '').replace(/\s+/g, ' ').replace(/ [▼▲]$/, '').trim();
+}
+function _relXlsCor(el) {
+  var alvo = el.querySelector('[style*="color:"]') || el;
+  var m = String(alvo.style.color || '').match(/(\d+),\s*(\d+),\s*(\d+)/);
+  return m ? 'FF' + [m[1], m[2], m[3]].map(function (n) { return ('0' + (+n).toString(16)).slice(-2); }).join('').toUpperCase() : null;
+}
+function _relXlsCel(el, direita) { return { t: _relXlsTexto(el), r: direita || el.style.textAlign === 'right', c: el.style.textAlign === 'center', cor: _relXlsCor(el) }; }
+// tira da copia da tela: cards, tabelas (de verdade ou feitas de blocos) e notas
+function _relXlsLer(cp) {
+  var arr = function (l) { return Array.prototype.slice.call(l); };
+  arr(cp.querySelectorAll('.rel-det, .rel-chev')).forEach(function (e) { e.parentNode.removeChild(e); });
+  var cards = arr(cp.querySelectorAll('div[style*="border-bottom:3px solid"]')).map(function (d) {
+    var lb = d.querySelector('[style*="text-transform:uppercase"]'), vl = d.querySelector('[style*="font-size:19px"]'), sb = vl && vl.nextElementSibling;
+    return { l: lb ? _relXlsTexto(lb) : '', v: vl ? _relXlsTexto(vl) : '', s: sb ? _relXlsTexto(sb) : '', cor: vl ? _relXlsCor(vl) : null };
+  });
+  var tabelas = [], notas = [];
+  arr(cp.querySelectorAll('table, [data-relrow]')).forEach(function (el) {
+    if (el.tagName === 'TABLE') {
+      var linhas = arr(el.querySelectorAll('tr')).map(function (tr) {
+        var cab = !!tr.querySelector('th');
+        return { tipo: cab ? 'h' : 'r', c: arr(tr.children).map(function (td) { var x = _relXlsCel(td); x.cs = td.colSpan || 1; x.rs = td.rowSpan || 1; return x; }) };
+      });
+      var ant = el.previousElementSibling, pai = el.closest('#rel-pf-rank, #rel-bn-lista');
+      var titulo = pai && pai.id === 'rel-pf-rank' ? 'Produtos por ranking' : (pai ? _relXlsTexto(pai.firstElementChild) : (ant ? _relXlsTexto(ant).slice(0, 60) : ''));
+      tabelas.push({ titulo: titulo, linhas: linhas, principal: !(pai && pai.id === 'rel-pf-rank') });
+    } else {
+      var cx = el.parentNode; if (!cx || cx.__lida) return; cx.__lida = true;
+      var regs = arr(cx.children).filter(function (k) { return k.hasAttribute('data-relrow'); });
+      tabelas.push({ titulo: '', principal: true, linhas: regs.map(function (row) {
+        var st = row.getAttribute('style') || '', cab = /text-transform:\s*uppercase/.test(st);
+        return { tipo: cab ? 'h' : (/border-top:\s*2px solid/.test(st) ? 't' : 'r'), c: arr(row.children).map(function (c) { var x = _relXlsCel(c); x.cs = 1; x.rs = 1; return x; }) };
+      }) });
+    }
+  });
+  arr(cp.children).forEach(function (el) {
+    if (el.querySelector('table, [data-relrow], div[style*="border-bottom:3px solid"], i[style*="height:100%"]') || /^rel-(pf|bn)-/.test(el.id && el.id !== 'rel-bn-nota' ? el.id : '')) return;
+    var t = _relXlsTexto(el); if (t && !/^Clique numa linha/.test(t)) notas.push(t);
+  });
+  return { cards: cards, tabelas: tabelas, notas: notas };
+}
+// logo (qualquer formato) -> PNG, que e o que o Excel aceita
+function _relXlsPng(src) {
+  return _relPdfAparar(src).then(function (u) {
+    return new Promise(function (ok) {
+      var im = new Image(); im.crossOrigin = 'anonymous';
+      im.onload = function () { try { var k = Math.min(1, 600 / Math.max(im.naturalWidth || 600, im.naturalHeight || 1)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round((im.naturalWidth || 600) * k)); c.height = Math.max(1, Math.round((im.naturalHeight || 200) * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/png')); } catch (e) { ok(null); } };
+      im.onerror = function () { ok(null); };
+      im.src = u;
+    });
+  });
+}
+function relGerarExcel() {
+  var salvoRel = _relAtual;
+  var base = _relDocBase(); if (!base) return;
+  var dados = _relXlsLer(base.cp);
+  Promise.all([_comLogoCompPng()].concat(base.logos.map(_relXlsPng))).then(function (imgs) {
+    var wb = _relXlsMontar(base, dados, imgs[0], imgs.slice(1).filter(Boolean));
+    var hoje = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    var nome = _arqNome(base.rel.titulo + ' ' + p2(hoje.getDate()) + '-' + p2(hoje.getMonth() + 1) + '-' + hoje.getFullYear()) + '.xlsx';
+    return wb.xlsx.writeBuffer().then(function (buf) {
+      var url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      var a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    });
+  }).catch(function (e) { console.error(salvoRel, e); alert('Não foi possível gerar o Excel: ' + e.message); });
+}
+// uma aba para a tabela principal (com os cards) e uma para cada tabela a mais (ex.: ranking de produtos)
+function _relXlsMontar(base, dados, logoComp, logos) {
+  var wb = new ExcelJS.Workbook();
+  var F = function (o) { return Object.assign({ name: 'Calibri', size: 10, color: { argb: 'FF1E293B' } }, o || {}); };
+  var fundo = function (cor) { return { type: 'pattern', pattern: 'solid', fgColor: { argb: cor } }; };
+  var lin = { style: 'thin', color: { argb: 'FFCBD5E1' } }, BORDA = { top: lin, bottom: lin, left: lin, right: lin };
+  var agora = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  var rodape = 'Emitido em ' + p2(agora.getDate()) + '/' + p2(agora.getMonth() + 1) + '/' + agora.getFullYear() + ' às ' + p2(agora.getHours()) + ':' + p2(agora.getMinutes()) + ' por ' + _appNomeUsuarioAtual() + ' · Sistema Compartilhar';
+  var ordem = dados.tabelas.filter(function (t) { return t.principal; }).concat(dados.tabelas.filter(function (t) { return !t.principal; }));
+  if (!ordem.length) ordem = [{ titulo: '', principal: true, linhas: [] }];
+  var nomes = {};
+  ordem.forEach(function (tab, iAba) {
+    var cards = iAba === 0 ? dados.cards : [];
+    var ncol = tab.linhas.reduce(function (m, l) { return Math.max(m, l.c.reduce(function (a, c) { return a + c.cs; }, 0)); }, 0);
+    var N = Math.max(ncol, cards.length, 5);
+    var nomeAba = tab.principal ? (iAba ? 'Tabela ' + (iAba + 1) : 'Relatório') : (tab.titulo || 'Tabela').replace(/[\\\/?*\[\]:]/g, ' ').slice(0, 28);
+    if (nomes[nomeAba]) nomeAba += ' ' + (iAba + 1); nomes[nomeAba] = 1;
+    var ws = wb.addWorksheet(nomeAba);
+    // largura das colunas pelo maior texto
+    var larg = []; for (var k = 0; k < N; k++) larg[k] = 11;
+    tab.linhas.forEach(function (l) { var col = 0; l.c.forEach(function (c) { if (c.cs === 1) larg[col] = Math.max(larg[col] || 11, Math.min(46, l.tipo === 'h' ? Math.ceil(c.t.length * 1.15) + 2 : c.t.length + 3)); col += c.cs; }); });
+    larg.forEach(function (w, i) { ws.getColumn(i + 1).width = w; });
+    var px = larg.map(function (w) { return Math.round(w * 7 + 5); }), total = px.reduce(function (a, b) { return a + b; }, 0);
+    var faixa = function (texto, fonte, alt, alinh) {
+      var r = ws.addRow([texto]); ws.mergeCells(r.number, 1, r.number, N); r.height = alt;
+      r.getCell(1).font = F(fonte); r.getCell(1).alignment = Object.assign({ vertical: 'middle', wrapText: true }, alinh || {});
+      return r;
+    };
+    // cabecalho: logos (Compartilhar a esquerda, rede/fabrica a direita), titulo e linha laranja
+    faixa('', {}, 48);
+    var ancora = function (x) { var c = 0; while (c < N - 1 && x >= px[c]) { x -= px[c]; c++; } return { nativeCol: c, nativeColOff: Math.round(Math.max(0, x) * 9525), nativeRow: 0, nativeRowOff: Math.round(5 * 9525) }; };
+    var por = function (png, x, maxW, aDireita) {
+      var id = _drCarregarImagemWorkbook(wb, png); if (id === null) return 0;
+      var d = _xlFit(wb, id, maxW, 52);
+      ws.addImage(id, { tl: ancora(aDireita ? x - d.w : x), ext: { width: d.w, height: d.h }, editAs: 'oneCell' });
+      return d.w;
+    };
+    if (logoComp) por(logoComp, 4, 170);
+    var dir = total - 4;
+    logos.slice().reverse().forEach(function (u) { dir -= por(u, dir, 110, true) + 14; });
+    faixa(base.rel.titulo || '', { bold: true, size: 16, color: { argb: 'FF272A4A' } }, 24, { horizontal: 'center' });
+    var rd = faixa(base.rel.desc || '', { size: 9, color: { argb: 'FF64748B' } }, 16, { horizontal: 'center' });
+    for (var c = 1; c <= N; c++) rd.getCell(c).border = { bottom: { style: 'medium', color: { argb: 'FFDE7926' } } };
+    var filtros = base.chips.length ? base.chips.map(function (x) { return x[0] + ': ' + x[1]; }).join('     ') : 'Filtros: nenhum (todos os dados)';
+    faixa(filtros, { size: 10, bold: true, color: { argb: 'FF272A4A' } }, filtros.length * 6.5 > total ? 30 : 18);
+    ws.addRow([]);
+    // cards, no maximo 4 por linha
+    for (var i0 = 0; i0 < cards.length; i0 += 4) {
+      var grupo = cards.slice(i0, i0 + 4), q = grupo.length;
+      var rl = ws.addRow([]), rv = ws.addRow([]), rs = ws.addRow([]); rl.height = 26; rv.height = 22; rs.height = 30;
+      grupo.forEach(function (k, i) {
+        var a = Math.round(i * N / q) + 1, b = Math.round((i + 1) * N / q);
+        [[rl, k.l.toUpperCase(), { bold: true, size: 8, color: { argb: 'FF94A3B8' } }, 'bottom'], [rv, k.v, { bold: true, size: 14, color: { argb: k.cor || 'FF1E293B' } }, 'middle'], [rs, k.s, { size: 8, color: { argb: 'FF64748B' } }, 'top']].forEach(function (p) {
+          if (b > a) ws.mergeCells(p[0].number, a, p[0].number, b);
+          var cel = p[0].getCell(a); cel.value = p[1]; cel.font = F(p[2]); cel.alignment = { horizontal: 'left', vertical: p[3], indent: 1, wrapText: true };
+          for (var c = a; c <= b; c++) p[0].getCell(c).border = { left: c === a ? lin : undefined, right: c === b ? lin : undefined, top: p[0] === rl ? lin : undefined, bottom: p[0] === rs ? { style: 'medium', color: { argb: 'FF3D5AA8' } } : undefined };
+        });
+      });
+      ws.addRow([]).height = 6;
+    }
+    if (tab.titulo) faixa(tab.titulo, { bold: true, size: 11 }, 18);
+    // tabela
+    var cab1 = 0, cabN = 0, ocup = {}, z = 0;
+    tab.linhas.forEach(function (l) {
+      var r = ws.addRow([]), col = 1;
+      if (l.tipo === 'h') { if (!cab1) cab1 = r.number; cabN = r.number; r.height = 20; } else z++;
+      l.c.forEach(function (c) {
+        while (ocup[r.number + ':' + col]) col++;
+        var cel = r.getCell(col), h = l.tipo === 'h';
+        var v = h ? { v: c.t, f: null } : _relXlsValor(c.t, c.r);
+        cel.value = v.v; if (v.f) cel.numFmt = v.f; else if (!h) cel.numFmt = '@';
+        cel.font = F(h ? { bold: true, size: 9, color: { argb: 'FFFFFFFF' } } : { bold: l.tipo === 't' || c.t === 'X', color: { argb: c.cor || 'FF1E293B' } });
+        cel.alignment = { vertical: 'middle', wrapText: h, horizontal: c.c ? 'center' : (c.r || typeof v.v === 'number' ? 'right' : (h && c.cs > 1 ? 'center' : 'left')) };
+        var cor = h ? 'FF272A4A' : (l.tipo === 't' ? 'FFEEF2FB' : (z % 2 ? 'FFFFFFFF' : 'FFF8FAFC'));
+        for (var y = 0; y < c.rs; y++) for (var x = 0; x < c.cs; x++) { var cc = ws.getRow(r.number + y).getCell(col + x); cc.fill = fundo(cor); cc.border = BORDA; ocup[(r.number + y) + ':' + (col + x)] = 1; }
+        if (c.cs > 1 || c.rs > 1) ws.mergeCells(r.number, col, r.number + c.rs - 1, col + c.cs - 1);
+        col += c.cs;
+      });
+    });
+    if (tab.linhas.length === 0) faixa('Nenhum resultado para os filtros selecionados.', { color: { argb: 'FF94A3B8' } }, 20, { horizontal: 'center' });
+    ws.addRow([]);
+    if (iAba === 0) dados.notas.forEach(function (t) { faixa(t, { size: 9, color: { argb: 'FF64748B' } }, Math.max(15, Math.ceil(t.length * 5.5 / total) * 13)); });
+    faixa(rodape, { size: 9, color: { argb: 'FF94A3B8' } }, 15);
+    ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.5, header: 0.2, footer: 0.2 } };
+    if (cab1) ws.pageSetup.printTitlesRow = cab1 + ':' + cabN;
+    ws.headerFooter = { oddFooter: '&R&8Página &P de &N' };
+    ws.views = [{ showGridLines: false }];
+  });
+  return wb;
+}
 // PDF da Batalha Naval: cards soltos (como nos outros relatorios) e a comparacao vira tabela com o cabecalho dos dois perfis
 function _relPdfBatalha(cp) {
   var kp = cp.querySelector('#rel-bn-kpis'), bl = cp.querySelector('#rel-bn-lista');
@@ -38178,9 +38354,10 @@ function _relPdfAparar(src) {
   });
 }
 // ── PDF do relatorio (teste no Pedido x Faturado x Nao faturado): cabecalho com logos + exatamente o que esta na tela ──
-function relGerarPdf() {
+// parte comum do PDF e do Excel: filtros, logos e copia do que esta na tela
+function _relDocBase() {
   var res = document.getElementById('rel-resultado');
-  if (!res || !res.querySelector('[data-relrow], table, #rel-bn-lista')) { alert('Gere o relatório primeiro (botão "OK") e depois escolha PDF em Gerar Documento.'); return; }
+  if (!res || !res.querySelector('[data-relrow], table, #rel-bn-lista')) { alert('Gere o relatório primeiro (botão "OK") e depois escolha o documento em Gerar Documento.'); return null; }
   var rel = RELATORIOS.find(function (x) { return x.id === _relAtual; }) || {};
   var f = _relFiltros();
   var esc = _pedEsc;
@@ -38221,6 +38398,11 @@ function relGerarPdf() {
   Array.prototype.forEach.call(cp.querySelectorAll('[onclick]'), function (b) { b.removeAttribute('onclick'); b.style.cursor = 'default'; });
   cp.innerHTML = cp.innerHTML.replace(' · clique no título da coluna para mudar', '');
   if (bn) _relPdfBatalha(cp);
+  return { rel: rel, chips: chips, logos: logos, cp: cp };
+}
+function relGerarPdf() {
+  var base = _relDocBase(); if (!base) return;
+  var rel = base.rel, chips = base.chips, logos = base.logos, cp = base.cp, esc = _pedEsc;
   _relPdfTabelas(cp);
   // PDF: tira as barrinhas verdes pequenas (ao lado do %) e deixa so a porcentagem
   Array.prototype.slice.call(cp.querySelectorAll('span[style*="inline-block"][style*="height:8px"]')).forEach(function (b) { if (b.querySelector('i')) b.parentNode.removeChild(b); });
