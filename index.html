@@ -19521,9 +19521,9 @@ function dashInit() {
           }
         });
         // fechar ao clicar fora
-        document.addEventListener('click', (ev) => {
-          if (!el.contains(ev.target)) det.open = false;
-        });
+        if (el._dvgFecharFora) document.removeEventListener('click', el._dvgFecharFora);
+        el._dvgFecharFora = (ev) => { if (!el.contains(ev.target)) det.open = false; };
+        document.addEventListener('click', el._dvgFecharFora);
       };
       render();
     }
@@ -21105,7 +21105,7 @@ function dashInit() {
       _dvgSetClientesFocus(_dvgCliFocus);
       _dvgWirePageChips('tabClientesLimit', _dvgRenderClientesTabela);
     }
-    document.getElementById('diasRisco').addEventListener('input', () => renderClientes());
+    document.getElementById('diasRisco').oninput = () => renderClientes();
 
     // =============== ANÁLISE POR FÁBRICA ===============
     function renderFabricas() {
@@ -21796,7 +21796,9 @@ function dashInit() {
 
     // =============== TABS ===============
     const TITULOS = { home:'Visão Geral', vendedores:'Ranking de Vendedores', clientes:'Ranking de Clientes', produtos:'Análise de Produtos', fabricas:'Análise por Fábrica', dados:'Dados', metas:'Configurações de Metas' };
-    document.querySelectorAll('.dash-root .d-tab-btn').forEach(b => b.addEventListener('click', () => {
+    // onclick (nao addEventListener): dashInit() roda varias vezes e os cliques empilhavam,
+    // fazendo a aba ser redesenhada uma vez para cada carga anterior (volta ficava lenta).
+    document.querySelectorAll('.dash-root .d-tab-btn').forEach(b => b.onclick = () => {
       document.querySelectorAll('.dash-root .d-tab-btn').forEach(x => x.classList.remove('active'));
       b.classList.add('active');
       const tab = b.dataset.tab;
@@ -21806,7 +21808,7 @@ function dashInit() {
       // sidebar close removed
       window.scrollTo({ top: 0, behavior: 'smooth' });
       renderAba();
-    }));
+    });
 
     function renderAba() {
       if (state.aba==='home') renderHome();
@@ -21863,7 +21865,7 @@ function dashInit() {
     }
     document.getElementById('dtIni').onchange = e => { var iso = _dashParseDataParcial(e.target.value, state.dtIni); if (iso) { state.dtIni = iso; e.target.value = _entctrlDataParaBR(iso); document.querySelectorAll('.dash-root .qbtn[data-r]').forEach(x => x.classList.remove('active')); _dashGuardaPeriodo(null); rerender(); } else { e.target.value = _entctrlDataParaBR(state.dtIni); } };
     document.getElementById('dtFim').onchange = e => { var iso = _dashParseDataParcial(e.target.value, state.dtFim); if (iso) { state.dtFim = iso; e.target.value = _entctrlDataParaBR(iso); document.querySelectorAll('.dash-root .qbtn[data-r]').forEach(x => x.classList.remove('active')); _dashGuardaPeriodo(null); rerender(); } else { e.target.value = _entctrlDataParaBR(state.dtFim); } };
-    document.querySelectorAll('.dash-root .qbtn[data-r]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.dash-root .qbtn[data-r]').forEach(b => b.onclick = () => {
       document.querySelectorAll('.dash-root .qbtn[data-r]').forEach(x => x.classList.remove('active'));
       b.classList.add('active');
       const r = b.dataset.r;
@@ -21878,10 +21880,10 @@ function dashInit() {
       document.getElementById('dtFim').value = _entctrlDataParaBR(state.dtFim);
       _dashGuardaPeriodo(r);
       rerender();
-    }));
+    });
 
     // =============== RESET / TEMA ===============
-    document.getElementById('btnReset').addEventListener('click', () => {
+    document.getElementById('btnReset').onclick = () => {
       state.dtIni = periodoMax.slice(0,8) + '01'; state.dtFim = periodoMax;
       document.querySelectorAll('.dash-root .qbtn[data-r]').forEach(x => x.classList.toggle('active', x.dataset.r === 'mes'));
       state.fabricas.clear(); state.vendedores.clear(); state.clientes.clear(); state.uf.clear();
@@ -21890,7 +21892,7 @@ function dashInit() {
       document.getElementById('dtFim').value = _entctrlDataParaBR(state.dtFim);
       window._dashPeriodoUsuario = null;
       buildFiltros(); rerender();
-    });
+    };
     { const _szSel = document.getElementById('dvgSazonal');
       if (_szSel) { _szSel.value = state.sazonal; _szSel.onchange = () => { state.sazonal = _szSel.value; window._dashSazonal = state.sazonal; rerender(); }; } }
     // onclick (nao addEventListener) de proposito: dashInit() roda de novo toda vez que a
