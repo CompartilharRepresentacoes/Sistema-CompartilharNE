@@ -36768,6 +36768,9 @@ function _navComandosEfetivos() {
     if (!frase) return;
     efetivos.push({ id: '_seed_' + id, pagina: id, frases: [frase], seed: true });
   });
+  _NAV_APELIDOS.forEach(function(a){
+    efetivos.push({ id: '_apelido_' + a[0], pagina: a[0], aba: a[1], frases: a[2], seed: true });
+  });
   return efetivos;
 }
 function _navNormalizar(s) {
@@ -36944,6 +36947,358 @@ function deleteComandoNavegacao(id) {
   renderComandoList();
 }
 
+// ── Apelidos de tela que já vêm no sistema (os cadastrados pelo usuário continuam valendo por cima) ──
+var _NAV_APELIDOS = [
+  ['page-pedido-form', '', ['abrir pedido']],
+  ['page-pedido-list', 'completas', ['pedidos faturados']],
+  ['page-pedido-list', 'nao-fat', ['não faturados']],
+  ['page-dados-representadas', '', ['dados representada', 'dados da representada']],
+  ['page-fornecedor-list', '', ['fábrica', 'fábricas']],
+  ['page-tabpreco-painel', '', ['tabelas', 'preços']],
+  ['page-negpreco-list', '', ['negociação', 'negociações']],
+  ['page-tab-forn-list', '', ['tabela do fornecedor', 'tabela da fábrica']],
+  ['page-tabpreco-gerar', '', ['gerar tabela', 'montar tabela']],
+  ['page-meta-vend', '', ['meta do vendedor', 'metas dos vendedores']],
+  ['page-planejamento-reino', '', ['reino', 'planejamento']],
+  ['page-comissoes-list', '', ['comissão']],
+  ['page-permissoes-form', '', ['permissão']],
+  ['page-comando-list', '', ['comandos', 'comandos de voz']]
+];
+// ── Relatórios pelo nome. d = frases que valem sozinhas; r = só valem quando a pessoa diz "relatório" ──
+var _NAV_RELS = {
+  'pedido-faturado': { d: ['pedido x faturado', 'pedido por faturado', 'pedido faturado nao faturado', 'pedido e faturado'] },
+  'produtos-nao-faturados': { d: ['produtos nao faturados'], r: ['nao faturados'] },
+  'pedidos-parados': { d: ['pedidos parados'] },
+  'entregas-atraso': { d: ['entregas atrasadas', 'entregas em atraso', 'entregas em rota', 'notas atrasadas'], r: ['entregas', 'atrasadas'] },
+  'vencimentos': { d: ['negociacoes vencendo', 'negociacoes de preco vencendo', 'negociacoes a vencer'] },
+  'devolucoes': { d: ['devolucoes por motivo'], r: ['devolucoes'] },
+  'curva-abc': { d: ['curva abc'] },
+  'vendas-uf': { d: ['vendas por rede', 'vendas por uf', 'vendas por rede e uf', 'vendas por estado'] },
+  'clientes-completo': { r: ['clientes', 'cliente'] },
+  'produtos-completo': { r: ['produtos', 'produto'] },
+  'ticket-vendedor': { d: ['pedido medio por vendedor', 'pedido medio', 'ticket medio', 'ticket do vendedor'] },
+  'prazo-entrega': { d: ['prazo de entrega', 'prazo prometido'] },
+  'meta-realizado': { d: ['faturamento x meta', 'faturamento vs meta', 'faturamento contra meta', 'faturamento e meta'], r: ['meta'] },
+  'evolucao-mensal': { d: ['evolucao mensal'] },
+  'saude-carteira': { d: ['saude da carteira'] },
+  'clientes-parados': { d: ['clientes parados', 'clientes que pararam', 'clientes que pararam de comprar'] },
+  'devolucoes-agrup': { d: ['devolucoes por cliente', 'devolucoes por produto', 'devolucoes por fabrica'] },
+  'painel-mes': { d: ['painel do mes', 'projecao do mes'] },
+  'divergencias-nf': { d: ['divergencias', 'divergencias de nota', 'divergencias entre pedido e nf'] },
+  'comissoes-mes': { d: ['comissoes a receber'], r: ['comissoes'] },
+  'sem-faturar': { d: ['pedidos sem faturar', 'sem faturar'] },
+  'novos-reativados': { d: ['clientes novos', 'novos e reativados', 'clientes reativados'] },
+  'faturamento-liquido': { d: ['faturamento liquido'] },
+  'ranking-transportadoras': { d: ['ranking de transportadoras', 'ranking das transportadoras'], r: ['transportadoras'] },
+  'ranking-fabricas': { d: ['ranking de fabricas', 'ranking das fabricas'], r: ['fabricas'] },
+  'cadastros-incompletos': { d: ['cadastros incompletos'] },
+  'ocorrencias-entrega': { d: ['ocorrencias de entrega'], r: ['ocorrencias'] },
+  'restricoes-ativas': { d: ['restricoes ativas'], r: ['restricoes'] },
+  'revenda-vencimento': { d: ['vencimento da revenda', 'revenda vencimento', 'itens parados na revenda'], r: ['revenda'] },
+  'perdas-validade': { d: ['perdas por validade'] },
+  'tabelas-vencer': { d: ['tabelas a vencer', 'tabelas de preco a vencer', 'tabelas vencendo'] },
+  'inadimplencia-comissao': { d: ['inadimplencia de comissao', 'comissao atrasada', 'comissoes atrasadas', 'comissoes vencidas'] },
+  'carteira-regiao': { d: ['carteira por regiao'] },
+  'mix-cliente': { d: ['mix por cliente', 'mix do cliente'] },
+  'comparativo-mix': { d: ['batalha naval', 'batalha naval de mix', 'comparativo de mix'] },
+  'positivacao-vendedor': { d: ['positivacao por vendedor', 'positivacao'] },
+  'vendas-produto': { d: ['vendas por produto', 'vendas por categoria'] },
+  'comparativo-anual': { d: ['comparativo anual', 'comparativo mes a mes', 'ano contra ano'] },
+  'sazonalidade': { d: ['sazonalidade'] },
+  'reino-negociado': { d: ['reino negociado', 'negociado x realizado'], r: ['planejamento reino', 'reino'] }
+};
+var _NAV_MESES = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+var _NAV_UFS = [['rio grande do norte', 'RN'], ['pernambuco', 'PE'], ['paraiba', 'PB'], ['alagoas', 'AL'], ['sergipe', 'SE'], ['bahia', 'BA'], ['pe', 'PE'], ['pb', 'PB'], ['al', 'AL'], ['se', 'SE'], ['ba', 'BA'], ['rn', 'RN']];
+var _NAV_VAZIAS = 'abrir abra abre ver veja mostrar mostra gerar gera quero preciso me relatorio relatorios de da do das dos o a os as um uma no na nos nas em para pra pro com por e ate desde rede sub cliente clientes loja lojas fabrica fornecedor uf estado periodo tela favor agora mes ano'.split(' ');
+function _navTexto(s) { return _navNormalizar(s).replace(/(\d)[º°]/g, '$1').replace(/[^a-z0-9\/]+/g, ' ').trim(); }
+function _navSing(p) { if (p.length > 4 && /oes$/.test(p)) return p.slice(0, -3) + 'ao'; return (p.length > 3 && /s$/.test(p)) ? p.slice(0, -1) : p; }
+// Posição (em palavras) de uma frase dentro da lista de palavras; -1 se não houver
+function _navAcharSeq(toks, frase) {
+  var f = frase.split(' ');
+  for (var i = 0; i + f.length <= toks.length; i++) {
+    var ok = true;
+    for (var k = 0; k < f.length; k++) { if (toks[i + k] !== f[k]) { ok = false; break; } }
+    if (ok) return i;
+  }
+  return -1;
+}
+// Descobre se a frase pede um relatório ou Dados Representadas
+function _navPedido(toks) {
+  var sing = toks.map(_navSing), disseRel = sing.indexOf('relatorio') !== -1, melhor = null;
+  function testar(tipo, id, frase) {
+    var f = _navTexto(frase).split(' ').map(_navSing).join(' ');
+    var i = _navAcharSeq(sing, f);
+    if (i !== -1 && (!melhor || f.length > melhor.len)) melhor = { tipo: tipo, id: id, ini: i, qtd: f.split(' ').length, len: f.length };
+  }
+  Object.keys(_NAV_RELS).forEach(function (id) {
+    (_NAV_RELS[id].d || []).forEach(function (f) { testar('rel', id, f); });
+    if (disseRel) (_NAV_RELS[id].r || []).forEach(function (f) { testar('rel', id, f); });
+  });
+  ['dados representada', 'dados da representada', 'dados de representada', 'dados das representadas'].forEach(function (f) { testar('dr', '', f); });
+  return melhor;
+}
+// Período dito na frase: devolve { de, ate, resto } (datas em aaaa-mm-dd)
+function _navPeriodo(texto, hoje) {
+  hoje = hoje || new Date();
+  var t = ' ' + texto + ' ', ano = hoje.getFullYear(), mesAtual = hoje.getMonth();
+  function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function dia(a, m, d) { return new Date(a, m, d, 12, 0, 0); }
+  function fim(de, ate, usado) { return { de: de ? iso(de) : '', ate: ate ? iso(ate) : '', resto: t.replace(usado, ' ').trim() }; }
+  var M = _NAV_MESES.join('|'), m, x;
+  var P = '(hoje|ontem|\\d{1,2}\\/\\d{1,2}(?:\\/\\d{2,4})?|(?:\\d{1,2} de )?(?:' + M + ')(?: (?:de )?20\\d\\d)?)';
+  // converte uma ponta do intervalo; ehFim = usa o último dia do mês; anoBase = ano quando a pessoa não diz
+  function ponta(s, ehFim, anoBase) {
+    if (s === 'hoje') return hoje;
+    if (s === 'ontem') return dia(ano, mesAtual, hoje.getDate() - 1);
+    var d = s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
+    if (d) { var a = d[3] ? Number(d[3].length === 2 ? '20' + d[3] : d[3]) : (anoBase || ano); return dia(a, Number(d[2]) - 1, Number(d[1])); }
+    var n = s.match(new RegExp('^(?:(\\d{1,2}) de )?(' + M + ')(?: (?:de )?(20\\d\\d))?$'));
+    var mes = _NAV_MESES.indexOf(n[2]), an = n[3] ? Number(n[3]) : (anoBase || (mes > mesAtual ? ano - 1 : ano));
+    if (n[1]) return dia(an, mes, Number(n[1]));
+    return ehFim ? dia(an, mes + 1, 0) : dia(an, mes, 1);
+  }
+  m = t.match(new RegExp(' (?:(?:de|desde|entre|do dia|no periodo de) )?' + P + ' (?:ate|a|e)(?: o| a| dia)? ' + P + '(?= )'));
+  if (m) {
+    var b = ponta(m[2], true), a1 = ponta(m[1], false, b.getFullYear());
+    if (a1 > b && !/20\d\d|\/\d+\/\d+/.test(m[1])) a1 = ponta(m[1], false, b.getFullYear() - 1);
+    return fim(a1, b, m[0]);
+  }
+  if ((m = t.match(new RegExp(' (?:desde|a partir de) ' + P + '(?= )')))) return fim(ponta(m[1], false), hoje, m[0]);
+  if ((m = t.match(new RegExp(' ate(?: o| a)? ' + P + '(?= )')))) return fim(null, ponta(m[1], true), m[0]);
+  if ((m = t.match(/ (?:n?os |dos |nas )?ultimos (\d{1,3}) (dias|meses)(?= )/))) {
+    x = Number(m[1]);
+    return fim(m[2] === 'dias' ? dia(ano, mesAtual, hoje.getDate() - x) : dia(ano, mesAtual - x, hoje.getDate()), hoje, m[0]);
+  }
+  if ((m = t.match(/ (?:n?o |do )?mes passado(?= )/))) return fim(dia(ano, mesAtual - 1, 1), dia(ano, mesAtual, 0), m[0]);
+  if ((m = t.match(/ (?:(?:neste|nesse|deste|desse|este|esse|no|do) mes(?: atual)?|mes atual)(?= )/))) return fim(dia(ano, mesAtual, 1), hoje, m[0]);
+  if ((m = t.match(/ (?:n?o |do )?ano passado(?= )/))) return fim(dia(ano - 1, 0, 1), dia(ano - 1, 11, 31), m[0]);
+  if ((m = t.match(/ (?:(?:neste|nesse|deste|desse|este|esse|no|do) ano(?: atual)?|ano atual)(?= )/))) return fim(dia(ano, 0, 1), hoje, m[0]);
+  if ((m = t.match(new RegExp(' (?:(?:de|em|no mes de|do mes de|mes de) )?' + P + '(?= )')))) return fim(ponta(m[1], false), ponta(m[1], true), m[0]);
+  if ((m = t.match(/ (?:(?:de|em|no ano de|ano de) )?(20\d\d)(?= )/))) return fim(dia(Number(m[1]), 0, 1), Number(m[1]) === ano ? hoje : dia(Number(m[1]), 11, 31), m[0]);
+  return { de: '', ate: '', resto: texto };
+}
+function _navTirar(resto, frase) { return (' ' + resto + ' ').replace(' ' + frase + ' ', ' | ').trim(); }
+// Fábrica citada: nome inteiro ou uma palavra marcante do nome (ex.: "quata", "germania")
+function _navFabrica(resto) {
+  var genericas = 'alimentos alimenticios laticinios lacticinios industria comercio ltda eireli distribuidora produtos grupo brasil nova sao vila villa mix'.split(' ');
+  var r = ' ' + resto + ' ', melhor = null;
+  getFornecedoresVisiveis().forEach(function (f) {
+    [f.nome_fantasia, f.razao_social].forEach(function (nome) {
+      var n = _navTexto(_cpSemColchetes(nome || '').replace(/^\d+\s+/, '').replace(/\//g, ' '));
+      if (!n) return;
+      [n].concat(n.split(' ').filter(function (p) { return p.length >= 4 && genericas.indexOf(p) === -1 && !/^\d+$/.test(p); })).forEach(function (c) {
+        if (r.indexOf(' rede ' + c + ' ') !== -1 || r.indexOf(' cliente ' + c + ' ') !== -1) return;
+        if (r.indexOf(' ' + c + ' ') !== -1 && (!melhor || c.length > melhor.trecho.length)) melhor = { forn: f, trecho: c };
+      });
+    });
+  });
+  return melhor;
+}
+// Rede ou sub-rede citada pelo nome inteiro
+function _navRede(resto) {
+  var r = ' ' + resto + ' ', melhor = null;
+  getCatClientes().forEach(function (c) {
+    var n = _navTexto(c.nome);
+    if (n.length >= 3 && r.indexOf(' ' + n + ' ') !== -1 && (!melhor || n.length > melhor.trecho.length)) melhor = { cat: c, trecho: n };
+  });
+  return melhor;
+}
+// Lê um "perfil": rede/sub-rede, UF e cliente
+function _navPerfil(resto) {
+  var p = { rede: null, sub: null, uf: '', cliente: '', clientes: [], naoEntendi: '' };
+  var achou = _navRede(resto);
+  if (achou) {
+    if (achou.cat.pai) { p.sub = achou.cat; p.rede = getCatClientes().find(function (c) { return String(c.id) === String(achou.cat.pai); }) || null; }
+    else p.rede = achou.cat;
+    resto = _navTirar(resto, achou.trecho);
+  }
+  for (var i = 0; i < _NAV_UFS.length; i++) {
+    if ((' ' + resto + ' ').indexOf(' ' + _NAV_UFS[i][0] + ' ') !== -1) { p.uf = _NAV_UFS[i][1]; resto = _navTirar(resto, _NAV_UFS[i][0]); break; }
+  }
+  var sobra = resto.split(' ').filter(function (w) { return w && w !== '|' && _NAV_VAZIAS.indexOf(w) === -1; });
+  if (sobra.length) {
+    var lista = getClientesAtivosVisiveis().filter(function (c) {
+      if (p.sub && String(c.subcategoria) !== String(p.sub.id)) return false;
+      if (p.rede && String(c.categoria) !== String(p.rede.id)) return false;
+      if (p.uf && _appUfCliente(c) !== p.uf) return false;
+      var nome = ' ' + _navTexto((c.nome_fantasia || '') + ' ' + (c.razao_social || '')) + ' ';
+      return sobra.every(function (w) { return nome.indexOf(' ' + w) !== -1; });
+    });
+    if (lista.length) { p.clientes = lista; p.cliente = sobra.join(' '); }
+    else p.naoEntendi = sobra.join(' ');
+  }
+  return p;
+}
+function _navNomeCli(c) { return c.nome_fantasia || c.razao_social || ''; }
+// Texto para o campo "Cliente" dos relatórios (ele procura um pedaço do nome)
+function _navFiltroCliente(p) {
+  if (!p.clientes.length) return '';
+  if (p.clientes.length === 1) return _navNomeCli(p.clientes[0]);
+  var q = _cpNorm(p.cliente);
+  return p.clientes.every(function (c) { return _cpNorm(_navNomeCli(c)).indexOf(q) !== -1; }) ? p.cliente : '';
+}
+function _navPor(id, valor) { var el = document.getElementById(id); if (el) el.value = valor; return !!el; }
+function _navStatus(linhas, erro) {
+  var s = document.getElementById('nav-comando-status');
+  if (!s) return;
+  s.style.color = erro ? '#b45309' : '#15803d';
+  s.innerHTML = linhas.map(function (l) { return '<div style="margin-top:2px">' + _navEsc(l) + '</div>'; }).join('');
+}
+function _navFecharDepois(ms) {
+  var sessao = _navVozSessao;
+  setTimeout(function () {
+    if (sessao !== _navVozSessao) return;
+    var painel = document.getElementById('nav-comando-painel');
+    if (painel) painel.style.display = 'none';
+  }, ms);
+}
+// Vários clientes parecidos: mostra botões para a pessoa escolher
+function _navOpcoes(lista, aoEscolher, botaoFinal) {
+  var s = document.getElementById('nav-comando-status');
+  if (!s) return;
+  var caixa = document.createElement('div');
+  caixa.style.cssText = 'display:flex;flex-direction:column;gap:4px;margin-top:6px;max-height:190px;overflow:auto';
+  function botao(txt, escolhidos) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = txt;
+    b.style.cssText = 'background:#f1f5f9;border:none;border-radius:7px;padding:6px 8px;font-size:11px;font-weight:600;color:#272A4A;cursor:pointer;text-align:left';
+    b.onclick = function () { aoEscolher(escolhidos); caixa.remove(); _navStatus(['✔ ' + txt + '. Confira os filtros e toque em ' + (botaoFinal || 'OK') + '.']); _navFecharDepois(3000); };
+    caixa.appendChild(b);
+  }
+  if (lista.length <= 40) botao('Todos os ' + lista.length, lista);
+  lista.slice(0, 8).forEach(function (c) { botao(_navNomeCli(c) + (_appUfCliente(c) ? ' (' + _appUfCliente(c) + ')' : ''), [c]); });
+  s.appendChild(caixa);
+}
+function _navRelatorio(id, toks) {
+  var rel = RELATORIOS.find(function (x) { return x.id === id; });
+  if (!rel) { _navStatus(['Você não tem acesso a esse relatório.'], true); return; }
+  var per = _navPeriodo(toks.join(' ')), resto = per.resto;
+  var fab = _navFabrica(resto);
+  if (fab) resto = _navTirar(resto, fab.trecho);
+  var lados = id === 'comparativo-mix' ? (' ' + resto + ' ').split(/ (?:contra|versus|vs|x) /) : [resto];
+  var perfis = lados.slice(0, 2).map(function (l) { return _navPerfil(l.trim()); });
+  var p = perfis[0];
+  var temFiltro = !!(per.de || per.ate || fab || p.rede || p.sub || p.uf || p.clientes.length);
+  showPage('page-relatorios');
+  if (!temFiltro && !p.naoEntendi) { abrirRelatorio(id); _navStatus(['✔ Abrindo: ' + rel.titulo]); _navFecharDepois(900); return; }
+  // limpa os filtros que sobraram de antes e aplica só o que foi dito
+  ['rel-f-data-de', 'rel-f-data-ate', 'rel-f-fornecedor', 'rel-f-vendedor', 'rel-f-categoria', 'rel-f-uf', 'rel-f-cliente', 'rel-f-produto', 'rel-f-numero', 'rel-f-transportadora'].forEach(function (k) { _navPor(k, ''); });
+  _relAtualizarSubcategorias();
+  _navPor('rel-f-subcategoria', '');
+  abrirRelatorio(id);
+  var feito = [], falta = [];
+  function tem(campo) { return rel.campos.indexOf(campo) !== -1; }
+  if (per.de || per.ate) {
+    if (tem('data')) {
+      _navPor('rel-f-data-de', _entctrlDataParaBR(per.de)); _navPor('rel-f-data-ate', _entctrlDataParaBR(per.ate));
+      feito.push('Período: ' + (per.de ? _entctrlDataParaBR(per.de) : 'início') + ' a ' + (per.ate ? _entctrlDataParaBR(per.ate) : 'hoje'));
+    } else falta.push('período');
+  }
+  if (fab) {
+    if (tem('fornecedor')) { var nf = fab.forn.nome_fantasia || fab.forn.razao_social || ''; _navPor('rel-f-fornecedor', nf); feito.push('Fábrica: ' + _cpSemColchetes(nf)); }
+    else falta.push('fábrica');
+  }
+  if (id === 'comparativo-mix') {
+    perfis.forEach(function (pf, i) {
+      _relPerfisGravar(i + 1, { categoria: pf.rede ? String(pf.rede.id) : '', subcategoria: pf.sub ? String(pf.sub.id) : '', uf: pf.uf, cliente: _navFiltroCliente(pf), vendedor: '' });
+      if (pf.rede || pf.uf || pf.clientes.length) feito.push('Perfil ' + (i + 1) + ': ' + [pf.sub ? pf.sub.nome : (pf.rede ? pf.rede.nome : ''), pf.uf, _navFiltroCliente(pf)].filter(Boolean).join(' '));
+    });
+    _relPerfisResumo();
+  } else {
+    if (p.rede) {
+      if (tem('categoria')) {
+        _navPor('rel-f-categoria', String(p.rede.id)); _relAtualizarSubcategorias(); feito.push('Rede: ' + p.rede.nome);
+        if (p.sub && tem('subcategoria')) { _navPor('rel-f-subcategoria', String(p.sub.id)); feito.push('Sub-rede: ' + p.sub.nome); }
+      } else falta.push('rede');
+    }
+    if (p.uf) { if (tem('uf')) { _navPor('rel-f-uf', p.uf); feito.push('UF: ' + p.uf); } else falta.push('UF'); }
+  }
+  _relMaisAtualizar();
+  var linhas = ['✔ ' + rel.titulo].concat(feito);
+  if (falta.length) linhas.push('Este relatório não preenche por comando: ' + falta.join(', ') + '.');
+  var semEntender = perfis.map(function (x) { return x.naoEntendi; }).filter(Boolean);
+  if (semEntender.length) linhas.push('Não reconheci: "' + semEntender.join('", "') + '".');
+  var escolher = null;
+  if (id !== 'comparativo-mix' && p.clientes.length) {
+    if (!tem('cliente')) linhas.push('Este relatório não tem filtro de cliente.');
+    else if (_navFiltroCliente(p)) { _navPor('rel-f-cliente', _navFiltroCliente(p)); linhas.push('Cliente: ' + _navFiltroCliente(p)); }
+    else { escolher = p.clientes; linhas.push('Mais de um cliente parecido. Toque em um:'); }
+  }
+  linhas.push('Confira os filtros e toque em OK.');
+  var atencao = !!(falta.length || semEntender.length || escolher);
+  _navStatus(linhas, atencao);
+  if (escolher) _navOpcoes(escolher.length > 8 ? escolher.slice(0, 8) : escolher, function (l) { _navPor('rel-f-cliente', _navNomeCli(l[0])); _relMaisAtualizar(); });
+  if (!atencao) _navFecharDepois(4000);
+}
+function _navDadosRepresentadas(toks) {
+  var per = _navPeriodo(toks.join(' ')), resto = per.resto;
+  var fab = _navFabrica(resto);
+  if (fab) resto = _navTirar(resto, fab.trecho);
+  var p = _navPerfil(resto);
+  showPage('page-dados-representadas');
+  if (!(per.de || per.ate || fab || p.rede || p.uf || p.clientes.length || p.naoEntendi)) { _navStatus(['✔ Abrindo: Dados Representadas']); _navFecharDepois(900); return; }
+  var linhas = ['✔ Dados Representadas'], atencao = false;
+  _drFornecedoresSelecionados = (fab ? [fab.forn] : getFornecedoresVisiveis()).map(function (f) { return String(f.id); });
+  linhas.push('Fábrica: ' + (fab ? _cpSemColchetes(fab.forn.nome_fantasia || fab.forn.razao_social || '') : 'todas'));
+  if (per.de || per.ate) {
+    _navPor('dr-data-de', _entctrlDataParaBR(per.de)); _navPor('dr-data-ate', _entctrlDataParaBR(per.ate));
+    linhas.push('Período: ' + (per.de ? _entctrlDataParaBR(per.de) : 'início') + ' a ' + (per.ate ? _entctrlDataParaBR(per.ate) : 'hoje'));
+  }
+  function redesAtualizar() { _drRenderChips(); _drAtualizarResumoForn(); _drAtualizarResumoRede(); _drAtualizarSubredeVisibilidade(); _drAtualizarResumoSubrede(); }
+  function porClientes(lista) {
+    _drSelecoes = _drSelecoes.filter(function (s) { return s.tipo !== 'cliente'; });
+    lista.forEach(function (c) { _drSelecoes.push({ tipo: 'cliente', id: c.id, nome: _navNomeCli(c) }); });
+    redesAtualizar();
+  }
+  var escolher = null;
+  if (p.clientes.length) {
+    if (p.clientes.length === 1) { porClientes(p.clientes); linhas.push('Cliente: ' + _navNomeCli(p.clientes[0])); }
+    else { escolher = p.clientes; linhas.push('Mais de um cliente parecido. Toque para escolher:'); }
+  } else if (p.rede) {
+    var subs = [];
+    if (p.sub) subs = [p.sub];
+    else if (p.uf) {
+      subs = getCatClientes().filter(function (c) { return String(c.pai) === String(p.rede.id) && (' ' + _navTexto(c.nome) + ' ').indexOf(' ' + p.uf.toLowerCase() + ' ') !== -1; });
+    }
+    if (p.uf && !subs.length) {
+      var daUf = getClientesAtivosVisiveis().filter(function (c) { return String(c.categoria) === String(p.rede.id) && _appUfCliente(c) === p.uf; });
+      if (daUf.length) { porClientes(daUf); linhas.push('Rede: ' + p.rede.nome + ' — ' + daUf.length + ' lojas de ' + p.uf); }
+      else { linhas.push('Não achei lojas de ' + p.rede.nome + ' em ' + p.uf + '.'); atencao = true; }
+    } else {
+      _drSelecoes.push({ tipo: 'rede', id: p.rede.id, nome: p.rede.nome || '' });
+      subs.forEach(function (s) { _drSelecoes.push({ tipo: 'subrede', id: s.id, nome: s.nome || '' }); });
+      linhas.push('Rede: ' + (subs.length ? subs.map(function (s) { return s.nome; }).join(', ') : p.rede.nome));
+    }
+  } else if (!p.naoEntendi) { linhas.push('Falta escolher a rede ou o cliente.'); atencao = true; }
+  if (p.naoEntendi) { linhas.push('Não reconheci: "' + p.naoEntendi + '".'); atencao = true; }
+  redesAtualizar();
+  linhas.push('Confira e toque em Gerar.');
+  _navStatus(linhas, atencao || !!escolher);
+  if (escolher) _navOpcoes(escolher, porClientes, 'Gerar');
+  else if (!atencao) _navFecharDepois(4000);
+}
+// Tenta tratar a frase como relatório / Dados Representadas. Devolve false para seguir o caminho normal.
+function _navTentarComFiltros(texto) {
+  var toks = _navTexto(texto).split(' ');
+  var pedido = _navPedido(toks);
+  if (!pedido) return false;
+  // um comando cadastrado, com filtro próprio e frase tão específica quanto, continua valendo
+  var c = _navEncontrarComando(texto);
+  if (c && !c.seed && (c.filtroCliente || c.filtroCategoriaId) && (c.frases || []).some(function (f) { return _navTexto(f).length >= pedido.len && _navTexto(texto).indexOf(_navTexto(f)) !== -1; })) return false;
+  var resto = toks.slice(0, pedido.ini).concat(['|'], toks.slice(pedido.ini + pedido.qtd));
+  _navTentativasFalha = 0;
+  try {
+    if (pedido.tipo === 'dr') {
+      if (!_appPaginaPermitida('page-dados-representadas')) { _navStatus(['Você não tem acesso a essa tela.'], true); return true; }
+      _navDadosRepresentadas(resto);
+    } else {
+      if (!_appPaginaPermitida('page-relatorios')) { _navStatus(['Você não tem acesso aos relatórios.'], true); return true; }
+      _navRelatorio(pedido.id, resto);
+    }
+  } catch (e) { console.error('[comando]', e); _navStatus(['Não consegui montar os filtros. Abra a tela pelo menu.'], true); }
+  return true;
+}
+
 // ── Botão flutuante de comando (voz ou texto) ──
 var _navTentativasFalha = 0;
 var _navVozSessao = 0;
@@ -37004,6 +37359,7 @@ function _navExecutarDoPainel() {
   var status = document.getElementById('nav-comando-status');
   if (!input) return;
   var texto = input.value;
+  if (_navTentarComFiltros(texto)) return;
   var comando = _navEncontrarComando(texto);
   if (comando) {
     _navTentativasFalha = 0;
