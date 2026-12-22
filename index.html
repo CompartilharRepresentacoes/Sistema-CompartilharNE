@@ -38268,6 +38268,49 @@ function _relPdfBatalha(cp) {
   t.innerHTML = head + '<tbody>' + corpo + '</tbody>';
   caixa.parentNode.replaceChild(t, caixa);
 }
+// PDF: caixinha "Quantos mostrar" nas listas compridas (os relatorios por mes e de listas curtas ficam sem)
+var _REL_PDF_QTD = ['pedido-faturado', 'produtos-nao-faturados', 'pedidos-parados', 'sem-faturar', 'entregas-atraso', 'divergencias-nf', 'ocorrencias-entrega',
+  'clientes-completo', 'curva-abc', 'clientes-parados', 'novos-reativados', 'mix-cliente', 'carteira-regiao', 'vendas-uf',
+  'produtos-completo', 'vendas-produto', 'comparativo-mix', 'vencimentos', 'tabelas-vencer', 'restricoes-ativas', 'revenda-vencimento', 'cadastros-incompletos',
+  'devolucoes', 'devolucoes-agrup', 'ranking-transportadoras'];
+// tabelas de um painel (sem as de detalhe) e, em cada uma, um grupo de linhas por registro (TOTAL fica de fora)
+function _relPdfListas(painel) {
+  var tabs = painel.tagName === 'TABLE' ? [painel] : Array.prototype.slice.call(painel.querySelectorAll('table'));
+  return tabs.filter(function (t) { return !t.closest('.rel-det') && !(t.parentNode.closest && t.parentNode.closest('table')); }).map(function (t) {
+    var regs = [];
+    if (t.classList.contains('pdf-tab-emp')) {
+      Array.prototype.forEach.call(t.tBodies, function (b) { if (b.rows.length && !b.rows[0].classList.contains('tot')) regs.push([b]); });
+    } else {
+      Array.prototype.forEach.call(t.tBodies, function (b) {
+        Array.prototype.forEach.call(b.rows, function (tr) {
+          if (tr.classList.contains('tot') || tr.querySelector('th')) return;
+          if (tr.classList.contains('rel-det')) { if (regs.length) regs[regs.length - 1].push(tr); } else regs.push([tr]);
+        });
+      });
+    }
+    return { t: t, regs: regs, total: !!t.querySelector('tr.tot') };
+  });
+}
+// deixa so os primeiros n (vazio = todos) e avisa na folha
+function _relPdfCortar(painel, n) {
+  var listas = _relPdfListas(painel); if (!listas.length) return;
+  listas.forEach(function (l) {
+    l.regs.forEach(function (g, i) { g.forEach(function (e) { e.classList.toggle('pdf-off', n > 0 && i >= n); }); });
+  });
+  var total = listas[0].regs.length, mostra = n > 0 && n < total ? n : total;
+  if (painel.id === 'rel-pf-tab') painel.style.breakBefore = mostra > 8 ? 'page' : '';   // lista curta nao precisa comecar em folha nova
+  // ranking ja tem o rodape "Mostrando x de y": so troca o numero
+  var rod = Array.prototype.filter.call(painel.querySelectorAll('div'), function (d) { return !d.children.length && !d.classList.contains('pdf-qtd') && /^Mostrando \d+ de \d+/.test(d.textContent); })[0];
+  if (rod) { rod.textContent = rod.textContent.replace(/^Mostrando \d+/, 'Mostrando ' + mostra); return; }
+  var av = painel.parentNode.querySelector('.pdf-qtd[data-de="' + painel.getAttribute('data-pdfp') + '"]');
+  if (mostra === total) { if (av) av.parentNode.removeChild(av); return; }
+  if (!av) {
+    av = painel.ownerDocument.createElement('div'); av.className = 'pdf-qtd'; av.setAttribute('data-de', painel.getAttribute('data-pdfp'));
+    av.setAttribute('style', 'font-size:10px;color:#64748b;margin:4px 0 8px');
+    painel.parentNode.insertBefore(av, painel.nextSibling);
+  }
+  av.textContent = 'Mostrando ' + mostra + ' de ' + total + (listas[0].total ? ' · a linha TOTAL continua somando todos' : '');
+}
 // PDF: lista dos paineis (cards, tabelas, notas) para o usuario tirar o que nao quer imprimir
 function _relPdfPaineis(cp) {
   var lista = [], i = 0, nTab = 0, totTab = 0;
@@ -38518,12 +38561,22 @@ function relGerarPdf() {
   var temDet = !!d.querySelector('.rel-det');
   var linhaL = 'display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #f1f5f9;cursor:pointer';
   lst.innerHTML = '<div style="font-weight:800;color:#272A4A;margin-bottom:4px">Painéis do PDF</div><div style="font-size:10.5px;color:#64748b;margin-bottom:8px;line-height:1.4">Desmarque o que não deve sair no PDF. O que ficar apagado na folha não é impresso.</div>'
-    + _paineis.map(function (p) { return '<label style="' + linhaL + '"><input type="checkbox"' + (p.off ? '' : ' checked') + ' data-p="' + p.i + '" style="accent-color:#DE7926"><span>' + esc(p.nome) + '</span></label>'; }).join('')
+    + _paineis.map(function (p) {
+      var item = '<label style="' + linhaL + '"><input type="checkbox"' + (p.off ? '' : ' checked') + ' data-p="' + p.i + '" style="accent-color:#DE7926"><span>' + esc(p.nome) + '</span></label>';
+      var el = _REL_PDF_QTD.indexOf(_relAtual) >= 0 && d.querySelector('[data-pdfp="' + p.i + '"]'), l = el ? _relPdfListas(el)[0] : null;
+      if (l && l.regs.length > 1) item += '<div style="padding:0 0 6px 24px;font-size:11px;color:#64748b">Quantos mostrar: <input type="number" min="1" data-q="' + p.i + '" placeholder="todos" style="width:52px;border:1px solid #cbd5e1;border-radius:6px;padding:3px 6px;font-size:12px"> de ' + l.regs.length + '</div>';
+      return item;
+    }).join('')
     + (temDet ? '<label style="' + linhaL + '"><input type="checkbox" id="rel-pdf-det" style="accent-color:#DE7926"><span>Detalhes de cada linha (itens)</span></label>' : '');
   lst.onchange = function (ev) {
     var t = ev.target;
     if (t.getAttribute('data-p') != null) { var el = d.querySelector('[data-pdfp="' + t.getAttribute('data-p') + '"]'); if (el) el.classList.toggle('pdf-off', !t.checked); }
     else if (t.id === 'rel-pdf-det') d.body.classList.toggle('com-det', t.checked);
+    ajustar();
+  };
+  lst.oninput = function (ev) {
+    var t = ev.target, q = t.getAttribute('data-q'); if (q == null) return;
+    var el = d.querySelector('[data-pdfp="' + q + '"]'); if (el) _relPdfCortar(el, parseInt(t.value, 10) || 0);
     ajustar();
   };
   document.getElementById('rel-pdf-imp').onclick = function () {
