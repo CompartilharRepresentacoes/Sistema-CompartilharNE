@@ -32545,7 +32545,7 @@ function _prConstruirTabelaLojasHtml(fornecedorId, redeId, subRedeId) {
       '<td style="padding:9px 10px;text-align:center"><span style="display:inline-block;border-radius:20px;padding:2px 10px;font-size:11px;font-weight:700;background:' + sit.bg + ';color:' + sit.c + '">' + sit.t + '</span></td>' +
       '<td style="' + td + ';font-weight:700">' + (loja && loja.fechado2026 != null ? loja.fechado2026 : tracoVazio) + '</td>' +
       '<td style="' + td + ';font-weight:800">' + (calc.fatTotal ? _prFmtKg(calc.fatTotal) : tracoVazio) + '</td>' +
-      '<td style="' + td + ';color:' + (calc.saldo < 0 ? '#dc2626' : '#15803d') + '">' + (loja ? _prFmtKg(calc.saldo) : tracoVazio) + '</td>' +
+      '<td style="' + td + ';color:' + (calc.saldo > 0.005 ? '#dc2626' : calc.saldo < -0.005 ? '#15803d' : '#111827') + '">' + (loja ? _prFmtKg(calc.saldo) : tracoVazio) + '</td>' +
       '<td style="' + td + ';color:#16a34a;font-weight:700">' + (calc.valorTotal ? _prFmtMoeda(calc.valorTotal) : tracoVazio) + '</td>' +
       '<td style="padding:9px 10px;text-align:center;white-space:nowrap"><i class="ti ti-edit" title="Editar" style="font-size:13px;color:#64748b;cursor:pointer;margin-right:12px" onclick="_prAbrirModalEdicaoLoja(\'' + cl.id + '\')"></i><i class="ti ti-trash" title="Remover loja" style="font-size:13px;color:#dc2626;cursor:pointer" onclick="_prConfirmarExcluirLoja(\'' + cl.id + '\',\'' + _prEsc(cl.nome_fantasia || cl.razao_social || '') + '\')"></i></td>' +
       '</tr>' +
