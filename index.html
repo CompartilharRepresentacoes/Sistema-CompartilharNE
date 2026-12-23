@@ -32055,6 +32055,15 @@ function _prRenderRedes() {
       '</div>';
   }
 
+  // Nao faturado (kg que faltam do fechado) e % atendido, depois de Faturado R$.
+  function _prParesPendencia(volFech, fatKg, largKg, largPct, tamFonte) {
+    var pend = Math.round(((volFech || 0) - (fatKg || 0)) * 100) / 100;
+    if (pend < 0) pend = 0;
+    var pct = volFech ? ((fatKg || 0) / volFech * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%' : '\u2014';
+    return _prMetricaPar('N\u00e3o faturado Kg', volFech ? _prFmtKg(pend) + ' kg' : '\u2014', pend > 0 ? '#dc2626' : '#1e293b', largKg, tamFonte) +
+      _prMetricaPar('% Atendido', pct, '#1e293b', largPct, tamFonte);
+  }
+
   // v462: Faturado REAL (soma dos pedidos ja lancados nas lojas, igual ao KPI
   // "Faturado {ano}" e ao grafico de Evolucao) de uma Rede/Sub Rede especifica.
   function _prFaturadoRealSubRede(categoriaId, subcategoriaId, precoFechado) {
@@ -32138,6 +32147,7 @@ function _prRenderRedes() {
       _prMetricaPar('Faturado Kg', fatRealKg ? _prFmtKg(fatRealKg) + ' kg' : '—', '#3b82f6', 100, 14.5) +
       _prMetricaPar('Fechado R$', fat ? _prFmtMoeda(fat) : '—', '#1e293b', 120, 14.5) +
       _prMetricaPar('Faturado R$', fatRealRs ? _prFmtMoeda(fatRealRs) : '—', '#16a34a', 120, 14.5) +
+      _prParesPendencia(volFech, fatRealKg, 115, 75, 14.5) +
       '<i class="ti ti-trash" title="Excluir rede" onclick="event.stopPropagation();_prConfirmarExcluirRede(\'' + rede.id + '\',\'' + _prEsc(rede.nome) + '\')" style="font-size:14px;color:#dc2626;cursor:pointer;margin-left:16px"></i>' +
       '</div>';
 
@@ -32157,6 +32167,7 @@ function _prRenderRedes() {
           _prMetricaPar('Faturado Kg', subReal.kg ? _prFmtKg(subReal.kg) + ' kg' : '—', '#3b82f6', 90, 13) +
           _prMetricaPar('Fechado R$', fatSub ? _prFmtMoeda(fatSub) : '—', '#1e293b', 110, 13) +
           _prMetricaPar('Faturado R$', subReal.rs ? _prFmtMoeda(subReal.rs) : '—', '#16a34a', 110, 13) +
+          _prParesPendencia(r ? _prVolFech(r) : 0, subReal.kg, 105, 65, 13) +
           (r ? '<i class="ti ti-trash" title="Excluir sub-rede" onclick="event.stopPropagation();_prRemoverSubRede(\'' + r.id + '\')" style="font-size:13px;color:#dc2626;cursor:pointer;margin-left:16px"></i>' : '<span style="width:13px;display:inline-block;margin-left:16px"></span>') +
           '</div>';
 
