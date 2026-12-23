@@ -28334,13 +28334,29 @@ function _pfatAtualizarStatusPedido(pedido) {
   if (pedido.status === 'Cancelado' || pedido.status === 'Bonificado') return;   // Bonificado continua Bonificado mesmo com NF
   var itens = pedido.itens || [];
   if (!itens.length) return;
-  var totalPedido = 0, totalFaturado = 0;
+  // Sobra menor que 1 caixa (peso variavel) conta como Faturado. Item que nao saiu nada continua pendente.
+  var porProd = {};
   itens.forEach(function(it){
-    totalPedido += Number(it.quantidade) || 0;
-    totalFaturado += _pfatQtdFaturadaItem(pedido, it.prodId, it.prodCodigo);
+    var k = it.prodId || it.prodCodigo;
+    var g = porProd[k] || (porProd[k] = { it: it, pedido: 0, cx: 0 });
+    g.pedido += Number(it.quantidade) || 0;
+    g.cx = g.cx || Number(it.cx) || 0;
+  });
+  var totalFaturado = 0, completo = true;
+  Object.keys(porProd).forEach(function(k){
+    var g = porProd[k];
+    var fat = _pfatQtdFaturadaItem(pedido, g.it.prodId, g.it.prodCodigo);
+    totalFaturado += fat;
+    var cx = g.cx;
+    if (!cx) {
+      var prod = _comColecao('produtos').find(function(x){ return x.id === g.it.prodId; });
+      cx = Number(prod && prod.quant) || 0;
+    }
+    var sobra = g.pedido - fat;
+    if (sobra > 0.0001 && !(fat > 0 && sobra < cx - 0.0001)) completo = false;
   });
   if (totalFaturado <= 0) return;
-  pedido.status = (totalFaturado >= totalPedido - 0.0001) ? 'Faturado' : 'Faturado Parcial';
+  pedido.status = completo ? 'Faturado' : 'Faturado Parcial';
 }
 function pedAbrirFaturamento(id) {
   _pfatPedidoId = id;
