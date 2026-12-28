@@ -45905,7 +45905,17 @@ function renderComissoes() {
   document.getElementById('com-kpi-recebido').textContent = _finMoeda(totalRecebido);
   totalDev = Math.round(totalDev * 100) / 100;
   var elDev = document.getElementById('com-kpi-dev');
-  if (elDev) elDev.textContent = totalDev > 0 ? 'Devolu\u00e7\u00e3o \u2212 ' + _finMoeda(totalDev) : '';
+  if (elDev) {
+    // Com relatorio importado no periodo: devolucao TOTAL do pagamento, separando NFs do periodo e anteriores.
+    // Nao muda com a busca nem com o status. Sem relatorio: soma das devolucoes das NFs listadas.
+    var rel = _comDevolucaoRelatorios(deIso, ateIso, fornFiltro);
+    var linhaDev = function (v) { return v > 0 ? 'Devolu\u00e7\u00e3o \u2212 ' + _finMoeda(v) : ''; };
+    if (rel && rel.total > 0) {
+      elDev.innerHTML = linhaDev(rel.total)
+        + '<div style="color:#cbd5e1;font-weight:500">Destas NFs: ' + _finMoeda(rel.destas) + '</div>'
+        + '<div style="color:#cbd5e1;font-weight:500">De per\u00edodos anteriores: ' + _finMoeda(rel.anteriores) + '</div>';
+    } else elDev.textContent = linhaDev(totalDev);
+  }
   totalDif = Math.round(totalDif * 100) / 100;
   var difPct = totalComDif ? totalDif / totalComDif * 100 : 0;
   var elDif = document.getElementById('com-kpi-dif'), elDifP = document.getElementById('com-kpi-dif-pct');
@@ -45980,6 +45990,29 @@ function _comDevolucaoDaNF(d) {
     if (dev > 0) tot += dev;
   });
   return Math.round(tot * 100) / 100;
+}
+// Devolucao total dos relatorios importados cujo periodo cai no filtro (pelo meio do periodo do relatorio)
+function _comDevolucaoRelatorios(deIso, ateIso, fornId) {
+  if (!deIso || !ateIso) return null;
+  var rels = (_cpiRelatorios || []).filter(function (r) {
+    if (fornId && r.fornecedorId !== fornId) return false;
+    var meio = new Date((Date.parse(r.periodoDe) + Date.parse(r.periodoAte)) / 2);
+    if (isNaN(meio)) return false;
+    var iso = meio.toISOString().slice(0, 10);
+    return iso >= deIso && iso <= ateIso;
+  });
+  if (!rels.length) return null;
+  var doPeriodo = {};
+  _finListaComissoes(deIso, ateIso, fornId, '').forEach(function (g) {
+    g.faturasDetalhe.forEach(function (d) { doPeriodo[d.pedidoId + '|' + d.faturaId] = true; });
+  });
+  var total = 0, destas = 0;
+  rels.forEach(function (r) {
+    total += Number(r.devolucoes) || 0;
+    (r.nfs || []).forEach(function (n) { if (n && doPeriodo[n.pedidoId + '|' + n.faturaId]) destas += Number(n.devolucao) || 0; });
+  });
+  total = Math.round(total * 100) / 100; destas = Math.round(destas * 100) / 100;
+  return { total: total, destas: destas, anteriores: Math.round((total - destas) * 100) / 100 };
 }
 // Ordenar a lista clicando no titulo da coluna (1o clique: crescente ▲, 2o: decrescente ▼)
 var _comOrd = { col: 'data', dir: 'desc', manual: false };   // sem seta ate o usuario clicar (igual a Pedidos)
