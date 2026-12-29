@@ -10281,12 +10281,14 @@ var _PAGINA_CHAVE = [
   [/^page-comissoes-list$/, 'comissoes'],
   [/^page-(usuario-|grupo-)/, 'usuarios']
 ];
-// Telas liberadas pessoa a pessoa: nem Diretor nem Assistente entram sem a caixinha "Ver" marcada (so o administrador)
+// Telas liberadas pessoa a pessoa: so entra quem tiver a PROPRIA caixinha "Ver" marcada (ou for o administrador do cadastro).
+// Atencao: no banco, app_admin() tambem e verdadeiro para Diretor/Assistente e o administrador le as permissoes de todos,
+// por isso estas telas nao usam _appEhAdmin e sim as linhas do proprio usuario (ver _appCarregarPermissoes).
 var _PAGINAS_SO_MARCADOS = ['page-comissoes-list'];
 function _appPaginaPermitida(pageId) {
-  if (_appPermVer === null || _appEhAdmin) return true;
+  if (_appPermVer === null) return true;
   if (_PAGINAS_SO_MARCADOS.indexOf(pageId) !== -1) return !!_appPermVer.comissoes;
-  if (_appGrupoTotal()) return true;
+  if (_appEhAdmin || _appGrupoTotal()) return true;
   for (var i = 0; i < _PAGINA_CHAVE.length; i++) {
     if (_PAGINA_CHAVE[i][0].test(pageId)) return !!_appPermVer[_PAGINA_CHAVE[i][1]];
   }
@@ -10353,9 +10355,9 @@ function _appAplicarMenuPermissoes() {
   function pid(el) { var m = /showPage\('([^']+)'/.exec(el.getAttribute('onclick') || ''); return m ? m[1] : null; }
   document.querySelectorAll('.sb-flyout a, .sb-flyout .fly-col').forEach(function (el) { el.style.display = ''; });
   itens.forEach(function (it) { it.style.display = ''; });
-  if (_appPermVer === null || _appEhAdmin) return;
-  if (_appGrupoTotal()) {
-    // Diretor e Assistente veem tudo, menos o que e liberado pessoa a pessoa
+  if (_appPermVer === null) return;
+  if (_appEhAdmin || _appGrupoTotal()) {
+    // Administrador, Diretor e Assistente veem tudo, menos o que e liberado pessoa a pessoa
     document.querySelectorAll('.sb-flyout a').forEach(function (a) {
       var p = pid(a); if (p && _PAGINAS_SO_MARCADOS.indexOf(p) !== -1 && !_appPaginaPermitida(p)) a.style.display = 'none';
     });
@@ -10415,7 +10417,18 @@ function _appCarregarPermissoes() {
       SB.from('usuario_permissoes').select('pagina_chave,pode_ver,pode_incluir,pode_alterar,pode_excluir'),
       SB.from('usuario_menu_oculto').select('usuario_id_legado,pagina_chave').then(function (x) { return x; }, function () { return { error: true }; }),
       SB.from('usuario_permissoes_extra').select('usuario_id_legado,chave,permitido').then(function (x) { return x; }, function () { return { error: true }; }),
-      SB.rpc('fornecedores_encerrados').then(function (x) { return x; }, function () { return { error: true }; })
+      SB.rpc('fornecedores_encerrados').then(function (x) { return x; }, function () { return { error: true }; }),
+      // a propria permissao de Comissoes (o administrador le a de todo mundo, entao filtra pelo proprio usuario)
+      SB.rpc('app_uid').then(function (u) {
+        if (u.error || !u.data) return { error: true };
+        return Promise.all([
+          SB.from('usuario_permissoes').select('pode_ver').eq('usuario_id', u.data).eq('pagina_chave', 'comissoes'),
+          SB.from('usuarios').select('eh_admin').eq('id', u.data)
+        ]).then(function (x) {
+          if (x[0].error || x[1].error) return { error: true };
+          return { ver: !!(x[1].data || []).some(function (l) { return l.eh_admin; }) || !!(x[0].data || []).some(function (l) { return l.pode_ver; }) };
+        });
+      }).then(function (x) { return x; }, function () { return { error: true }; })
     ]).then(function (r) {
       if (r[0].error || r[1].error) { console.warn('Permissões não carregadas:', r[0].error || r[1].error); _appPermFimCarga(); return; }
       _appEhAdmin = r[0].data === true;
@@ -10425,6 +10438,8 @@ function _appCarregarPermissoes() {
         if (x.pode_ver) o[x.pagina_chave] = true;
         acoes[x.pagina_chave] = { ver: !!x.pode_ver, incluir: !!x.pode_incluir, alterar: !!x.pode_alterar, excluir: !!x.pode_excluir };
       });
+      // Comissoes: vale so a linha do proprio usuario; se nao deu para ler, fica fechado
+      o.comissoes = !!(r[5] && !r[5].error && r[5].ver);
       _appPermVer = o;
       _appPermAcao = acoes;
       _appPermExtra = {};
