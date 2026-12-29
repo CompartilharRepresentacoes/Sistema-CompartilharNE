@@ -7030,12 +7030,12 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
         <div id="oc-email-msg" style="font-size:12px;margin-bottom:10px;min-height:14px"></div>
         <div id="oc-preview" style="display:none">
           <div style="font-size:12px;font-weight:700;color:#272A4A;margin-bottom:8px">Ocorrências identificadas nos e-mails — revise antes de salvar</div>
-          <div style="display:grid;grid-template-columns:110px 1fr 170px 110px;gap:8px;padding:6px 4px;font-size:10.5px;font-weight:700;color:#94a3b8;text-transform:uppercase">
-            <span>NF</span><span>Descrição detectada</span><span>Tipo</span><span>Valor</span>
+          <div style="display:grid;grid-template-columns:56px 100px 1fr 170px 100px;gap:8px;padding:6px 4px;font-size:10.5px;font-weight:700;color:#94a3b8;text-transform:uppercase">
+            <span>Importar</span><span>NF</span><span>Resumo</span><span>Tipo</span><span>Valor</span>
           </div>
           <div id="oc-preview-linhas"></div>
           <div style="display:flex;justify-content:flex-end;margin-top:12px">
-            <button onclick="_ocConfirmarEmail()" style="background:#272A4A;color:#fff;border:none;border-radius:7px;padding:8px 18px;font-size:12px;font-weight:700;cursor:pointer">Confirmar e salvar tudo</button>
+            <button id="oc-btn-confirmar" onclick="_ocConfirmarEmail()" style="background:#272A4A;color:#fff;border:none;border-radius:7px;padding:8px 18px;font-size:12px;font-weight:700;cursor:pointer">Confirmar e salvar tudo</button>
           </div>
         </div>
       </div>
@@ -43445,18 +43445,20 @@ function _sugGerarExcel() {
 function getOcorrencias() { return firebaseConfigurado ? _fsGet('ocorrencias_entrega') : JSON.parse(localStorage.getItem('ocorrencias_entrega') || '[]'); }
 function setOcorrencias(data) { if (firebaseConfigurado) { _fsSet('ocorrencias_entrega', data); } else { localStorage.setItem('ocorrencias_entrega', JSON.stringify(data)); } }
 
-var OC_TIPOS = ['Avaria', 'Recusa total', 'Recusa parcial', 'Extravio', 'Atraso', 'Divergência de quantidade', 'Outro'];
+var OC_TIPOS = ['Avaria', 'Recusa total', 'Recusa parcial', 'Extravio', 'Atraso', 'Divergência de quantidade', 'Devolução', 'Qualidade', 'Outro'];
 var OC_COR = {
   'Avaria': '#DC2626', 'Recusa total': '#C2410C', 'Recusa parcial': '#C2410C',
-  'Extravio': '#991B1B', 'Atraso': '#B45309', 'Divergência de quantidade': '#0F6E56', 'Outro': '#64748B'
+  'Extravio': '#991B1B', 'Atraso': '#B45309', 'Divergência de quantidade': '#0F6E56', 'Devolução': '#C2410C', 'Qualidade': '#7C3AED', 'Outro': '#64748B'
 };
 var OC_PALAVRAS_TIPO = [
   { re: /recusa\s*total|recusou\s*(a\s*)?carga\s*inteira|devolu[cç][aã]o\s*total/i, tipo: 'Recusa total' },
   { re: /recusa\s*parcial|recusou\s*parte|devolu[cç][aã]o\s*parcial/i, tipo: 'Recusa parcial' },
-  { re: /avaria|avariad|amassad|quebrad|danificad/i, tipo: 'Avaria' },
+  { re: /devolu|devolvid|recus/i, tipo: 'Devolução' },
+  { re: /avaria|amassad|quebrad|danificad|vazamento|vazando|rasgad|molhad/i, tipo: 'Avaria' },
+  { re: /qualidade|vencid|vencimento|validade|estragad|impr[oó]pri|mofad|azed|estufad|violad|temperatura/i, tipo: 'Qualidade' },
   { re: /extravi|sumiu|n[aã]o\s*localizad/i, tipo: 'Extravio' },
-  { re: /atras|fora\s*do\s*prazo/i, tipo: 'Atraso' },
-  { re: /diverg[eê]ncia|faltando|a\s*menor|quantidade\s*incorreta/i, tipo: 'Divergência de quantidade' }
+  { re: /diverg[eê]ncia|faltando|falta\s*de\s*(produto|mercadoria|volume|caixa)|\bsobra\b|a\s*menor|quantidade\s*incorreta|invers[aã]o/i, tipo: 'Divergência de quantidade' },
+  { re: /atras|fora\s*do\s*prazo|demora|aguardando|sem\s*previs|\bfila\b|reagend/i, tipo: 'Atraso' }
 ];
 
 function _ocDetectarTipo(linha) {
@@ -43524,11 +43526,71 @@ function _ocCalcularValorProdutos(nf, produtos) {
   return total;
 }
 
+// Resumo curto da ocorrencia (frases prontas por palavra-chave, sem inteligencia artificial)
+function _ocResumir(tipo, texto, produtos) {
+  var t = String(texto || '').replace(/\s+/g, ' ').trim();
+  var r = '';
+  if (tipo === 'Recusa total') r = 'Devolução: carga recusada por inteiro.';
+  else if (tipo === 'Recusa parcial') r = 'Devolução: cliente recusou parte da carga.';
+  else if (tipo === 'Devolução') r = /recus/i.test(t) ? 'Devolução: mercadoria recusada pelo cliente.' : 'Devolução de mercadoria.';
+  else if (tipo === 'Avaria') r = /amassad/i.test(t) ? 'Avaria: mercadoria amassada.' : /vaza/i.test(t) ? 'Avaria: vazamento na mercadoria.' : /quebrad/i.test(t) ? 'Avaria: mercadoria quebrada.' : 'Avaria na mercadoria.';
+  else if (tipo === 'Qualidade') r = /vencid|vencimento|validade/i.test(t) ? 'Qualidade: problema com vencimento/validade.' : /temperatura/i.test(t) ? 'Qualidade: problema de temperatura.' : 'Problema de qualidade no produto.';
+  else if (tipo === 'Extravio') r = 'Mercadoria extraviada ou não localizada.';
+  else if (tipo === 'Divergência de quantidade') r = 'Divergência de quantidade (falta ou sobra).';
+  else if (tipo === 'Atraso') r = /aguardando|descarreg|\bfila\b/i.test(t) ? 'Veículo aguardando descarga' + (/sem\s*previs/i.test(t) ? ', sem previsão.' : '.') : 'Atraso na entrega.';
+  else {
+    var limpo = t.replace(/^(prezad[oa]s?|bom dia|boa tarde|boa noite|ol[aá])[^,.!:]{0,30}[,.!:]\s*/i, '').replace(/^informamos\s+que\s+/i, '');
+    r = limpo.length > 90 ? limpo.slice(0, 87).replace(/\s+\S*$/, '') + '...' : limpo;
+    r = r.charAt(0).toUpperCase() + r.slice(1);
+  }
+  if (produtos && produtos.length) {
+    r += ' ' + produtos.slice(0, 3).map(function(p){ return p.qtd + ' ' + p.unidade + ' cód ' + p.codigo + ' (' + p.situacao.toLowerCase() + ')'; }).join('; ') + (produtos.length > 3 ? '...' : '');
+  }
+  return r;
+}
+// Texto do e-mail para leitura (tira os codigos do arquivo .eml)
+function _ocTextoLegivel(texto, nomeMin) {
+  var t = String(texto || '');
+  if (nomeMin.indexOf('.eml') !== -1) {
+    var corpoDe = function(parte) { var k = parte.search(/\r?\n\r?\n/); return k < 0 ? '' : parte.slice(k).trim(); };
+    var i = t.search(/Content-Type:\s*text\/plain/i);
+    var parte = i >= 0 ? t.slice(i).split(/\r?\n--/)[0] : t;
+    var corpo = corpoDe(parte);
+    var utf8 = !/charset="?(iso-8859|windows-125)/i.test(parte);
+    var decodificar = function(bin) {
+      try { return new TextDecoder(utf8 ? 'utf-8' : 'windows-1252').decode(Uint8Array.from(bin, function(c){ return c.charCodeAt(0) & 255; })); }
+      catch (e) { return bin; }
+    };
+    if (/Content-Transfer-Encoding:\s*base64/i.test(parte.slice(0, parte.indexOf(corpo)))) {
+      try { corpo = decodificar(atob(corpo.replace(/\s+/g, ''))); } catch (e) {}
+    } else if (/quoted-printable/i.test(parte)) {
+      corpo = corpo.replace(/=\r?\n/g, '').replace(/(=[0-9A-F]{2})+/gi, function(seq){
+        return decodificar(seq.split('=').slice(1).map(function(h){ return String.fromCharCode(parseInt(h, 16)); }).join(''));
+      });
+    }
+    var assunto = t.match(/^Subject:\s*(.*)$/mi);
+    t = (assunto && !/=\?/.test(assunto[1]) ? assunto[1] + '\n' : '') + (corpo || t);
+  }
+  return t.replace(/\n{3,}/g, '\n\n').trim().slice(0, 4000);
+}
+// E-mail com NF mas sem palavra-chave na mesma linha: traz a NF para revisao mesmo assim
+function _ocCandidatasPorNf(texto) {
+  var corpo = String(texto || '').split(/\b(atenciosamente|cordialmente|att\.)/i)[0];
+  var re = /\bNFS?(?:-?E)?[\s.:ºo°#-]{0,5}(\d{4,9})\b/gi;
+  var vistas = {}, lista = [], m;
+  while ((m = re.exec(texto)) !== null) {
+    if (vistas[m[1]]) continue;
+    vistas[m[1]] = true;
+    lista.push({ nf: m[1], descricao: corpo.replace(/\s+/g, ' ').trim().slice(0, 300), tipo: _ocDetectarTipo(corpo), valor: '' });
+  }
+  return lista;
+}
+
 function _ocExtrairOcorrenciasDeTexto(texto) {
   var estruturado = _ocExtrairEstruturado(texto);
   if (estruturado) {
     var valorCalc = _ocCalcularValorProdutos(estruturado.nf, estruturado.produtos);
-    return [{ nf: estruturado.nf, descricao: estruturado.descricao, tipo: estruturado.tipo, valor: valorCalc > 0 ? _pedNumParaMascara(valorCalc) : '' }];
+    return [{ nf: estruturado.nf, descricao: estruturado.descricao, produtos: estruturado.produtos, tipo: estruturado.tipo, valor: valorCalc > 0 ? _pedNumParaMascara(valorCalc) : '' }];
   }
   var linhas = String(texto || '').split(/\r?\n/).map(function(l){ return l.trim(); }).filter(Boolean);
   var reNf = /\bNF[^\d]{0,15}?(\d{3,9})\b/i;
@@ -43618,7 +43680,7 @@ function renderOcorrencias() {
     doMes = data.filter(function(o){ return (o.data || '').slice(0, 7) === mesAtual; });
   }
   var avarias = doMes.filter(function(o){ return o.tipo === 'Avaria'; }).length;
-  var recusas = doMes.filter(function(o){ return o.tipo === 'Recusa total' || o.tipo === 'Recusa parcial'; }).length;
+  var recusas = doMes.filter(function(o){ return o.tipo === 'Recusa total' || o.tipo === 'Recusa parcial' || o.tipo === 'Devolução'; }).length;
   var valorTotal = doMes.reduce(function(acc, o){ return acc + (parseFloat(o.valor) || 0); }, 0);
 
   document.getElementById('oc-kpi-total').textContent = String(doMes.length);
@@ -43672,7 +43734,7 @@ function _ocSetAba(a) { _ocAba = a; renderOcorrencias(); }
 function _ocAbaDe(o) {
   var t = o.tipo || '';
   if (t === 'Avaria') return 'avarias';
-  if (t === 'Recusa total' || t === 'Recusa parcial') return 'recusas';
+  if (t === 'Recusa total' || t === 'Recusa parcial' || t === 'Devolução') return 'recusas';
   if (t === 'Extravio') return 'extravios';
   if (t === 'Atraso') return 'atrasos';
   return 'outras';
@@ -43957,12 +44019,21 @@ function _ocProcessarArquivosEmail(arquivos) {
     lidos.forEach(function(lido){
       if (lido.erro) { avisos.push('Não foi lido: ' + lido.nome + ' (' + lido.erro + ')'); return; }
       var achadas = [];
-      try { achadas = _ocExtrairOcorrenciasDeTexto(lido.texto); }
+      try {
+        achadas = _ocExtrairOcorrenciasDeTexto(lido.texto);
+        if (!achadas.length) achadas = _ocCandidatasPorNf(_ocTextoLegivel(lido.texto, lido.nome.toLowerCase()));
+      }
       catch (e) { console.warn('Erro ao identificar ocorrencias:', e); }
       if (!achadas.length) { avisos.push('Sem NF identificada: ' + lido.nome + ' (lance manualmente)'); return; }
       var idx = _ocEmails.length;
-      _ocEmails.push({ nome: lido.nome, anexos: lido.anexos, sel: lido.anexos.length === 1 ? lido.anexos[0] : null });
-      achadas.forEach(function(c){ c.emailIdx = idx; _ocCandidatasEmail.push(c); });
+      var legivel = _ocTextoLegivel(lido.texto, lido.nome.toLowerCase());
+      _ocEmails.push({ nome: lido.nome, anexos: lido.anexos, sel: lido.anexos.length === 1 ? lido.anexos[0] : null, texto: legivel });
+      achadas.forEach(function(c){
+        c.emailIdx = idx;
+        c.descricao = _ocResumir(c.tipo, c.descricao, c.produtos);
+        c.importar = c.tipo !== 'Atraso';   // demora na entrega vem desmarcada
+        _ocCandidatasEmail.push(c);
+      });
     });
     var htmlAvisos = avisos.map(function(a){ return '<div style="color:#b45309;margin-top:4px">' + _pedEsc(a) + '</div>'; }).join('');
     if (!_ocCandidatasEmail.length) {
@@ -43972,7 +44043,7 @@ function _ocProcessarArquivosEmail(arquivos) {
     }
     msg.style.color = '#15803d';
     msg.innerHTML = (arquivos.length > 1 ? arquivos.length + ' arquivos enviados · ' : '')
-      + _ocCandidatasEmail.length + ' possível(is) ocorrência(s) identificada(s). Revise antes de confirmar.' + htmlAvisos;
+      + _ocCandidatasEmail.length + ' possível(is) ocorrência(s) identificada(s). Marque o que quer importar (demora na entrega já vem desmarcada).' + htmlAvisos;
     _ocRenderPreviewEmail();
   });
 }
@@ -43997,20 +44068,42 @@ function _ocRenderPreviewEmail() {
   document.getElementById('oc-preview-linhas').innerHTML = _ocCandidatasEmail.map(function(c, i){
     var cabecalho = (i === 0 || _ocCandidatasEmail[i - 1].emailIdx !== c.emailIdx) ? _ocCabecalhoEmail(c.emailIdx) : '';
     var opcoesTipo = OC_TIPOS.map(function(t){ return '<option value="' + t + '"' + (t === c.tipo ? ' selected' : '') + '>' + t + '</option>'; }).join('');
-    return cabecalho + '<div style="display:grid;grid-template-columns:110px 1fr 170px 110px;gap:8px;padding:8px 4px;border-top:1px solid #f1f5f9;align-items:center">'
+    return cabecalho + '<div style="display:grid;grid-template-columns:56px 100px 1fr 170px 100px;gap:8px;padding:8px 4px;border-top:1px solid #f1f5f9;align-items:center">'
+      + '<span style="text-align:center"><input type="checkbox" title="Importar esta ocorrência" ' + (c.importar ? 'checked' : '') + ' onchange="_ocMarcarImportar(' + i + ',this.checked)"></span>'
       + '<input value="' + _pedEsc(c.nf) + '" oninput="_ocCandidatasEmail[' + i + '].nf=this.value" style="border:1px solid #e2e8f0;border-radius:6px;padding:5px 6px;font-size:12px;font-weight:700;color:#272A4A">'
-      + '<input value="' + _pedEsc(c.descricao) + '" oninput="_ocCandidatasEmail[' + i + '].descricao=this.value" style="border:1px solid #e2e8f0;border-radius:6px;padding:5px 6px;font-size:12px">'
-      + '<select onchange="_ocCandidatasEmail[' + i + '].tipo=this.value" style="border:1px solid #e2e8f0;border-radius:6px;padding:5px 6px;font-size:12px">' + opcoesTipo + '</select>'
+      + '<div><input value="' + _pedEsc(c.descricao) + '" title="' + _pedEsc(c.descricao) + '" oninput="_ocCandidatasEmail[' + i + '].descricao=this.value" style="width:100%;box-sizing:border-box;border:1px solid #e2e8f0;border-radius:6px;padding:5px 6px;font-size:12px">'
+      + '<a href="#" onclick="_ocVerEmail(' + i + ');return false" style="font-size:11px">' + (c.verEmail ? 'esconder e-mail' : 'ver e-mail') + '</a></div>'
+      + '<select onchange="_ocMudarTipo(' + i + ',this.value)" style="border:1px solid #e2e8f0;border-radius:6px;padding:5px 6px;font-size:12px">' + opcoesTipo + '</select>'
       + '<input placeholder="0,00" value="' + _pedEsc(c.valor) + '" oninput="_ocCandidatasEmail[' + i + '].valor=this.value;_pedMaskPreco(this)" style="border:1px solid #e2e8f0;border-radius:6px;padding:5px 6px;font-size:12px">'
-      + '</div>';
+      + '</div>'
+      + (c.verEmail ? '<div style="white-space:pre-wrap;max-height:180px;overflow:auto;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px 10px;margin-bottom:6px;font-size:11.5px;color:#475569">' + _pedEsc((_ocEmails[c.emailIdx] || {}).texto || '') + '</div>' : '');
   }).join('');
+  _ocAtualizarBotaoConfirmar();
 }
+function _ocAtualizarBotaoConfirmar() {
+  var b = document.getElementById('oc-btn-confirmar'); if (!b) return;
+  var n = _ocCandidatasEmail.filter(function(c){ return c.importar; }).length;
+  b.textContent = 'Confirmar e salvar marcadas (' + n + ')';
+  b.disabled = !n; b.style.opacity = n ? '1' : '.5';
+}
+function _ocMarcarImportar(i, v) {
+  _ocCandidatasEmail[i].importar = v; _ocCandidatasEmail[i].marcadoNaMao = true;
+  _ocAtualizarBotaoConfirmar();
+}
+function _ocMudarTipo(i, tipo) {
+  var c = _ocCandidatasEmail[i];
+  c.tipo = tipo;
+  if (!c.marcadoNaMao) c.importar = tipo !== 'Atraso';
+  _ocRenderPreviewEmail();
+}
+function _ocVerEmail(i) { _ocCandidatasEmail[i].verEmail = !_ocCandidatasEmail[i].verEmail; _ocRenderPreviewEmail(); }
 
 function _ocConfirmarEmail() {
-  if (!_ocCandidatasEmail.length) return;
+  var marcadas = _ocCandidatasEmail.filter(function(c){ return c.importar; });
+  if (!marcadas.length) return;
   var linhas = _entctrlLinhas();
   var data = getOcorrencias();
-  _ocCandidatasEmail.forEach(function(c){
+  marcadas.forEach(function(c){
     var email = _ocEmails[c.emailIdx] || { nome: '', sel: null };
     var achado = linhas.find(function(l){ return String(l.fatura.numDuplicata || '').trim() === String(c.nf).trim(); });
     data.push({
@@ -44035,7 +44128,7 @@ function _ocConfirmarEmail() {
   _ocEmails = [];
   document.getElementById('oc-preview').style.display = 'none';
   document.getElementById('oc-email-msg').style.color = '#15803d';
-  document.getElementById('oc-email-msg').textContent = 'Ocorrências salvas com sucesso!';
+  document.getElementById('oc-email-msg').textContent = marcadas.length + ' ocorrência(s) salva(s) com sucesso!';
   document.getElementById('oc-email-arquivo').value = '';
   renderOcorrencias();
 }
