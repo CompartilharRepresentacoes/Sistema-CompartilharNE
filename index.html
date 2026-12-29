@@ -399,7 +399,10 @@
     #page-comissoes-list #com-kpis .cm-l { font-size:10px; letter-spacing:.08em; text-transform:uppercase; font-weight:700; color:#ffffff; margin-bottom:4px; }
     #page-comissoes-list #com-kpis .cm-v { font-size:22px; font-weight:800; color:#ffffff; white-space:nowrap; }
     #page-comissoes-list #com-kpis .cm-s { font-size:11px; font-weight:600; color:#cbd5e1; margin-top:1px; white-space:nowrap; min-height:14px; }
-    #page-comissoes-list #com-kpis .com-dev-sub { color:#cbd5e1; font-weight:500; }
+    #page-comissoes-list #com-kpis .com-dev-tip { position:relative; display:inline-block; cursor:help; outline:none; }
+    #page-comissoes-list #com-kpis .com-dev-tip svg { display:inline-block; }
+    #page-comissoes-list #com-kpis .com-dev-box { display:none; position:absolute; left:0; bottom:calc(100% + 4px); background:#fff; color:#1e293b; border-radius:8px; padding:6px 10px; font-size:11px; font-weight:600; line-height:1.5; white-space:nowrap; box-shadow:0 6px 20px rgba(20,35,80,.3); z-index:5; }
+    #page-comissoes-list #com-kpis .com-dev-tip:hover .com-dev-box, #page-comissoes-list #com-kpis .com-dev-tip:focus .com-dev-box { display:block; }
     #page-comissoes-list #com-kpis .cm-v.cm-r { color:#fca5a5; }
     #page-comissoes-list #com-kpis .cm-v.cm-g { color:#86efac; }
     @media (max-width:900px) { #page-comissoes-list #com-abas { overflow-x:auto; } #page-comissoes-list #com-kpis { grid-template-columns:1fr 1fr; } #page-comissoes-list #com-kpis .cm-c:nth-child(odd) { border-left:0; } #page-comissoes-list #com-kpis .cm-c:nth-child(even) { border-left:1px solid rgba(255,255,255,.2); } #page-comissoes-list #com-kpis .cm-c:nth-child(n+3) { border-top:1px solid rgba(255,255,255,.2); } #page-comissoes-list #com-kpis .cm-c:nth-child(5) { grid-column:1/-1; border-left:0; } }
@@ -45912,9 +45915,10 @@ function renderComissoes() {
     var rel = _comDevolucaoRelatorios(deIso, ateIso, fornFiltro);
     var linhaDev = function (v) { return v > 0 ? 'Devolu\u00e7\u00e3o \u2212 ' + _finMoeda(v) : ''; };
     if (rel && rel.total > 0) {
-      elDev.innerHTML = linhaDev(rel.total)
-        + '<div class="com-dev-sub">Destas NFs: ' + _finMoeda(rel.destas) + '</div>'
-        + '<div class="com-dev-sub">De per\u00edodos anteriores: ' + _finMoeda(rel.anteriores) + '</div>';
+      // so o total no cartao; a divisao aparece ao passar o mouse (ou tocar), para os cartoes nao crescerem
+      elDev.innerHTML = '<span class="com-dev-tip" tabindex="0">' + linhaDev(rel.total)
+        + ' <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>'
+        + '<span class="com-dev-box">Destas NFs: ' + _finMoeda(rel.destas) + '<br>De per\u00edodos anteriores: ' + _finMoeda(rel.anteriores) + '</span></span>';
     } else elDev.textContent = linhaDev(totalDev);
   }
   totalDif = Math.round(totalDif * 100) / 100;
