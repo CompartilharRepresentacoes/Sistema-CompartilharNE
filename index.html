@@ -7900,8 +7900,8 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
   <div style="background:#fff;border-radius:12px;width:100%;max-width:420px;box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden">
     <div style="background:linear-gradient(90deg,#D82621,#DE7926) bottom/100% 3px no-repeat,linear-gradient(135deg,#272A4A,#3d4180);padding:14px 18px;display:flex;align-items:center;gap:10px">
       <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:700;color:#fff">Importar relatório de comissão (PDF)</div>
-        <div style="font-size:10.5px;color:rgba(255,255,255,.6)">Escolha a fábrica e envie o PDF</div>
+        <div style="font-size:13px;font-weight:700;color:#fff">Importar relatório de comissão</div>
+        <div style="font-size:10.5px;color:rgba(255,255,255,.6)">Escolha a fábrica e envie o PDF (São Vicente: Excel)</div>
       </div>
       <button onclick="_cpiFecharModalForn()" style="background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:13px;flex-shrink:0">&times;</button>
     </div>
@@ -7911,19 +7911,19 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
         <select id="cpi-forn-select" style="border:1px solid #e2e8f0;border-radius:7px;padding:8px 10px;font-size:12.5px;width:100%;background:#f8fafc;color:#1e293b;outline:none"><option value="">Selecione...</option></select>
       </div>
       <div id="cpi-forn-erro" style="display:none;font-size:11px;color:#D82621;margin-bottom:10px"></div>
-      <input type="file" id="cpi-pdf-file" accept="application/pdf" style="display:none" onchange="_cpiProcessarArquivo(this)">
+      <input type="file" id="cpi-pdf-file" accept="application/pdf,.pdf,.xlsx,.xls" style="display:none" onchange="_cpiProcessarArquivo(this)">
       <div id="cpi-dropzone" onclick="_cpiEscolherFornecedor()"
         ondragover="_cpiDragOver(event)" ondragenter="_cpiDragOver(event)"
         ondragleave="_cpiDragLeave(event)" ondrop="_cpiDrop(event)"
         style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1.5px dashed #cbd5e1;border-radius:9px;padding:20px 16px;cursor:pointer;color:#64748b;font-size:12px;font-weight:600;text-align:center;transition:background .15s,border-color .15s">
         <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-icon="backup" style="color:#DE7926;font-size:20px"><path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.75 3.75 0 0 1 18.5 18z"/><path d="M12 16.5V11M9.5 13.5 12 11l2.5 2.5"/></svg>
-        <span>Arraste o PDF aqui ou clique para selecionar</span>
-        <span style="font-size:10px;color:#94a3b8;font-weight:400">Relatório de comissão da fábrica (um arquivo PDF)</span>
+        <span>Arraste o PDF ou Excel aqui ou clique para selecionar</span>
+        <span style="font-size:10px;color:#94a3b8;font-weight:400">Relatório de comissão da fábrica (um arquivo PDF ou Excel)</span>
       </div>
       <div style="margin-top:12px">
         <button onclick="_cpiFecharModalForn()" style="background:#f1f5f9;color:#475569;border:none;border-radius:7px;padding:9px 16px;font-size:12px;font-weight:600;cursor:pointer">Cancelar</button>
       </div>
-      <div id="cpi-loading" style="display:none;padding:14px 0 0;text-align:center;color:#64748b;font-size:12px">Lendo o PDF e comparando com o sistema...</div>
+      <div id="cpi-loading" style="display:none;padding:14px 0 0;text-align:center;color:#64748b;font-size:12px">Lendo o relatório e comparando com o sistema...</div>
     </div>
   </div>
 </div>
@@ -46469,6 +46469,8 @@ function _comRenderNF(d) {
           return '<div style="display:grid;grid-template-columns:90px 1fr 70px 100px 100px;gap:8px;font-size:11.5px;padding:5px 0;border-bottom:1px solid #eef2f7"><span>'+_pedEsc(it.prodCodigo||'\u2014')+'</span><span>'+_pedEsc(it.prodNome||'')+'</span><span style="text-align:right">'+q+'</span><span style="text-align:right">'+_finMoeda(pr)+'</span><span style="text-align:right">'+_finMoeda(Math.round(q*pr*100)/100)+'</span></div>';
         }).join('')
     : '<div style="font-size:11.5px;color:#94a3b8;padding:4px 0">Sem itens lan\u00e7ados nesta NF.</div>';
+  var pdDif = _comPagoDif(d);
+  var menosHtml = (pdDif && pdDif.dif < -0.05) ? '<div style="font-size:9.5px;color:#dc2626;font-weight:700;margin-top:2px;white-space:nowrap">Pago a menos</div>' : '';
   return '<div class="com-nf-wrap"><div class="com-nf-row com-nf-grid">'
     + '<div style="font-weight:700;color:#272A4A;cursor:pointer" title="Ver produtos desta NF" onclick="_comToggleNF(this)"><span class="com-seta">\u25b8</span> '+(d.numDuplicata||'\u2014')+'<div style="font-size:9.5px;color:#94a3b8;font-weight:600">'+(d.numPedido?'Ped. '+d.numPedido:'')+'</div>'+(devNF > 0 ? '<div style="font-size:9.5px;color:#dc2626;font-weight:700;margin-top:1px;white-space:nowrap">Devolu\u00e7\u00e3o \u2212 '+_finMoeda(devNF)+'</div>' : '')+'</div>'
     + '<div>'+(d.clienteNome||'\u2014')+(!document.getElementById('com-fornecedor').value ? '<div style="font-size:10px;color:#64748b">'+(d.fornecedorNome||'')+'</div>' : '')+'</div>'
@@ -46477,7 +46479,7 @@ function _comRenderNF(d) {
     + '<div style="font-weight:700">'+_finMoeda(d.comissao)+'</div>'
     + '<div>'+vlrPagoHtml+'</div>'
     + '<div>'+difHtml+'</div>'
-    + '<div>'+_finStatusBadge(d.status)+'</div>'
+    + '<div>'+_finStatusBadge(d.status)+menosHtml+'</div>'
     + '<div>'+acao+'</div>'
     + '</div><div class="com-nf-itens" style="display:none;padding:6px 14px 10px 36px;background:#f8fafc;border-bottom:1px solid #f1f5f9">'+(pctAplicadoHtml ? '<div style="font-size:11px;color:#475569;padding:2px 0 6px">'+pctAplicadoHtml+'</div>' : '')+itensHtml+'</div></div>';
 }
@@ -46596,9 +46598,9 @@ function _cpiDrop(ev) {
   var erro = document.getElementById('cpi-forn-erro');
   var arqs = ev.dataTransfer && ev.dataTransfer.files ? ev.dataTransfer.files : [];
   function aviso(t) { if (erro) { erro.textContent = t; erro.style.display = 'block'; } }
-  if (!sel || !sel.value) { aviso('Selecione a fábrica antes de enviar o PDF.'); return; }
-  if (arqs.length !== 1) { aviso('Envie um arquivo PDF de cada vez.'); return; }
-  if (!/\.pdf$/i.test(arqs[0].name || '')) { aviso('O arquivo precisa ser um PDF.'); return; }
+  if (!sel || !sel.value) { aviso('Selecione a fábrica antes de enviar o arquivo.'); return; }
+  if (arqs.length !== 1) { aviso('Envie um arquivo de cada vez.'); return; }
+  if (!/\.(pdf|xlsx|xls)$/i.test(arqs[0].name || '')) { aviso('O arquivo precisa ser um PDF ou Excel.'); return; }
   if (erro) erro.style.display = 'none';
   _cpiProcessarArquivo({ files: [arqs[0]], value: '' });
 }
@@ -46607,7 +46609,7 @@ function _cpiEscolherFornecedor() {
   var fornId = sel ? sel.value : '';
   var erro = document.getElementById('cpi-forn-erro');
   if (!fornId) {
-    if (erro) { erro.textContent = 'Selecione a fábrica antes de enviar o PDF.'; erro.style.display = 'block'; }
+    if (erro) { erro.textContent = 'Selecione a fábrica antes de enviar o arquivo.'; erro.style.display = 'block'; }
     return;
   }
   if (erro) erro.style.display = 'none';
@@ -46690,8 +46692,9 @@ function _cpiProcessarArquivo(input) {
   var file = input.files[0]; if (!file) return;
   var sel = document.getElementById('cpi-forn-select');
   var fornId = sel ? sel.value : '';
-  if (!fornId) { alert('Selecione a fábrica antes de escolher o PDF.'); input.value = ''; return; }
+  if (!fornId) { alert('Selecione a fábrica antes de escolher o arquivo.'); input.value = ''; return; }
   _cpiFornecedorEscolhido = getFornecedores().find(function (f) { return f.id === fornId; });
+  if (/\.(xlsx|xls)$/i.test(file.name || '')) { _cpiProcessarExcel(file, fornId); input.value = ''; return; }
   var lib = _getPdfjsLib();
   if (!lib) { alert('PDF.js indisponível — recarregue a página e tente novamente.'); input.value = ''; return; }
   var loading = document.getElementById('cpi-loading');
@@ -46733,6 +46736,84 @@ function _cpiProcessarArquivo(input) {
   };
   reader.readAsArrayBuffer(file);
   input.value = '';
+}
+// ── Relatorio de comissao em Excel (Sao Vicente): abas VENDA, DEVOLUCAO e VISAO GERAL, uma linha por produto ──
+// Devolve o mesmo formato de _cpiParsearRelatorio. A NF das devolucoes e a nota DE DEVOLUCAO (nao a da venda),
+// por isso elas entram so no total do relatorio, sem ligar a uma NF do sistema.
+function _cpiXlsNorm(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim(); }
+function _cpiParsearExcelSaoVicente(wb) {
+  function aba(re) {
+    var n = wb.SheetNames.filter(function (x) { return re.test(_cpiXlsNorm(x)); })[0];
+    return n ? XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }) : null;
+  }
+  function itens(linhas) {
+    if (!linhas || !linhas.length) return null;
+    var h = linhas[0].map(_cpiXlsNorm);
+    var col = function (re) { for (var i = 0; i < h.length; i++) if (re.test(h[i])) return i; return -1; };
+    var iNf = col(/^NOTA_?\s?FISCAL/), iVal = col(/^VALOR TOTAL/), iCom = col(/^COMISS/), iCli = col(/^NOME_CLIENTE/), iData = col(/^DATA/);
+    if (iNf < 0 || iVal < 0) return null;
+    return { semComissao: iCom < 0, linhas: linhas.slice(1).filter(function (r) { return String(r[iNf]).trim() !== ''; }).map(function (r) {
+      var d = typeof r[iData] === 'number' ? XLSX.SSF.parse_date_code(r[iData]) : null;
+      var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+      return { nf: String(r[iNf]).trim(), valor: Number(r[iVal]) || 0, comissao: iCom < 0 ? 0 : (Number(r[iCom]) || 0),
+        cliente: iCli < 0 ? '' : String(r[iCli]).trim(), data: d ? p2(d.d) + '/' + p2(d.m) + '/' + d.y : String(r[iData] || '') };
+    }) };
+  }
+  var v = itens(aba(/VENDA/)), dv = itens(aba(/DEVOLU/));
+  if (!v || !v.linhas.length) return { erro: 'Não encontrei a aba VENDA com as colunas NOTA_FISCAL e Valor Total. Confira se é o relatório de comissão da São Vicente.' };
+  if (v.semComissao || (dv && dv.semComissao)) return { erro: 'Esta planilha não traz a coluna Comissão. Peça à fábrica a versão com a comissão por item.' };
+
+  var porNf = {}, ordem = [], meses = {};
+  v.linhas.forEach(function (l) {
+    if (!porNf[l.nf]) { porNf[l.nf] = { nf: l.nf, data: l.data, pedido: '', cliente: l.cliente, valorProduto: 0, comissao: 0 }; ordem.push(l.nf); }
+    porNf[l.nf].valorProduto += l.valor; porNf[l.nf].comissao += l.comissao;
+    var ym = l.data.slice(6, 10) + '-' + l.data.slice(3, 5);
+    if (/^\d{4}-\d{2}$/.test(ym)) meses[ym] = (meses[ym] || 0) + 1;
+  });
+  var vendas = ordem.map(function (k) { var x = porNf[k]; x.valorProduto = _n2(x.valorProduto); x.comissao = _n2(x.comissao); return x; });
+
+  // A planilha nao informa o periodo: usa o mes das vendas, do dia 1 ao ultimo dia
+  var mes = Object.keys(meses).sort(function (a, b) { return meses[b] - meses[a]; })[0];
+  var periodo = null;
+  if (mes) {
+    var ano = +mes.slice(0, 4), m = +mes.slice(5, 7), fim = new Date(ano, m, 0).getDate();
+    periodo = { de: '01/' + mes.slice(5, 7) + '/' + ano, ate: fim + '/' + mes.slice(5, 7) + '/' + ano };
+  }
+
+  var comVendas = _n2(v.linhas.reduce(function (s, l) { return s + l.comissao; }, 0));
+  var comDev = _n2(Math.abs((dv ? dv.linhas : []).reduce(function (s, l) { return s + l.comissao; }, 0)));
+  // IR da aba VISAO GERAL (normalmente vazio)
+  var ir = 0, geral = aba(/GERAL/) || [];
+  geral.forEach(function (r, i) {
+    r.forEach(function (c, j) {
+      if (/\bIR\b/.test(_cpiXlsNorm(c)) && geral[i + 1]) ir = Math.abs(Number(geral[i + 1][j]) || 0);
+    });
+  });
+  return { periodo: periodo, vendas: vendas, devolucoes: [], origem: 'excel',
+    demonstrativo: { comissao: comVendas, devolucao: comDev, debitos: 0, creditos: 0, impostos: _n2(ir), liquido: _n2(comVendas - comDev - ir) } };
+}
+function _cpiProcessarExcel(file, fornId) {
+  var forn = _cpiFornecedorEscolhido;
+  if (!/VICENTE/.test(_cpiXlsNorm((forn && (forn.nome_fantasia || forn.razao_social)) || ''))) {
+    alert('Por enquanto a importação em Excel é só do relatório da São Vicente. Para as outras fábricas, envie o PDF.'); return;
+  }
+  var loading = document.getElementById('cpi-loading');
+  if (loading) loading.style.display = 'block';
+  var fim = function (msg) { if (loading) loading.style.display = 'none'; if (msg) alert(msg); };
+  var reader = new FileReader();
+  reader.onload = function (e) {
+    var comparacao;
+    try {
+      var parse = _cpiParsearExcelSaoVicente(XLSX.read(new Uint8Array(e.target.result), { type: 'array' }));
+      if (parse.erro) { fim(parse.erro); return; }
+      comparacao = _cpiCompararComSistema(fornId, parse);
+    } catch (err) { fim('Não foi possível ler esta planilha.'); return; }
+    fim();
+    _cpiFecharModalForn();
+    _cpiRenderResultado(comparacao);
+  };
+  reader.onerror = function () { fim('Não foi possível abrir este arquivo.'); };
+  reader.readAsArrayBuffer(file);
 }
 // Monta, p/ cada NF normalizada (_pfatNormNumNF, ignora sufixo apos o '-' e zeros
 // a esquerda) que aparece no sistema e/ou no PDF, a comparacao entre o que o
@@ -46835,6 +46916,7 @@ function _cpiCompararComSistema(fornecedorId, parseResult) {
 
   var comparacao = {
     periodo: parseResult.periodo,
+    origem: parseResult.origem || 'pdf',
     periodoDeIso: deIso,
     periodoAteIso: ateIso,
     demonstrativo: parseResult.demonstrativo || null,
@@ -46851,13 +46933,13 @@ function _cpiCompararComSistema(fornecedorId, parseResult) {
   _cpiUltimaComparacao = comparacao;
   return comparacao;
 }
-function _cpiStatusBadge(status) {
+function _cpiStatusBadge(status, excel) {
   if (status === 'bate') return '<span class="com-badge recebido">&#9679; Bate</span>';
   if (status === 'pago_a_menos') return '<span class="com-badge aVencer">&#9679; Pago a menos</span>';
   if (status === 'pago_a_mais') return '<span class="com-badge vencido">&#9679; Pago a mais</span>';
   if (status === 'cancelada') return '<span class="com-badge vencido">&#9679; Cancelada no sistema</span>';
   if (status === 'so_devolucao') return '<span class="com-badge" style="background:#f1f5f9;color:#64748b">&#9679; S&oacute; devolu&ccedil;&atilde;o</span>';
-  if (status === 'nf_nao_no_pdf') return '<span class="com-badge" style="background:#f1f5f9;color:#64748b">&#9679; NF n&atilde;o no PDF</span>';
+  if (status === 'nf_nao_no_pdf') return '<span class="com-badge" style="background:#f1f5f9;color:#64748b">&#9679; NF n&atilde;o no ' + (excel ? 'relat&oacute;rio' : 'PDF') + '</span>';
   return '<span class="com-badge" style="background:#f1f5f9;color:#64748b">&#9679; NF n&atilde;o no sistema</span>';
 }
 function _cpiRenderResultado(comparacao) {
@@ -46886,7 +46968,7 @@ function _cpiRenderResultado(comparacao) {
         + '<div class="cpi-c-sist">' + _finMoeda(l.comissaoSistema) + '</div>'
         + '<div class="cpi-c-pdfv">' + _finMoeda(l.comissaoPdf) + '</div>'
         + '<div class="cpi-c-dif" style="font-weight:700;color:' + corDif + '">' + _finMoeda(l.diferenca) + '</div>'
-        + '<div class="cpi-c-status">' + _cpiStatusBadge(l.status) + '</div>'
+        + '<div class="cpi-c-status">' + _cpiStatusBadge(l.status, comparacao.origem === 'excel') + '</div>'
         + '</div>';
     }).join('') : '<div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">Nenhuma NF encontrada para comparar.</div>';
   }
@@ -46895,7 +46977,7 @@ function _cpiRenderResultado(comparacao) {
   var avisoEl = document.getElementById('cpi-res-aviso');
   if (avisoEl) {
     if (comparacao.qtdDivergencias > 0) {
-      avisoEl.innerHTML = comparacao.qtdDivergencias + ' NF(s) com diferença entre o sistema e o PDF. O valor gravado será o do PDF, o que a fábrica pagou.';
+      avisoEl.innerHTML = comparacao.qtdDivergencias + ' NF(s) com diferença entre o sistema e o relatório. O valor gravado será o do relatório, o que a fábrica pagou.';
       avisoEl.style.display = 'block';
     } else { avisoEl.style.display = 'none'; }
   }
@@ -46909,7 +46991,7 @@ function _cpiRenderResultado(comparacao) {
       var lin = function (rot, v) { return '<div style="display:flex;justify-content:space-between;padding:3px 0"><span style="color:#64748b">' + rot + '</span><span>' + _finMoeda(v || 0) + '</span></div>'; };
       resEl.innerHTML = lin('Comissão das vendas', dm.comissao) + lin('(-) Devoluções', dm.devolucao) + lin('(-) Débitos', dm.debitos)
         + (dm.creditos ? lin('(+) Créditos', dm.creditos) : '') + lin('(-) Impostos', dm.impostos)
-        + '<div style="display:flex;justify-content:space-between;border-top:1px solid #e5e7eb;margin-top:5px;padding-top:7px;font-weight:700;color:#272A4A"><span>Líquido a receber' + (confere ? ' (confere com o PDF)' : '') + '</span><span>' + _finMoeda(dm.liquido) + '</span></div>'
+        + '<div style="display:flex;justify-content:space-between;border-top:1px solid #e5e7eb;margin-top:5px;padding-top:7px;font-weight:700;color:#272A4A"><span>Líquido a receber' + (confere && comparacao.origem !== 'excel' ? ' (confere com o PDF)' : '') + '</span><span>' + _finMoeda(dm.liquido) + '</span></div>'
         + (confere ? '' : '<div style="color:#b45309;font-size:11px;padding-top:4px">A conta das linhas acima não fecha com o líquido do PDF (' + _finMoeda(conta) + '). Confira o relatório.</div>')
         + '<div style="font-size:11px;color:#94a3b8;padding-top:4px">Devoluções, débitos e impostos ficam guardados no registro do relatório (botão Comissões importadas), não em cada NF.</div>';
       resEl.style.display = 'block';
