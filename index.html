@@ -374,9 +374,12 @@
     #page-comissoes-list #com-abas { background:transparent; box-shadow:none; padding:0; gap:6px; margin:0 0 12px 2px; }
     #page-comissoes-list #com-abas .ng-aba { flex:0 0 auto; padding:4px 12px; border-radius:999px; background:rgba(255,255,255,.55); font-size:11px; font-weight:600; letter-spacing:0; text-transform:none; }
     #page-comissoes-list #com-abas .ng-aba.ng-aba-on { background:#fff; color:#272A4A; box-shadow:0 1px 4px rgba(20,35,80,.15); font-weight:700; }
-    #page-comissoes-list #com-barra-busca { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 12px 2px; }
-    #page-comissoes-list #com-barra-busca #com-abas { margin:0; }
-    #page-comissoes-list #com-busca { width:250px; max-width:100%; border:1px solid #cbd5e1; border-radius:999px; padding:6px 14px; font-size:12px; background:#fff; color:#1e293b; outline:none; }
+    #page-comissoes-list .com-filtros-linha2 { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; padding-top:10px; border-top:1px solid #eef2f7; }
+    #page-comissoes-list .com-filtros-linha2 #com-abas { margin:0; }
+    #page-comissoes-list .com-filtros-linha2 #com-abas .ng-aba { background:#eef2f9; box-shadow:none; }
+    #page-comissoes-list .com-filtros-linha2 #com-abas .ng-aba.ng-aba-on { background:#272A4A; color:#fff; }
+    #page-comissoes-list .com-filtros-linha2 #com-abas .ng-aba.ng-aba-on em { background:rgba(255,255,255,.22); color:#fff; }
+    #page-comissoes-list #com-busca { flex:1 1 220px; min-width:200px; max-width:100%; border:1px solid #cbd5e1; border-radius:999px; padding:6px 14px; font-size:12px; background:#fff; color:#1e293b; outline:none; }
     #page-comissoes-list #com-busca:focus { border-color:#272A4A; }
     #page-comissoes-list #com-status-btn { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:150px; border:1px solid #e2e8f0; border-radius:7px; padding:6px 8px; font-size:12px; background:#f8fafc; color:#1e293b; cursor:pointer; white-space:nowrap; }
     #page-comissoes-list #com-status-menu { position:absolute; left:0; top:100%; margin-top:4px; min-width:100%; background:#fff; border:1px solid #cbd5e1; border-radius:8px; box-shadow:0 6px 20px rgba(20,35,80,.18); padding:4px 0; z-index:50; }
@@ -7817,15 +7820,6 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
   </div>
 
   <div id="com-fab"></div>
-  <div id="com-barra-busca">
-  <input type="text" id="com-busca" placeholder="Buscar NF, cliente ou pedido" autocomplete="off" oninput="renderComissoes()">
-  <div id="com-abas">
-    <span class="ng-aba ng-aba-on" data-aba="" onclick="_comSetAba('')">Todas<em id="com-aba-n-">0</em></span>
-    <span class="ng-aba" data-aba="a_vencer" onclick="_comSetAba('a_vencer')">A vencer<em id="com-aba-n-a_vencer">0</em></span>
-    <span class="ng-aba" data-aba="vencido" onclick="_comSetAba('vencido')">Vencidas<em id="com-aba-n-vencido">0</em></span>
-    <span class="ng-aba" data-aba="recebido" onclick="_comSetAba('recebido')">Recebidas<em id="com-aba-n-recebido">0</em></span>
-  </div>
-  </div>
   <div class="com-kpi-grid" id="com-kpis">
     <div class="cm-c"><div class="cm-l">Previsto no Período</div><div class="cm-v" id="com-kpi-previsto">R$ 0,00</div></div>
     <div class="cm-c"><div class="cm-l">A Vencer</div><div class="cm-v" id="com-kpi-vencer">R$ 0,00</div></div>
@@ -7836,6 +7830,7 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
 
   <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:10px 14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(15,23,42,.04)">
     <div class="com-filtros-topo" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <input type="text" id="com-busca" placeholder="Buscar NF, cliente ou pedido" autocomplete="off" oninput="renderComissoes()">
       <span style="font-size:11px;font-weight:600;color:#64748b">Mês</span>
       <select id="com-mes" onchange="_comSelecionarMes()" style="border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none"></select>
       <span style="font-size:11px;font-weight:600;color:#64748b">Ano</span>
@@ -7854,7 +7849,15 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
             <label><input type="checkbox" value="recebido" onchange="_comMarcarStatus()"> Recebidas</label>
         </div>
       </div>
-      <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+    </div>
+    <div class="com-filtros-linha2">
+      <div id="com-abas">
+        <span class="ng-aba ng-aba-on" data-aba="" onclick="_comSetAba('')">Todas<em id="com-aba-n-">0</em></span>
+        <span class="ng-aba" data-aba="a_vencer" onclick="_comSetAba('a_vencer')">A vencer<em id="com-aba-n-a_vencer">0</em></span>
+        <span class="ng-aba" data-aba="vencido" onclick="_comSetAba('vencido')">Vencidas<em id="com-aba-n-vencido">0</em></span>
+        <span class="ng-aba" data-aba="recebido" onclick="_comSetAba('recebido')">Recebidas<em id="com-aba-n-recebido">0</em></span>
+      </div>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <button onclick="_cpiAbrirModal()" style="background:#ffffff;color:#272A4A;border:1px solid #cbd5e1;border-radius:7px;padding:6px 13px;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-icon="importar" style="font-size:10px"><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15M12 15V4M7.5 8.5 12 4l4.5 4.5"/></svg> Importar</button>
         <div style="position:relative"><button type="button" onclick="_comDocMenu(event)" style="background:#272A4A;color:#fff;border:none;border-radius:7px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-icon="documento" style="font-size:11px"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg> Gerar Documento <span style="font-size:9px">▾</span></button>
           <div id="com-doc-menu" style="display:none;position:absolute;right:0;top:100%;margin-top:6px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 6px 20px rgba(20,35,80,.18);min-width:150px;overflow:hidden;z-index:50">
