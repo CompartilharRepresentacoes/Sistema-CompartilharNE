@@ -7018,19 +7018,18 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
 
       <div id="oc-painel-email" style="display:none;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px 18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(15,23,42,.05)">
         <div style="font-size:13.5px;font-weight:700;color:#272A4A;margin-bottom:4px">Anexar e-mail da transportadora</div>
-        <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">Envie o .eml, .msg, .pdf ou .txt do e-mail. O sistema tenta identificar a NF e o tipo de ocorrência — você revisa antes de confirmar.</div>
-        <input type="file" id="oc-email-arquivo" accept=".eml,.msg,.pdf,.txt" style="display:none" onchange="_ocProcessarArquivoEmail(this)">
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">Envie um ou vários e-mails (.eml, .msg, .pdf ou .txt). O sistema tenta identificar a NF e o tipo de ocorrência — você revisa antes de confirmar.</div>
+        <input type="file" id="oc-email-arquivo" accept=".eml,.msg,.pdf,.txt" multiple style="display:none" onchange="_ocProcessarArquivoEmail(this)">
         <div id="oc-dropzone" onclick="document.getElementById('oc-email-arquivo').click()"
           ondragover="_ocEmailDragOver(event)" ondragenter="_ocEmailDragOver(event)"
           ondragleave="_ocEmailDragLeave(event)" ondrop="_ocEmailDrop(event)"
           style="border:2px dashed #cbd5e1;border-radius:10px;padding:26px;text-align:center;cursor:pointer;color:#94a3b8;font-size:12.5px;margin-bottom:14px;transition:background .15s,border-color .15s">
           <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-icon="email" style="font-size:22px;display:block;margin-bottom:8px;color:#94a3b8"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7.5 12 13.5l8.5-6"/></svg>
-          Arraste o e-mail aqui ou clique para selecionar (.eml, .msg, .pdf, .txt)
+          Arraste os e-mails aqui ou clique para selecionar (.eml, .msg, .pdf, .txt)
         </div>
         <div id="oc-email-msg" style="font-size:12px;margin-bottom:10px;min-height:14px"></div>
-        <div id="oc-email-anexos-wrap" style="display:none;margin-bottom:10px"></div>
         <div id="oc-preview" style="display:none">
-          <div style="font-size:12px;font-weight:700;color:#272A4A;margin-bottom:8px">Ocorrências identificadas no e-mail — revise antes de salvar</div>
+          <div style="font-size:12px;font-weight:700;color:#272A4A;margin-bottom:8px">Ocorrências identificadas nos e-mails — revise antes de salvar</div>
           <div style="display:grid;grid-template-columns:110px 1fr 170px 110px;gap:8px;padding:6px 4px;font-size:10.5px;font-weight:700;color:#94a3b8;text-transform:uppercase">
             <span>NF</span><span>Descrição detectada</span><span>Tipo</span><span>Valor</span>
           </div>
@@ -43787,12 +43786,13 @@ function _ocSalvarManual() {
 
 // ── Anexo de e-mail (extração best-effort, revisável antes de salvar) ──
 var _ocCandidatasEmail = [];
-var _ocNomeArquivoEmail = '';
-var _ocAnexosEncontrados = [];
-var _ocAnexoEmailSelecionado = null;
+var _ocEmails = [];          // e-mails lidos: {nome, anexos, sel}
+var _ocLeituraEmail = 0;     // descarta leitura antiga se outra comecar
 
 function _ocProcessarArquivoEmail(input) {
-  _ocProcessarArquivoEmailArquivo(input.files && input.files[0]);
+  var arquivos = Array.prototype.slice.call(input.files || []);
+  input.value = '';
+  _ocProcessarArquivosEmail(arquivos);
 }
 function _ocEmailDragOver(ev) {
   ev.preventDefault();
@@ -43807,7 +43807,7 @@ function _ocEmailDragLeave(ev) {
 function _ocEmailDrop(ev) {
   ev.preventDefault();
   _ocEmailDragLeave(ev);
-  _ocProcessarArquivoEmailArquivo(ev.dataTransfer.files && ev.dataTransfer.files[0]);
+  _ocProcessarArquivosEmail(Array.prototype.slice.call(ev.dataTransfer.files || []));
 }
 function _ocInferirMimeAnexo(fileName) {
   var ext = String(fileName || '').split('.').pop().toLowerCase();
@@ -43871,120 +43871,115 @@ function _ocExtrairAnexosEml(texto) {
   } catch (e) { console.warn('Erro ao extrair anexos do .eml:', e); }
   return anexos;
 }
-function _ocFinalizarAnexosEncontrados(lista) {
-  _ocAnexosEncontrados = lista || [];
-  _ocAnexoEmailSelecionado = _ocAnexosEncontrados.length === 1 ? _ocAnexosEncontrados[0] : null;
-  _ocRenderAnexosEmailLista();
+function _ocEscolherAnexoEmail(e, i) {
+  var email = _ocEmails[e];
+  if (!email) return;
+  email.sel = i < 0 ? null : (email.anexos[i] || null);
+  _ocRenderPreviewEmail();
 }
-function _ocEscolherAnexoEmail(i) {
-  var a = _ocAnexosEncontrados[i];
-  if (!a) return;
-  _ocAnexoEmailSelecionado = a;
-  _ocRenderAnexosEmailLista();
+// Le um arquivo e devolve {nome, texto, anexos} ou {nome, erro}
+function _ocLerArquivoEmail(file) {
+  return new Promise(function(resolve){
+    var nome = file.name;
+    var nomeMin = nome.toLowerCase();
+    function falha(erro) { resolve({ nome: nome, erro: erro }); }
+    function pronto(texto, anexos) { resolve({ nome: nome, texto: texto, anexos: anexos || [] }); }
+    var reader = new FileReader();
+    reader.onerror = function(){ falha('erro ao ler o arquivo'); };
+    if (nomeMin.indexOf('.pdf') !== -1) {
+      var lib = _getPdfjsLib();
+      if (!lib) { falha('PDF.js indisponível para ler este PDF'); return; }
+      reader.onload = function(e){
+        lib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        lib.getDocument({ data: new Uint8Array(e.target.result) }).promise.then(function(pdf){
+          var paginas = [];
+          var promessas = [];
+          for (var p = 1; p <= pdf.numPages; p++) {
+            (function(n){
+              promessas.push(pdf.getPage(n).then(function(page){
+                return page.getTextContent().then(function(content){
+                  paginas[n - 1] = content.items.map(function(it){ return it.str; }).join(' ');
+                });
+              }));
+            })(p);
+          }
+          return Promise.all(promessas).then(function(){ pronto(paginas.join('\n')); });
+        }).catch(function(){ falha('erro ao ler o PDF'); });
+      };
+      reader.readAsArrayBuffer(file);
+    } else if (nomeMin.indexOf('.msg') !== -1) {
+      if (!window.MsgReader) { falha('a leitura de .msg ainda está carregando (ou está sem internet), tente novamente'); return; }
+      reader.onload = function(e){
+        var extraido = _ocExtrairAnexosMsg(new Uint8Array(e.target.result));
+        _ocConverterAnexosMsg(extraido.anexos, function(anexos){ pronto(extraido.corpoTexto, anexos); });
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      reader.onload = function(e){
+        var texto = e.target.result;
+        pronto(texto, nomeMin.indexOf('.eml') !== -1 ? _ocExtrairAnexosEml(texto) : []);
+      };
+      reader.readAsText(file);
+    }
+  });
 }
-function _ocRemoverAnexoEmail() {
-  _ocAnexoEmailSelecionado = null;
-  _ocRenderAnexosEmailLista();
-}
-function _ocRenderAnexosEmailLista() {
-  var wrap = document.getElementById('oc-email-anexos-wrap');
-  if (!wrap) return;
-  if (!_ocAnexosEncontrados.length) { wrap.style.display = 'none'; wrap.innerHTML = ''; return; }
-  wrap.style.display = 'block';
-  var titulo = _ocAnexosEncontrados.length === 1
-    ? 'O e-mail tem 1 anexo:'
-    : 'Este e-mail tem ' + _ocAnexosEncontrados.length + ' anexos. Escolha um para anexar as ocorrencias:';
-  wrap.innerHTML = '<div style="font-size:11.5px;color:#64748b;margin-bottom:6px">' + titulo + '</div>'
-    + _ocAnexosEncontrados.map(function(a, i){
-        var sel = _ocAnexoEmailSelecionado && _ocAnexoEmailSelecionado.fileName === a.fileName && _ocAnexoEmailSelecionado.dataUrl === a.dataUrl;
-        return '<div style="display:flex;align-items:center;gap:8px;border:1px solid ' + (sel ? '#bbf7d0' : '#e2e8f0') + ';background:' + (sel ? '#f0fdf4' : '#fff') + ';border-radius:7px;padding:6px 10px;margin-bottom:6px">'
-          + '<i class="ti ti-paperclip" style="color:' + (sel ? '#15803d' : '#94a3b8') + '"></i>'
-          + '<span style="flex:1;font-size:12px;color:' + (sel ? '#15803d' : '#334155') + '">' + _pedEsc(a.fileName) + (sel ? ' \u2014 anexado as ocorrencias' : '') + '</span>'
-          + (sel
-            ? '<button onclick="_ocRemoverAnexoEmail()" title="Remover" style="background:none;border:1px solid #fecaca;border-radius:6px;width:22px;height:22px;padding:0;font-size:13px;cursor:pointer;color:#dc2626">&times;</button>'
-            : '<button onclick="_ocEscolherAnexoEmail(' + i + ')" style="background:none;border:1px solid #e2e8f0;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;color:#475569">Anexar</button>')
-          + '</div>';
-      }).join('');
-}
-function _ocProcessarArquivoEmailArquivo(file) {
+function _ocProcessarArquivosEmail(arquivos) {
   var msg = document.getElementById('oc-email-msg');
-  if (!file) return;
-  _ocNomeArquivoEmail = file.name;
-  _ocFinalizarAnexosEncontrados([]);
+  if (!arquivos.length) return;
+  var leitura = ++_ocLeituraEmail;
+  _ocEmails = [];
+  _ocCandidatasEmail = [];
+  document.getElementById('oc-preview').style.display = 'none';
   msg.style.color = '#64748b';
-  msg.textContent = 'Lendo arquivo...';
-  var nomeMin = file.name.toLowerCase();
+  msg.textContent = arquivos.length === 1 ? 'Lendo arquivo...' : 'Lendo ' + arquivos.length + ' arquivos...';
 
-  function tratarTexto(texto) {
-    _ocCandidatasEmail = _ocExtrairOcorrenciasDeTexto(texto);
+  Promise.all(arquivos.map(_ocLerArquivoEmail)).then(function(lidos){
+    if (leitura !== _ocLeituraEmail) return;
+    var avisos = [];
+    lidos.forEach(function(lido){
+      if (lido.erro) { avisos.push('Não foi lido: ' + lido.nome + ' (' + lido.erro + ')'); return; }
+      var achadas = [];
+      try { achadas = _ocExtrairOcorrenciasDeTexto(lido.texto); }
+      catch (e) { console.warn('Erro ao identificar ocorrencias:', e); }
+      if (!achadas.length) { avisos.push('Sem NF identificada: ' + lido.nome + ' (lance manualmente)'); return; }
+      var idx = _ocEmails.length;
+      _ocEmails.push({ nome: lido.nome, anexos: lido.anexos, sel: lido.anexos.length === 1 ? lido.anexos[0] : null });
+      achadas.forEach(function(c){ c.emailIdx = idx; _ocCandidatasEmail.push(c); });
+    });
+    var htmlAvisos = avisos.map(function(a){ return '<div style="color:#b45309;margin-top:4px">' + _pedEsc(a) + '</div>'; }).join('');
     if (!_ocCandidatasEmail.length) {
       msg.style.color = '#b45309';
-      msg.textContent = 'Não encontramos nenhuma ocorrência com NF identificável neste arquivo. Você pode lançar manualmente.';
-      document.getElementById('oc-preview').style.display = 'none';
+      msg.innerHTML = 'Não encontramos nenhuma ocorrência com NF identificável. Você pode lançar manualmente.' + (arquivos.length > 1 || lidos[0].erro ? htmlAvisos : '');
       return;
     }
     msg.style.color = '#15803d';
-    msg.textContent = _ocCandidatasEmail.length + ' possível(is) ocorrência(s) identificada(s). Revise antes de confirmar.';
+    msg.innerHTML = (arquivos.length > 1 ? arquivos.length + ' arquivos enviados · ' : '')
+      + _ocCandidatasEmail.length + ' possível(is) ocorrência(s) identificada(s). Revise antes de confirmar.' + htmlAvisos;
     _ocRenderPreviewEmail();
-  }
+  });
+}
 
-  if (nomeMin.indexOf('.pdf') !== -1) {
-    var lib = _getPdfjsLib();
-    if (!lib) { msg.style.color = '#dc2626'; msg.textContent = 'PDF.js indisponível para ler este PDF.'; return; }
-    var readerPdf = new FileReader();
-    readerPdf.onload = function(e){
-      lib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      lib.getDocument({ data: new Uint8Array(e.target.result) }).promise.then(function(pdf){
-        var paginas = [];
-        var promessas = [];
-        for (var p = 1; p <= pdf.numPages; p++) {
-          promessas.push(pdf.getPage(p).then(function(page){
-            return page.getTextContent().then(function(content){
-              paginas.push(content.items.map(function(it){ return it.str; }).join(' '));
-            });
-          }));
-        }
-        Promise.all(promessas).then(function(){ tratarTexto(paginas.join('\n')); });
-      }).catch(function(){
-        msg.style.color = '#dc2626';
-        msg.textContent = 'Erro ao ler o PDF.';
-      });
-    };
-    readerPdf.readAsArrayBuffer(file);
-  } else if (nomeMin.indexOf('.msg') !== -1) {
-    if (!window.MsgReader) {
-      msg.style.color = '#b45309';
-      msg.textContent = 'A leitura de .msg ainda está carregando (ou está sem internet) — tente novamente em instantes ou lance manualmente.';
-      return;
-    }
-    var readerMsg = new FileReader();
-    readerMsg.onload = function(e){
-      var bytes = new Uint8Array(e.target.result);
-      var extraido = _ocExtrairAnexosMsg(bytes);
-      tratarTexto(extraido.corpoTexto);
-      _ocConverterAnexosMsg(extraido.anexos, _ocFinalizarAnexosEncontrados);
-    };
-    readerMsg.onerror = function(){ msg.style.color = '#dc2626'; msg.textContent = 'Erro ao ler o arquivo .msg.'; };
-    readerMsg.readAsArrayBuffer(file);
-  } else {
-    var readerTxt = new FileReader();
-    readerTxt.onload = function(e){
-      var texto = e.target.result;
-      tratarTexto(texto);
-      if (nomeMin.indexOf('.eml') !== -1) {
-        _ocFinalizarAnexosEncontrados(_ocExtrairAnexosEml(texto));
-      }
-    };
-    readerTxt.readAsText(file);
-  }
+function _ocCabecalhoEmail(e) {
+  var email = _ocEmails[e];
+  var botao = 'background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:3px 9px;font-size:11px;cursor:pointer;color:#475569';
+  var anexos = email.anexos.map(function(a, i){
+    var sel = email.sel === a;
+    return '<button type="button" onclick="_ocEscolherAnexoEmail(' + e + ',' + (sel ? -1 : i) + ')" title="' + (sel ? 'Remover anexo' : 'Anexar') + '" style="' + botao
+      + (sel ? ';background:#f0fdf4;border-color:#bbf7d0;color:#15803d' : '') + '"><i class="ti ti-paperclip"></i> ' + _pedEsc(a.fileName) + (sel ? ' &times;' : '') + '</button>';
+  }).join('');
+  var rotulo = !email.anexos.length ? 'sem anexo (fica o nome do e-mail)'
+    : (email.anexos.length === 1 ? 'anexo:' : email.anexos.length + ' anexos, escolha um:');
+  return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#f1f5f9;border-radius:6px;padding:6px 8px;margin-top:8px;font-size:11.5px;color:#475569">'
+    + '<span><b>E-mail:</b> ' + _pedEsc(email.nome) + ' · ' + rotulo + '</span>' + anexos + '</div>';
 }
 
 function _ocRenderPreviewEmail() {
   var wrap = document.getElementById('oc-preview');
   wrap.style.display = 'block';
   document.getElementById('oc-preview-linhas').innerHTML = _ocCandidatasEmail.map(function(c, i){
+    var cabecalho = (i === 0 || _ocCandidatasEmail[i - 1].emailIdx !== c.emailIdx) ? _ocCabecalhoEmail(c.emailIdx) : '';
     var opcoesTipo = OC_TIPOS.map(function(t){ return '<option value="' + t + '"' + (t === c.tipo ? ' selected' : '') + '>' + t + '</option>'; }).join('');
-    return '<div style="display:grid;grid-template-columns:110px 1fr 170px 110px;gap:8px;padding:8px 4px;border-top:1px solid #f1f5f9;align-items:center">'
+    return cabecalho + '<div style="display:grid;grid-template-columns:110px 1fr 170px 110px;gap:8px;padding:8px 4px;border-top:1px solid #f1f5f9;align-items:center">'
       + '<input value="' + _pedEsc(c.nf) + '" oninput="_ocCandidatasEmail[' + i + '].nf=this.value" style="border:1px solid #e2e8f0;border-radius:6px;padding:5px 6px;font-size:12px;font-weight:700;color:#272A4A">'
       + '<input value="' + _pedEsc(c.descricao) + '" oninput="_ocCandidatasEmail[' + i + '].descricao=this.value" style="border:1px solid #e2e8f0;border-radius:6px;padding:5px 6px;font-size:12px">'
       + '<select onchange="_ocCandidatasEmail[' + i + '].tipo=this.value" style="border:1px solid #e2e8f0;border-radius:6px;padding:5px 6px;font-size:12px">' + opcoesTipo + '</select>'
@@ -43998,6 +43993,7 @@ function _ocConfirmarEmail() {
   var linhas = _entctrlLinhas();
   var data = getOcorrencias();
   _ocCandidatasEmail.forEach(function(c){
+    var email = _ocEmails[c.emailIdx] || { nome: '', sel: null };
     var achado = linhas.find(function(l){ return String(l.fatura.numDuplicata || '').trim() === String(c.nf).trim(); });
     data.push({
       id: 'oc' + Date.now() + Math.random().toString(36).slice(2, 7),
@@ -44010,15 +44006,15 @@ function _ocConfirmarEmail() {
       data: new Date().toISOString().slice(0, 10),
       valor: _pedParseMoeda(c.valor),
       descricao: c.descricao,
-      anexoData: _ocAnexoEmailSelecionado ? _ocAnexoEmailSelecionado.dataUrl : '',
-      anexoNome: _ocAnexoEmailSelecionado ? _ocAnexoEmailSelecionado.fileName : _ocNomeArquivoEmail,
+      anexoData: email.sel ? email.sel.dataUrl : '',
+      anexoNome: email.sel ? email.sel.fileName : email.nome,
       origem: 'email',
       dtCadastro: new Date().toISOString()
     });
   });
   setOcorrencias(data);
   _ocCandidatasEmail = [];
-  _ocFinalizarAnexosEncontrados([]);
+  _ocEmails = [];
   document.getElementById('oc-preview').style.display = 'none';
   document.getElementById('oc-email-msg').style.color = '#15803d';
   document.getElementById('oc-email-msg').textContent = 'Ocorrências salvas com sucesso!';
