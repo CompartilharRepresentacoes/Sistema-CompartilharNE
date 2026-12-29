@@ -10278,14 +10278,19 @@ var _PAGINA_CHAVE = [
   [/^page-cat-produto-/, 'cat_produto'], [/^page-produto-/, 'produtos'], [/^page-fornecedor-/, 'fornecedores'],
   [/^page-meta-/, 'meta'], [/^page-transp-/, 'transportadoras'], [/^page-backup$/, 'backup'],
   [/^page-empresa-/, 'empresa'], [/^page-permissoes-form$/, 'permissoes'],
+  [/^page-comissoes-list$/, 'comissoes'],
   [/^page-(usuario-|grupo-)/, 'usuarios']
 ];
+// Telas liberadas pessoa a pessoa: nem Diretor nem Assistente entram sem a caixinha "Ver" marcada (so o administrador)
+var _PAGINAS_SO_MARCADOS = ['page-comissoes-list'];
 function _appPaginaPermitida(pageId) {
-  if (_appPermVer === null || _appEhAdmin || _appGrupoTotal()) return true;
+  if (_appPermVer === null || _appEhAdmin) return true;
+  if (_PAGINAS_SO_MARCADOS.indexOf(pageId) !== -1) return !!_appPermVer.comissoes;
+  if (_appGrupoTotal()) return true;
   for (var i = 0; i < _PAGINA_CHAVE.length; i++) {
     if (_PAGINA_CHAVE[i][0].test(pageId)) return !!_appPermVer[_PAGINA_CHAVE[i][1]];
   }
-  return false; // telas sem chave de permissão (comissões, apresentações, comandos): só administrador
+  return false; // telas sem chave de permissão (apresentações, comandos): só administrador
 }
 // Perfil Vendedor (grupo "Vendedor"): nao ve comissao, nao digita preco nem Nº pedido do fornecedor.
 // Diretor, Assistente e administrador continuam vendo e editando tudo. Isto so controla a tela;
@@ -10348,7 +10353,18 @@ function _appAplicarMenuPermissoes() {
   function pid(el) { var m = /showPage\('([^']+)'/.exec(el.getAttribute('onclick') || ''); return m ? m[1] : null; }
   document.querySelectorAll('.sb-flyout a, .sb-flyout .fly-col').forEach(function (el) { el.style.display = ''; });
   itens.forEach(function (it) { it.style.display = ''; });
-  if (_appPermVer === null || _appEhAdmin || _appGrupoTotal()) return;
+  if (_appPermVer === null || _appEhAdmin) return;
+  if (_appGrupoTotal()) {
+    // Diretor e Assistente veem tudo, menos o que e liberado pessoa a pessoa
+    document.querySelectorAll('.sb-flyout a').forEach(function (a) {
+      var p = pid(a); if (p && _PAGINAS_SO_MARCADOS.indexOf(p) !== -1 && !_appPaginaPermitida(p)) a.style.display = 'none';
+    });
+    itens.forEach(function (it) {
+      var links = it.querySelectorAll('.sb-flyout a');
+      if (links.length && [].every.call(links, function (a) { return a.style.display === 'none'; })) it.style.display = 'none';
+    });
+    return;
+  }
   document.querySelectorAll('.sb-flyout a').forEach(function (a) {
     var p = pid(a); if (p && (!_appPaginaPermitida(p) || _appMenuEscondido(p))) a.style.display = 'none';
   });
@@ -36217,6 +36233,7 @@ var PAGINAS_SISTEMA = [
   { key: 'catalogos',           secao: 'Marketing',   nome: 'Catálogos' },
   { key: 'fotos_produtos',      secao: 'Marketing',   nome: 'Fotos Produtos' },
   { key: 'relatorios',          secao: 'Relatórios',  nome: 'Relatórios' },
+  { key: 'comissoes',           secao: 'Financeiro',  nome: 'Comissões' },
   { key: 'cat_cliente',         secao: 'Cadastros',   nome: 'Categoria de Cliente' },
   { key: 'clientes',            secao: 'Cadastros',   nome: 'Clientes' },
   { key: 'sku_clientes',        secao: 'Cadastros',   nome: 'SKU Clientes' },
@@ -36559,7 +36576,8 @@ var _PERM_DESC = {
   pedidos: 'Ver: consulta pedidos · Incluir: lança pedido novo · Alterar: edita e fatura pedido · Excluir: apaga pedido. O preço do item é a permissão detalhada logo abaixo da tabela.',
   clientes: 'Ver: consulta (e alimenta painel e pedidos) · Incluir: cadastra cliente · Alterar: edita · Excluir: apaga',
   tabela_preco: 'Ver: consulta tabelas de preço · Incluir: cria · Alterar: edita preços · Excluir: apaga',
-  relatorios: 'Ver: abre os relatórios (o vendedor não vê comissão)'
+  relatorios: 'Ver: abre os relatórios (o vendedor não vê comissão)',
+  comissoes: 'Só entra quem estiver com "Ver" marcado, mesmo sendo Diretor ou Assistente.'
 };
 function _permDescHtml(key) {
   var d = _PERM_DESC[key];
