@@ -24886,6 +24886,14 @@ function pedGerarExcelRelacao() {
           if (k % 2 === 1) cel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: ZEBRA } };
         });
       };
+      // Totais com formula: se apagar um pedido (as linhas dele) na planilha, o TOTAL recalcula sozinho.
+      // Numero escrito no padrao brasileiro ("R$ 1.234,56", "170,60 kg") vira numero; outro texto devolve null.
+      var numBr = function (t) {
+        var x = String(t == null ? '' : t).replace(/R\$|kg|\s/gi, '');
+        return /^-?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/.test(x) ? Number(x.replace(/\./g, '').replace(',', '.')) : null;
+      };
+      var rotFmt = function (rot) { return rot ? '"' + String(rot).replace(/"/g, '') + ': "' : ''; };
+      var colMarca = ncols + 1, somaKg = 0, somaReais = 0;   // coluna escondida que marca a linha de cada pedido
       var linhaTitulosTabela = 0;
       if (dados.itemizado) {
         if (!dados.blocos.length) { ws.addRow(['Nenhum registro encontrado com esses filtros.']); }
@@ -24897,8 +24905,13 @@ function pedGerarExcelRelacao() {
           var cEsq = ws.getCell(nb, 1); cEsq.value = partes.join('   |   ');
           cEsq.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF1E293B' } }; cEsq.alignment = { vertical: 'middle', horizontal: 'left' };
           var cPeso = ws.getCell(nb, ncols - 1); cPeso.value = (b.pesoLabel ? b.pesoLabel + ': ' : '') + _pimprelHtmlParaTexto(b.pesoValor);
+          var nPeso = numBr(_pimprelHtmlParaTexto(b.pesoValor));
+          if (nPeso != null) { cPeso.value = nPeso; cPeso.numFmt = rotFmt(b.pesoLabel) + '#,##0.00#" kg"'; somaKg += nPeso; }
           cPeso.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF1E293B' } }; cPeso.alignment = { vertical: 'middle', horizontal: 'right' };
           var cVal = ws.getCell(nb, ncols); cVal.value = (b.valorLabel ? b.valorLabel + ': ' : '') + _pimprelHtmlParaTexto(b.valorValue);
+          var nVal = numBr(_pimprelHtmlParaTexto(b.valorValue));
+          if (nVal != null) { cVal.value = nVal; cVal.numFmt = rotFmt(b.valorLabel) + '"R$ "#,##0.00'; somaReais += nVal; }
+          ws.getCell(nb, colMarca).value = 'P';
           cVal.font = { name: 'Calibri', size: 10, bold: true, color: { argb: _pimprelArgb(b.valorCor, [21, 128, 61]) } }; cVal.alignment = { vertical: 'middle', horizontal: 'right' };
           for (var cc = 1; cc <= ncols; cc++) {
             var ce = ws.getCell(nb, cc);
@@ -24928,6 +24941,40 @@ function pedGerarExcelRelacao() {
       ws.getCell(nt, 1).value = 'TOTAL';
       ws.getCell(nt, ncols - 1).value = kg;
       ws.getCell(nt, ncols).value = _pedFmtMoeda(dados.totalReais);
+      // so usa formula quando ela fecha com o total do sistema; senao fica o valor, como antes
+      var porFormula = function (col, soma, total, fmt) {
+        if (nt <= 4 || Math.abs(soma - total) > 0.5) return;
+        var letra = ws.getColumn(col).letter, marca = ws.getColumn(colMarca).letter;
+        var intervalo = function (l) { return l + '4:' + l + (nt - 1); };
+        var cel = ws.getCell(nt, col);
+        cel.value = { formula: dados.itemizado ? 'SUMIF(' + intervalo(marca) + ',"P",' + intervalo(letra) + ')' : 'SUM(' + intervalo(letra) + ')', result: Math.round(soma * 1000) / 1000 };
+        cel.numFmt = fmt;
+      };
+      if (dados.itemizado) {
+        porFormula(ncols - 1, somaKg, dados.totalKg, '#,##0.00#" kg"');
+        porFormula(ncols, somaReais, dados.totalReais, '"R$ "#,##0.00');
+        ws.getColumn(colMarca).hidden = true;
+      } else {
+        // relacao em lista: a coluna cuja soma fecha com o total vira numero + formula
+        var somarColuna = function (total, ehReais) {
+          for (var k = colunas.length - 1; k >= 0; k--) {
+            var vals = dados.linhas.map(function (it) { return _pimprelTxtCelula(colunas[k], it); });
+            if (ehReais !== vals.some(function (t) { return String(t).indexOf('R$') !== -1; })) continue;
+            var nums = vals.map(numBr);
+            if (!nums.length || nums.some(function (n) { return n == null; })) continue;
+            var soma = nums.reduce(function (a, n) { return a + n; }, 0);
+            if (Math.abs(soma - total) > 0.5) continue;
+            var fmt = ehReais ? '"R$ "#,##0.00' : '#,##0.00#';
+            nums.forEach(function (n, j) { var c = ws.getCell(linhaTitulosTabela + 1 + j, k + 1); c.value = n; c.numFmt = fmt; });
+            var letra = ws.getColumn(k + 1).letter;
+            return { formula: 'SUM(' + letra + (linhaTitulosTabela + 1) + ':' + letra + (nt - 1) + ')', result: Math.round(soma * 1000) / 1000 };
+          }
+          return null;
+        };
+        var fKg = somarColuna(dados.totalKg, false), fR = somarColuna(dados.totalReais, true);
+        if (fKg) { ws.getCell(nt, ncols - 1).value = fKg; ws.getCell(nt, ncols - 1).numFmt = '#,##0.00#" kg"'; }
+        if (fR) { ws.getCell(nt, ncols).value = fR; ws.getCell(nt, ncols).numFmt = '"R$ "#,##0.00'; }
+      }
       for (var ct = 1; ct <= ncols; ct++) {
         var ctl = ws.getCell(nt, ct);
         ctl.font = { name: 'Calibri', size: 11, bold: true, color: { argb: AZUL } };
