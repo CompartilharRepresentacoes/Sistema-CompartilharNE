@@ -7986,6 +7986,15 @@ tr.vcf-hl td{background:#fef9c3}tr.vcf-hl td:first-child{box-shadow:inset 3px 0 
       </div>
       <button onclick="_cpiFecharRelatorios()" style="background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:13px;flex-shrink:0">&times;</button>
     </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 20px;border-bottom:1px solid #f1f5f9;flex-shrink:0">
+      <label for="cpi-rel-forn" style="font-size:11px;font-weight:600;color:#475569">Fábrica</label>
+      <select id="cpi-rel-forn" onchange="_cpiRenderRelatorios()" style="border:1px solid #e2e8f0;border-radius:7px;padding:7px 9px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;width:170px"></select>
+      <label for="cpi-rel-mes" style="font-size:11px;font-weight:600;color:#475569">Mês</label>
+      <select id="cpi-rel-mes" onchange="_cpiRenderRelatorios()" style="border:1px solid #e2e8f0;border-radius:7px;padding:7px 9px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;width:120px"></select>
+      <label for="cpi-rel-ano" style="font-size:11px;font-weight:600;color:#475569">Ano</label>
+      <select id="cpi-rel-ano" onchange="_cpiRenderRelatorios()" style="border:1px solid #e2e8f0;border-radius:7px;padding:7px 9px;font-size:12px;background:#f8fafc;color:#1e293b;outline:none;width:90px"></select>
+      <button onclick="_cpiLimparFiltrosRel()" style="background:#f1f5f9;color:#475569;border:none;border-radius:7px;padding:8px 14px;font-size:12px;font-weight:600;cursor:pointer">Limpar</button>
+    </div>
     <div id="cpi-rel-corpo" style="overflow:auto;flex:1"></div>
     <div style="padding:12px 20px;border-top:1px solid #f1f5f9;display:flex;justify-content:flex-end;flex-shrink:0">
       <button onclick="_cpiFecharRelatorios()" style="background:#f1f5f9;color:#475569;border:none;border-radius:7px;padding:9px 16px;font-size:12px;font-weight:600;cursor:pointer">Fechar</button>
@@ -47159,6 +47168,7 @@ function _cpiPdfForaSistema() {
 function _cpiAbrirRelatorios() {
   var modal = document.getElementById('modal-cpi-relatorios');
   if (modal) modal.style.display = 'flex';
+  _cpiRelPadrao = true;
   var corpo = document.getElementById('cpi-rel-corpo');
   if (corpo) corpo.innerHTML = '<div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">Carregando...</div>';
   _cpiCarregarRelatorios(_cpiRenderRelatorios);
@@ -47166,6 +47176,32 @@ function _cpiAbrirRelatorios() {
 function _cpiFecharRelatorios() {
   var modal = document.getElementById('modal-cpi-relatorios');
   if (modal) modal.style.display = 'none';
+}
+// Filtros da janela: o mes e o ano valem pelo FIM do periodo (26/11 a 25/12 conta como dezembro)
+var _cpiRelPadrao = true;
+function _cpiLimparFiltrosRel() { _cpiRelPadrao = true; _cpiRenderRelatorios(); }
+function _cpiFiltrarRelatorios(todos) {
+  var elF = document.getElementById('cpi-rel-forn'), elM = document.getElementById('cpi-rel-mes'), elA = document.getElementById('cpi-rel-ano');
+  if (!elF || !elM || !elA) return todos;
+  var f = _cpiRelPadrao ? '' : elF.value, m = _cpiRelPadrao ? '' : elM.value, a = _cpiRelPadrao ? String(new Date().getFullYear()) : elA.value;
+  var forns = {}, anos = {};
+  todos.forEach(function (r) {
+    forns[r.fornecedorId] = r.fornecedorNome || '';
+    var ano = String(r.periodoAte || '').slice(0, 4); if (ano) anos[ano] = true;
+  });
+  // ano atual sem nenhum relatorio (ex.: janeiro): mostra o mais recente
+  var listaAnos = Object.keys(anos).sort().reverse();
+  if (a && !anos[a]) a = listaAnos[0] || '';
+  var opt = function (v, t) { return '<option value="' + _pedEsc(v) + '">' + _pedEsc(t) + '</option>'; };
+  elF.innerHTML = opt('', 'Todas') + Object.keys(forns).sort(function (x, y) { return forns[x].localeCompare(forns[y], 'pt-BR'); }).map(function (id) { return opt(id, forns[id]); }).join('');
+  elM.innerHTML = opt('', 'Todos') + ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'].map(function (n, i) { return opt((i < 9 ? '0' : '') + (i + 1), n); }).join('');
+  elA.innerHTML = opt('', 'Todos') + listaAnos.map(function (y) { return opt(y, y); }).join('');
+  elF.value = f; elM.value = m; elA.value = a;
+  _cpiRelPadrao = false;
+  return todos.filter(function (r) {
+    var fim = String(r.periodoAte || '');
+    return (!f || String(r.fornecedorId) === f) && (!m || fim.slice(5, 7) === m) && (!a || fim.slice(0, 4) === a);
+  });
 }
 function _cpiRenderRelatorios() {
   var corpo = document.getElementById('cpi-rel-corpo');
@@ -47177,6 +47213,13 @@ function _cpiRenderRelatorios() {
   var lista = _cpiRelatorios || [];
   if (!lista.length) { corpo.innerHTML = '<div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">Nenhum relatório gravado ainda.</div>'; return; }
   var iso2br = function (s) { return s ? _finBr(s) : '—'; };
+  lista = _cpiFiltrarRelatorios(lista);
+  if (!lista.length) { corpo.innerHTML = '<div style="padding:30px;text-align:center;color:#94a3b8;font-size:12px">Nenhum relatório com esse filtro.</div>'; return; }
+  var soma = function (campo) { return lista.reduce(function (t, r) { return t + (Number(r[campo]) || 0); }, 0); };
+  var tdTot = function (v) { return '<td style="padding:9px 10px;text-align:right">' + v + '</td>'; };
+  var total = '<tr style="border-top:2px solid #cbd5e1;background:#f8fafc;font-weight:700;color:#272A4A"><td colspan="3" style="padding:9px 10px">Total (' + lista.length + (lista.length === 1 ? ' relatório)' : ' relatórios)') + '</td>'
+    + ['comissaoVendas', 'devolucoes', 'debitos', 'impostos', 'liquidoReceber'].map(function (c) { return tdTot(_finMoeda(_n2(soma(c)))); }).join('')
+    + tdTot(soma('qtdNfs')) + '</tr>';
   corpo.innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#f8fafc;color:#94a3b8;font-size:9.5px;text-transform:uppercase;letter-spacing:.05em">'
     + '<th style="text-align:left;padding:8px 10px">Fábrica</th><th style="text-align:left;padding:8px 10px">Período</th><th style="text-align:left;padding:8px 10px">Pago em</th>'
     + '<th style="text-align:right;padding:8px 10px">Comissão</th><th style="text-align:right;padding:8px 10px">Devoluções</th><th style="text-align:right;padding:8px 10px">Débitos</th>'
@@ -47187,7 +47230,7 @@ function _cpiRenderRelatorios() {
         + '<td style="padding:8px 10px;text-align:right">' + _finMoeda(r.comissaoVendas) + '</td><td style="padding:8px 10px;text-align:right">' + _finMoeda(r.devolucoes) + '</td>'
         + '<td style="padding:8px 10px;text-align:right">' + _finMoeda(r.debitos) + '</td><td style="padding:8px 10px;text-align:right">' + _finMoeda(r.impostos) + '</td>'
         + '<td style="padding:8px 10px;text-align:right;font-weight:700">' + _finMoeda(r.liquidoReceber) + '</td><td style="padding:8px 10px;text-align:right">' + (r.qtdNfs || 0) + '</td></tr>';
-    }).join('') + '</tbody></table>'
+    }).join('') + total + '</tbody></table>'
     + '<div style="font-size:11px;color:#64748b;padding:10px">Se o mesmo período for importado de novo, a linha é substituída (não duplica).</div>';
 }
 
