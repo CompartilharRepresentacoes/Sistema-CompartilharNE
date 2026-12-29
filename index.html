@@ -399,6 +399,7 @@
     #page-comissoes-list #com-kpis .cm-l { font-size:10px; letter-spacing:.08em; text-transform:uppercase; font-weight:700; color:#ffffff; margin-bottom:4px; }
     #page-comissoes-list #com-kpis .cm-v { font-size:22px; font-weight:800; color:#ffffff; white-space:nowrap; }
     #page-comissoes-list #com-kpis .cm-s { font-size:11px; font-weight:600; color:#cbd5e1; margin-top:1px; white-space:nowrap; min-height:14px; }
+    #page-comissoes-list #com-kpis .com-dev-sub { color:#cbd5e1; font-weight:500; }
     #page-comissoes-list #com-kpis .cm-v.cm-r { color:#fca5a5; }
     #page-comissoes-list #com-kpis .cm-v.cm-g { color:#86efac; }
     @media (max-width:900px) { #page-comissoes-list #com-abas { overflow-x:auto; } #page-comissoes-list #com-kpis { grid-template-columns:1fr 1fr; } #page-comissoes-list #com-kpis .cm-c:nth-child(odd) { border-left:0; } #page-comissoes-list #com-kpis .cm-c:nth-child(even) { border-left:1px solid rgba(255,255,255,.2); } #page-comissoes-list #com-kpis .cm-c:nth-child(n+3) { border-top:1px solid rgba(255,255,255,.2); } #page-comissoes-list #com-kpis .cm-c:nth-child(5) { grid-column:1/-1; border-left:0; } }
@@ -45912,8 +45913,8 @@ function renderComissoes() {
     var linhaDev = function (v) { return v > 0 ? 'Devolu\u00e7\u00e3o \u2212 ' + _finMoeda(v) : ''; };
     if (rel && rel.total > 0) {
       elDev.innerHTML = linhaDev(rel.total)
-        + '<div style="color:#cbd5e1;font-weight:500">Destas NFs: ' + _finMoeda(rel.destas) + '</div>'
-        + '<div style="color:#cbd5e1;font-weight:500">De per\u00edodos anteriores: ' + _finMoeda(rel.anteriores) + '</div>';
+        + '<div class="com-dev-sub">Destas NFs: ' + _finMoeda(rel.destas) + '</div>'
+        + '<div class="com-dev-sub">De per\u00edodos anteriores: ' + _finMoeda(rel.anteriores) + '</div>';
     } else elDev.textContent = linhaDev(totalDev);
   }
   totalDif = Math.round(totalDif * 100) / 100;
